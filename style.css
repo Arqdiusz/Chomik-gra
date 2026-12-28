@@ -6,7 +6,28 @@ h1{position:fixed;top:max(10px,env(safe-area-inset-top));left:max(16px,env(safe-
 button{position:fixed;font:inherit;color:inherit;background:#fffdf8;border:3px solid #ffc2d1;border-radius:22px;min-height:44px;min-width:44px;padding:0 16px}
 #wroc{top:max(10px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right))}
 #wroc[hidden]{display:none}
-#rosnij{bottom:max(10px,env(safe-area-inset-bottom));right:max(16px,env(safe-area-inset-right))}
+[hidden]{display:none!important}
+#serca{position:fixed;top:calc(max(10px,env(safe-area-inset-top)) + 46px);left:max(16px,env(safe-area-inset-left));font-size:20px;color:#e0486f;background:#fffdf8;border:3px solid #ffc2d1;border-radius:20px;padding:2px 14px}
+#otworz-sklep{top:max(10px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));font-size:24px;min-height:52px}
+#trociny{bottom:max(10px,env(safe-area-inset-bottom));right:max(16px,env(safe-area-inset-right))}
+#potrzeby{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:max(16px,env(safe-area-inset-left));display:flex;gap:8px;pointer-events:none}
+#potrzeby span{width:40px;height:40px;display:grid;place-items:center;border:3px solid #ffc2d1;border-radius:50%;font-size:19px;background:linear-gradient(to top,#c9efb4 calc(var(--v,1)*100%),#fffdf8 0)}
+#potrzeby span.malo{border-color:#ff7f8e;animation:wolam 1.2s ease-in-out infinite}
+@keyframes wolam{50%{scale:1.18}}
+#sklep{position:fixed;inset:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));z-index:3;display:flex;flex-direction:column;gap:8px;background:#fff6e4;border:4px solid #ffc2d1;border-radius:28px;padding:10px 14px;touch-action:pan-x pan-y}
+#sklep header{display:flex;align-items:center;gap:14px;font-size:22px}
+#portfel{color:#e0486f;margin-left:auto}
+#sklep button{position:static}
+#sklep nav{display:flex;gap:8px;overflow-x:auto;flex:none;touch-action:pan-x}
+#sklep nav button{white-space:nowrap;flex:none}
+#sklep nav .teraz{background:#ffd9e3}
+#polka{flex:1;min-height:0;display:flex;gap:10px;overflow:auto;align-items:center;touch-action:pan-x pan-y}
+.rzecz{flex:none;width:160px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px!important}
+.rzecz img,.plama{width:130px;height:106px;object-fit:contain}
+.plama{display:grid;place-items:center;font-size:44px;border-radius:18px}
+.rzecz strong{color:#e0486f}
+.rzecz.wybrana{border-color:#5fb760;background:#efffe8}
+.rzecz.zadroga{opacity:.6}
 #obroc{display:none;position:fixed;inset:0;background:#fbe7b8;z-index:5;flex-direction:column;align-items:center;justify-content:center;font-size:24px;gap:12px}
 #obroc div{font-size:64px}
 @media (orientation:portrait){#obroc{display:flex}}

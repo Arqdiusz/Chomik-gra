@@ -1,7 +1,7 @@
 // Sceneria: łąka z drzewami i krzakami, kolorowa kuweta, trociny z kopcem,
 // domek (domki.js), kołowrotek, miska, poidełko, kuweta i słoik z piaskiem.
 import * as T from "../vendor/three.min.js";
-import { DOMKI } from "./domki.js?v=6";
+import { DOMKI } from "./domki.js?v=7";
 
 export const POL = 96, GLEB = 56; // połowa szerokości i głębokości wybiegu
 export const POIDLO = { x: POL - 1, z: 4 };
@@ -254,12 +254,16 @@ export function zbudujKlatke(scena) {
   const mx = -20, mz = 43;
   const misa = [[5, 0], [8.4, 0.4], [9.2, 2.6], [8.8, 4.6], [7.6, 4.6], [7, 3]].map(([x, y]) => new T.Vector2(x, y));
   dodaj(new T.LatheGeometry(misa, 48), mat(0x7cc4ff, { side: T.DoubleSide, roughness: 0.4 }), mx, 0, mz);
+  const karma = [];
   for (let i = 0; i < 46; i++) {
     const r = Math.sqrt(i / 46) * 7, a = i * 2.4;
     const z = dodaj(new T.SphereGeometry(1, 12, 8), [0xffd97a, 0xc98a55, 0xffb765, 0x9bd68a][i % 4], mx + Math.cos(a) * r, 4.3 + (1 - r / 7) * 1.2, mz + Math.sin(a) * r);
     z.scale.set(1.35, 0.85, 0.95);
     z.rotation.y = a;
+    karma.push(z);
   }
+  // ile karmy leży w misce (0–1); znika od brzegów
+  const miska = { x: mx, z: mz, ustawPoziom: (p) => karma.forEach((k, i) => (k.visible = i < Math.ceil(p * karma.length))) };
 
   // ── Poidełko: butelka na płotku, rurka z kulką skierowana do środka ──
   const poidlo = new T.Group();
@@ -289,9 +293,8 @@ export function zbudujKlatke(scena) {
     grupa: poidlo,
     wylot: -8.6, // x końca rurki względem butelki
     ustawWysokosc: (y) => (poidlo.position.y = y + 2.1),
-    dolej: () => (poziom = 0.9),
+    ustawPoziom: (p) => (poziom = 0.12 + 0.78 * p), // 0–1
     ruch(dt, t, pije) {
-      if (pije) poziom = Math.max(0.2, poziom - dt * 0.02);
       woda.scale.y += (poziom - woda.scale.y) * Math.min(1, dt * 4);
       kulka.position.x = -8.2 + (pije ? Math.sin(t * 12) * 0.25 : 0);
       bable.forEach((b, i) => {
@@ -343,13 +346,17 @@ export function zbudujKlatke(scena) {
   let ileKupek = 0;
   const toaleta = {
     get brudna() { return ileKupek > 0; },
-    zalatw() {
-      for (let i = 0; i < 3 && ileKupek < kupki.length; i++) kupki[ileKupek++].visible = true;
+    get ile() { return ileKupek; },
+    ustaw(ile) {
+      ileKupek = Math.min(ile, kupki.length);
+      kupki.forEach((k, i) => (k.visible = i < ileKupek));
+    },
+    zalatw(ile) { // ile nowych kupek; siusiu zawsze
+      this.ustaw(ileKupek + ile);
       plama.material.opacity = Math.min(0.9, plama.material.opacity + 0.45);
     },
     posprzataj() {
-      ileKupek = 0;
-      kupki.forEach((k) => (k.visible = false));
+      this.ustaw(0);
       plama.material.opacity = 0;
     },
   };
@@ -399,7 +406,7 @@ export function zbudujKlatke(scena) {
     return [pktP[i] * q, y, pktP[i + 2] * q];
   });
 
-  return { kolo, poidelko, zaslony, toaleta, kratka, przesunKopiec, postawDomek };
+  return { kolo, poidelko, miska, zaslony, toaleta, kratka, przesunKopiec, postawDomek };
 }
 
 // Drzewa, krzaki, pagórki i chmurki dookoła klatki.

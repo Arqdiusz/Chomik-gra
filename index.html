@@ -4,15 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Chomik v0.6</title>
-<link rel="stylesheet" href="style.css?v=6">
+<title>Chomik v0.7</title>
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <canvas id="scena"></canvas>
 <h1 id="nazwa">Maluszek</h1>
 <button id="wroc" hidden aria-label="Wróć">✕</button>
-<button id="rosnij">Rośnij (test)</button>
+<div id="serca">❤ 0</div>
+<button id="otworz-sklep" aria-label="Sklepik">🛍️</button>
+<div id="potrzeby"><span id="karma" title="Karma">🥕</span><span id="woda" title="Woda">💧</span><span id="czysto" title="Czysta kuweta">✨</span></div>
+<button id="trociny" hidden>🪵 Nowe trociny</button>
+<section id="sklep" hidden>
+  <header><b>Sklepik</b><span id="portfel"></span><button id="zamknij-sklep" aria-label="Zamknij">✕</button></header>
+  <nav></nav>
+  <div id="polka"></div>
+</section>
 <div id="obroc"><div>📱↻</div>Obróć telefon poziomo</div>
-<script type="module" src="js/gra.js?v=6"></script>
+<script type="module" src="js/gra.js?v=7"></script>
 </body>
 </html>
