@@ -2,14 +2,38 @@
 // domek-grzybek, kołowrotek, miska, poidełko, kuweta i słoik z piaskiem.
 import * as T from "../vendor/three.min.js";
 
-export const POL = 80, GLEB = 45; // połowa szerokości i głębokości wybiegu
+export const POL = 96, GLEB = 56; // połowa szerokości i głębokości wybiegu
 export const POIDLO = { x: POL - 1, z: 4 };
 export const PRZESZKODY = [ // x, z, promień
-  [-55, -24, 19], [46, -31, 16], [-20, 32, 10], [-60, 25, 15], [48, 25, 16],
+  [-68, -34, 19], [62, -41, 16], [-20, 43, 10], [-74, 34, 15], [60, 30, 22],
 ];
-export const KOPIEC = { x: -4, z: -22, r: 23, h: 9 }; // górka trocin do zakopywania się
-export const KUWETA = { x: -60, z: 25, r: 15, podloga: 2.1 };
-export const SLOIK = { x: 48, z: 25, r: 16, podloga: 3, h: 13 };
+export const KOPIEC = { x: -4, z: -26, r: 21, h: 10 }; // górka trocin; wędruje po klatce, gdy zwierzątko jest w środku
+export const KUWETA = { x: -74, z: 34, r: 15, podloga: 2.1 };
+// Pękaty słoik po przyprawach, leży na skosie szyjką w stronę środka klatki. x, y, z to środek brzuśca.
+const NACHYL = (28 * Math.PI) / 180, SZYJKA = new T.Vector3(-0.96, 0, 0.28); // kierunek szyjki w poziomie
+const OS = SZYJKA.clone().multiplyScalar(Math.cos(NACHYL)).setY(Math.sin(NACHYL));
+const SCIANA = new T.SplineCurve([[9, -11], [13.4, -9.4], [16.6, -4], [17, 1], [15.4, 7.5], [12.4, 12], [10.9, 14], [10.8, 15.5], [12.2, 16.6], [12.4, 19.4], [11.3, 20.4]].map(([r, u]) => new T.Vector2(r, u))).getPoints(60);
+export const SLOIK = {
+  x: 60, y: 16, z: 30, r: 22, podloga: 8.5, // podloga = poziom piasku
+  bok: Math.atan2(-SZYJKA.z, SZYJKA.x) + Math.PI, // zwierzątko siada bokiem do szyjki, przodem do nas
+  prog: { x: 60 + SZYJKA.x * 21, y: 15.5, z: 30 + SZYJKA.z * 21 }, // dolna krawędź szyjki
+  wejscie: { x: 60 + SZYJKA.x * 40, z: 30 + SZYJKA.z * 40 }, // skąd się wskakuje
+  // czy punkt jest w środku słoika, z zapasem na grubość szkła
+  wSrodku(p, zapas = 0.7) {
+    const dx = p.x - this.x, dy = p.y - this.y, dz = p.z - this.z, u = dx * OS.x + dy * OS.y + dz * OS.z;
+    if (u < -11 + zapas || u > 20) return false;
+    let i = 1;
+    while (i < SCIANA.length - 1 && SCIANA[i].y < u) i++;
+    return Math.hypot(dx - OS.x * u, dy - OS.y * u, dz - OS.z * u) < SCIANA[i].x - zapas;
+  },
+  // jak daleko od punktu p do ścianki w kierunku k
+  doSciany(p, k) {
+    const q = new T.Vector3();
+    let a = 0;
+    while (a < 30 && this.wSrodku(q.copy(k).multiplyScalar(a + 0.4).add(p))) a += 0.4;
+    return a;
+  },
+};
 // wysokość trocin w danym miejscu
 export function wys(x, z) {
   const d = Math.hypot(x - KOPIEC.x, (z - KOPIEC.z) * 1.15) / KOPIEC.r;
@@ -46,13 +70,13 @@ export function zbudujKlatke(scena) {
   g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
   scena.background = new T.CanvasTexture(c);
   scena.background.colorSpace = T.SRGBColorSpace;
-  scena.fog = new T.Fog(0xc9ecf5, 450, 1250);
-  dodaj(new T.CircleGeometry(1200, 64), 0x9fd97f, 0, -5, 0, scena, false).rotation.x = -Math.PI / 2;
+  scena.fog = new T.Fog(0xc9ecf5, 560, 1550);
+  dodaj(new T.CircleGeometry(1500, 64), 0x9fd97f, 0, -5, 0, scena, false).rotation.x = -Math.PI / 2;
   przyroda(scena);
 
   const kwiatek = (x, z, k, s = 1, y = -5) => {
     const f = new T.Group();
-    f.position.set(x * 1.35, y, z * 1.35);
+    f.position.set(x * 1.65, y, z * 1.65);
     f.scale.setScalar(s);
     dodaj(new T.CylinderGeometry(0.4, 0.4, 6, 8), 0x5fb760, 0, 3, 0, f);
     for (let i = 0; i < 6; i++) dodaj(kula(1.5), k, Math.cos((i * Math.PI) / 3) * 2, 6.5 + Math.sin((i * Math.PI) / 3) * 2, 0, f).scale.z = 0.5;
@@ -68,26 +92,58 @@ export function zbudujKlatke(scena) {
   const obrys = prostokat(X, Z, R);
   const podloga = dodaj(new T.ExtrudeGeometry(obrys, { depth: 5, bevelEnabled: false, curveSegments: 20 }), 0xffe3ae, 0, 0, 0, scena, false);
   podloga.rotation.x = Math.PI / 2;
-  const punkty = obrys.getSpacedPoints(208).slice(0, -1).map((p) => new T.Vector3(p.x, 0, p.y));
+  const punkty = obrys.getSpacedPoints(256).slice(0, -1).map((p) => new T.Vector3(p.x, 0, p.y));
   const brzeg = new T.CatmullRomCurve3(punkty, true);
   dodaj(new T.TubeGeometry(brzeg, 200, 3, 14, true), 0x6fd3cf, 0, 0.6, 0);
 
-  // płotek: miękkie słupki w pastelowych kolorach, z tyłu i po bokach
-  const pastele = [0xffa9bd, 0xffd27f, 0xa5e3a0, 0x93d1ff, 0xcdb4f6];
-  const slupki = punkty.filter((p) => p.z < Z - 22), gora = [];
-  // kolejność od lewego przodu, przez tył, do prawego przodu
-  slupki.sort((a, b) => Math.atan2(a.x, -(a.z - 20)) - Math.atan2(b.x, -(b.z - 20)));
-  slupki.forEach((p, i) => {
-    gora.push(new T.Vector3(p.x, 21, p.z));
-    if (i % 4 === 0) dodaj(new T.CapsuleGeometry(0.75, 21, 4, 12), pastele[(i / 4) % 5], p.x, 11, p.z);
-  });
-  const porecz = new T.CatmullRomCurve3(gora);
-  dodaj(new T.TubeGeometry(porecz, 160, 1.3, 12), 0xffffff);
-  for (const p of [gora[0], gora[gora.length - 1]]) dodaj(kula(2.4), 0xffa9bd, p.x, p.y, p.z);
+  // ── Kratka dookoła: 16 kawałków, z których każdy potrafi osobno zniknąć ──
+  const pastele = [0xffa9bd, 0xffd27f, 0xa5e3a0, 0x93d1ff, 0xcdb4f6], WYS = 25;
+  const kraty = [], pret = new T.CapsuleGeometry(0.75, WYS, 4, 12), KAWALKI = 16, NA = punkty.length / KAWALKI;
+  for (let i = 0; i < KAWALKI; i++) {
+    const grupa = new T.Group(), m = mat(0xffffff);
+    const pkt = Array.from({ length: Math.floor(NA) + 2 }, (_, j) => punkty[(Math.floor(i * NA) + j) % punkty.length]);
+    const prety = new T.InstancedMesh(pret, m, 4), o = new T.Object3D();
+    for (let j = 0; j < 4; j++) {
+      o.position.set(pkt[j * 4].x, WYS / 2, pkt[j * 4].z);
+      o.updateMatrix();
+      prety.setMatrixAt(j, o.matrix);
+      prety.setColorAt(j, new T.Color(pastele[(i * 4 + j) % 5]));
+    }
+    prety.castShadow = true;
+    grupa.add(prety);
+    for (const [y, r] of [[WYS, 1.3], [WYS * 0.52, 0.6]]) dodaj(new T.TubeGeometry(new T.CatmullRomCurve3(pkt.map((p) => new T.Vector3(p.x, y, p.z))), 20, r, 10), m, 0, 0, 0, grupa);
+    scena.add(grupa);
+    // kierunek na zewnątrz: prostopadle do kawałka
+    const a = pkt[0], b = pkt[pkt.length - 1], n = new T.Vector2(b.z - a.z, a.x - b.x).normalize();
+    kraty.push({ grupa, m, n, widac: 1 });
+  }
+  // Kratka od strony patrzącego znika, gdy `ukryj` (obracanie albo zbliżenie), potem łagodnie wraca.
+  const kratka = {
+    kraty,
+    ruch(dt, kat, ukryj) {
+      for (const k of kraty) {
+        const zPrzodu = k.n.x * Math.sin(kat) + k.n.y * Math.cos(kat) > -0.12, ku = ukryj && zPrzodu ? 0 : 1;
+        if (k.widac === ku) continue;
+        k.widac += (ku - k.widac) * Math.min(1, dt * (ku ? 4 : 11));
+        if (Math.abs(ku - k.widac) < 0.01) k.widac = ku;
+        const szklane = k.widac < 1;
+        if (k.m.transparent !== szklane) { k.m.transparent = szklane; k.m.needsUpdate = true; }
+        k.m.opacity = k.widac;
+        k.grupa.visible = k.widac > 0;
+      }
+    },
+  };
 
-  // ── Trociny: miękka, pofalowana warstwa z kopcem, a na niej płatki ──
-  const sciolka = new T.PlaneGeometry(X * 2, Z * 2, 140, 84).rotateX(-Math.PI / 2), pp = sciolka.attributes.position, barwy = [];
-  const jasny = new T.Color(0xffedc4), ciemny = new T.Color(0xf7cf90), barwa = new T.Color();
+  // ── Trociny: miękka, pofalowana warstwa z wędrującym kopcem, a na niej płatki ──
+  const KOL = 160, RZ = 96, sciolka = new T.PlaneGeometry(X * 2, Z * 2, KOL, RZ).rotateX(-Math.PI / 2);
+  const pp = sciolka.attributes.position, pn = sciolka.attributes.normal, barwy = [];
+  const jasny = new T.Color(0xffedc4), ciemny = new T.Color(0xf7cf90), barwa = new T.Color(), nor = new T.Vector3();
+  const uloz = (i) => { // wysokość i nachylenie jednego wierzchołka
+    const x = pp.getX(i), z = pp.getZ(i), y = wys(x, z);
+    pp.setY(i, y);
+    nor.set(y - wys(x + 0.5, z), 0.5, y - wys(x, z + 0.5)).normalize();
+    pn.setXYZ(i, nor.x, nor.y, nor.z);
+  };
   for (let i = 0; i < pp.count; i++) {
     let x = pp.getX(i), z = pp.getZ(i);
     // wierzchołki z rogów dosuwamy do zaokrąglenia
@@ -96,35 +152,64 @@ export function zbudujKlatke(scena) {
       x = Math.sign(x) * (X - R + (rx / rd) * R);
       z = Math.sign(z) * (Z - R + (rz / rd) * R);
     }
-    pp.setXYZ(i, x, wys(x, z), z);
+    pp.setXYZ(i, x, 0, z);
+    uloz(i);
     barwa.copy(ciemny).lerp(jasny, 0.5 + 0.3 * Math.sin(x * 0.5 + z * 0.8) + los(-0.2, 0.2));
     barwy.push(barwa.r, barwa.g, barwa.b);
   }
   sciolka.setAttribute("color", new T.Float32BufferAttribute(barwy, 3));
-  sciolka.computeVertexNormals();
-  dodaj(sciolka, mat(0xffffff, { vertexColors: true, roughness: 1 }), 0, 0, 0, scena, false);
-  const PLATKI = 1300, platki = new T.InstancedMesh(new T.SphereGeometry(1, 8, 5), mat(0xffffff), PLATKI), o = new T.Object3D();
-  for (let i = 0; i < PLATKI; i++) {
-    let x, z;
-    do {
-      // co czwarty płatek ląduje na kopcu
-      const a = los(0, 6.28), r = Math.sqrt(Math.random()) * KOPIEC.r;
-      x = i % 4 ? los(-POL + 1, POL - 1) : KOPIEC.x + Math.cos(a) * r;
-      z = i % 4 ? los(-GLEB + 1, GLEB - 1) : KOPIEC.z + Math.sin(a) * r;
-    } while ([KUWETA, SLOIK].some((m) => Math.hypot(x - m.x, z - m.z) < m.r + 1) || Math.abs(z) > GLEB || (Math.abs(x) > POL - 10 && Math.abs(z) > GLEB - 10));
+  dodaj(sciolka, mat(0xffffff, { vertexColors: true, roughness: 1 }), 0, 0, 0, scena, false).frustumCulled = false;
+
+  // pierwsze NA_KOPCU płatków jedzie razem z kopcem, reszta leży i tylko się na nim unosi
+  const PLATKI = 1500, NA_KOPCU = 260, platki = new T.InstancedMesh(new T.SphereGeometry(1, 8, 5), mat(0xffffff), PLATKI), o = new T.Object3D(), opis = [];
+  const polozPlatek = (i) => {
+    const f = opis[i], x = f.x + (i < NA_KOPCU ? KOPIEC.x : 0), z = f.z + (i < NA_KOPCU ? KOPIEC.z : 0);
     o.position.set(x, wys(x, z) + 0.15, z);
-    o.rotation.set(los(-0.45, 0.45), los(0, 6), los(-0.45, 0.45));
-    o.scale.set(los(1, 2), 0.28, los(0.5, 0.9));
+    o.rotation.set(f.rx, f.ry, f.rz);
+    o.scale.set(f.sx, 0.28, f.sz);
     o.updateMatrix();
     platki.setMatrixAt(i, o.matrix);
+  };
+  for (let i = 0; i < PLATKI; i++) {
+    let x, z;
+    if (i < NA_KOPCU) {
+      const a = los(0, 6.28), r = Math.sqrt(Math.random()) * KOPIEC.r * 0.9;
+      x = Math.cos(a) * r;
+      z = Math.sin(a) * r;
+    } else do {
+      x = los(-POL + 1, POL - 1);
+      z = los(-GLEB + 1, GLEB - 1);
+    } while (Math.hypot(x - KUWETA.x, z - KUWETA.z) < KUWETA.r + 1 || (Math.abs(x) > POL - 10 && Math.abs(z) > GLEB - 10));
+    opis.push({ x, z, rx: los(-0.45, 0.45), ry: los(0, 6), rz: los(-0.45, 0.45), sx: los(1, 2), sz: los(0.5, 0.9) });
+    polozPlatek(i);
     platki.setColorAt(i, new T.Color([0xfff2cf, 0xffd391, 0xffc97f, 0xf3bd78][i % 4]));
   }
   platki.receiveShadow = true;
+  platki.frustumCulled = false;
   scena.add(platki);
+  // przesuwa kopiec; przelicza tylko trociny w starym i nowym miejscu
+  function przesunKopiec(x, z, h = KOPIEC.h) {
+    const s = { ...KOPIEC }, r = KOPIEC.r + 2;
+    Object.assign(KOPIEC, { x, z, h });
+    const x0 = Math.min(s.x, x) - r, x1 = Math.max(s.x, x) + r, z0 = Math.min(s.z, z) - r, z1 = Math.max(s.z, z) + r;
+    const dx = (X * 2) / KOL, dz = (Z * 2) / RZ, k = KOL + 1;
+    const c0 = Math.max(0, Math.floor((x0 + X) / dx)), c1 = Math.min(KOL, Math.ceil((x1 + X) / dx));
+    const w0 = Math.max(0, Math.floor((z0 + Z) / dz)), w1 = Math.min(RZ, Math.ceil((z1 + Z) / dz));
+    for (let w = w0; w <= w1; w++) for (let c = c0; c <= c1; c++) uloz(w * k + c);
+    for (const a of [pp, pn]) {
+      a.addUpdateRange(w0 * k * 3, (w1 - w0 + 1) * k * 3);
+      a.needsUpdate = true;
+    }
+    for (let i = 0; i < PLATKI; i++) {
+      const f = opis[i];
+      if (i < NA_KOPCU || (f.x > x0 && f.x < x1 && f.z > z0 && f.z < z1)) polozPlatek(i);
+    }
+    platki.instanceMatrix.needsUpdate = true;
+  }
 
   // ── Domek-grzybek ──
   const dom = new T.Group();
-  dom.position.set(-55, 0, -24);
+  dom.position.set(-68, 0, -34);
   scena.add(dom);
   const profil = [[0, 0], [13, 0], [13.5, 3], [12.2, 9], [11.4, 16], [0, 17]].map(([x, y]) => new T.Vector2(x, y));
   dodaj(new T.LatheGeometry(new T.SplineCurve(profil.slice(1, 5)).getPoints(20), 40), mat(0xfff6e6, { side: T.DoubleSide }), 0, 0, 0, dom);
@@ -153,7 +238,7 @@ export function zbudujKlatke(scena) {
   const kolo = new T.Group();
   const stojak = new T.Group(); // koło razem z nóżkami
   scena.add(stojak);
-  kolo.position.set(46, 16.5, -31);
+  kolo.position.set(62, 16.5, -41);
   stojak.add(kolo);
   for (const z of [-4.5, 4.5]) dodaj(new T.TorusGeometry(13.5, 1.5, 14, 48), 0xffd05e, 0, 0, z, kolo);
   for (let i = 0; i < 20; i++) {
@@ -162,10 +247,10 @@ export function zbudujKlatke(scena) {
   }
   for (let i = 0; i < 3; i++) dodaj(new T.CapsuleGeometry(0.8, 26, 4, 10), 0xffa9bd, 0, 0, -4.5, kolo).rotation.z = (i * Math.PI) / 3;
   dodaj(kula(3), 0xff7f8e, 0, 0, -4, kolo);
-  for (const s of [-1, 1]) dodaj(new T.CapsuleGeometry(1.3, 18, 6, 12), 0x93d1ff, 46 + s * 5, 8, -38, stojak).rotation.z = s * 0.55;
+  for (const s of [-1, 1]) dodaj(new T.CapsuleGeometry(1.3, 18, 6, 12), 0x93d1ff, 62 + s * 5, 8, -48, stojak).rotation.z = s * 0.55;
 
   // ── Miska ──
-  const mx = -20, mz = 32;
+  const mx = -20, mz = 43;
   const misa = [[5, 0], [8.4, 0.4], [9.2, 2.6], [8.8, 4.6], [7.6, 4.6], [7, 3]].map(([x, y]) => new T.Vector2(x, y));
   dodaj(new T.LatheGeometry(misa, 48), mat(0x7cc4ff, { side: T.DoubleSide, roughness: 0.4 }), mx, 0, mz);
   for (let i = 0; i < 46; i++) {
@@ -217,8 +302,8 @@ export function zbudujKlatke(scena) {
   };
   // duże przedmioty, które mogą zasłonić chomika: środek, promień, grupa
   const zaslony = [
-    { srodek: new T.Vector3(-55, 13, -24), r: 19, grupa: dom },
-    { srodek: new T.Vector3(46, 16, -31), r: 16, grupa: stojak },
+    { srodek: new T.Vector3(-68, 13, -34), r: 19, grupa: dom },
+    { srodek: new T.Vector3(62, 16, -41), r: 16, grupa: stojak },
   ];
   // ── Kuweta z drobnym piaskiem: na siusiu i kupki ──
   const PIASEK = 0xf5ead6;
@@ -268,27 +353,56 @@ export function zbudujKlatke(scena) {
     },
   };
 
-  // ── Słoik z piaskiem, otwarty od góry: do wskakiwania i ocierania się ──
+  // ── Słoik po przyprawach z piaskiem do kąpieli ──
   const sloik = new T.Group();
-  sloik.position.set(SLOIK.x, 0, SLOIK.z);
+  sloik.position.set(SLOIK.x, SLOIK.y, SLOIK.z);
+  sloik.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), OS);
   scena.add(sloik);
-  dodaj(new T.CylinderGeometry(14.7, 13.8, SLOIK.podloga, 48), PIASEK, 0, SLOIK.podloga / 2 + 0.1, 0, sloik, false);
-  ziarenka(sloik, 130, SLOIK.podloga + 0.1, (y) => {
-    const a = los(0, 6.28), r = Math.sqrt(Math.random()) * 13.8;
-    return [Math.cos(a) * r, y, Math.sin(a) * r];
+  // szkło: prawie niewidoczne na wprost, wyraźne na krawędziach
+  const szkloS = new T.MeshStandardMaterial({ color: 0xd6f1fa, transparent: true, roughness: 0.05, depthWrite: false, side: T.DoubleSide });
+  szkloS.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace("#include <opaque_fragment>", `
+      float brzegSzkla = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.2);
+      diffuseColor.a = mix(0.10, 0.92, brzegSzkla);
+      outgoingLight = mix(outgoingLight, vec3(0.80, 0.94, 0.98), brzegSzkla * 0.6);
+      #include <opaque_fragment>`);
+  };
+  dodaj(new T.LatheGeometry([new T.Vector2(0, -11), ...SCIANA], 64), szkloS, 0, 0, 0, sloik, false).renderOrder = 2;
+  for (const [r, u, g] of [[11.7, 19.6, 1.5], [11.2, 14.8, 0.8]]) { // gruby brzeg i zwężenie szyjki
+    const t = dodaj(new T.TorusGeometry(r, g, 14, 64), szkloS, 0, u, 0, sloik, false);
+    t.rotation.x = Math.PI / 2;
+    t.renderOrder = 3;
+  }
+  // piasek: od środka poziomej tafli aż do ścianek słoika
+  const srodekP = new T.Vector3(SLOIK.x, SLOIK.podloga, SLOIK.z), kierP = new T.Vector3(), pktP = [], ind = [], NK = 48, NP = 9;
+  for (let j = 0; j <= NP; j++) for (let i = 0; i < NK; i++) {
+    const a = (i / NK) * Math.PI * 2, b = (j / NP) * (Math.PI / 2);
+    kierP.set(Math.cos(a) * Math.cos(b), -Math.sin(b), Math.sin(a) * Math.cos(b));
+    const d = SLOIK.doSciany(srodekP, kierP);
+    pktP.push(kierP.x * d, kierP.y * d, kierP.z * d);
+    if (j < NP) { const q = j * NK + i, n = j * NK + ((i + 1) % NK); ind.push(q, n, q + NK, n, n + NK, q + NK); }
+  }
+  const dol = new T.BufferGeometry();
+  dol.setAttribute("position", new T.Float32BufferAttribute(pktP, 3));
+  dol.setIndex(ind);
+  dol.computeVertexNormals();
+  dodaj(dol, mat(0xf3e4ca, { side: T.DoubleSide, roughness: 1, emissive: 0xf3e4ca, emissiveIntensity: 0.25 }), srodekP.x, srodekP.y, srodekP.z, scena, false);
+  const tafla = new T.Shape(Array.from({ length: NK }, (_, i) => new T.Vector2(pktP[i * 3], -pktP[i * 3 + 2])));
+  const wierzch = dodaj(new T.ShapeGeometry(tafla), mat(PIASEK, { roughness: 1 }), srodekP.x, srodekP.y, srodekP.z, scena, false);
+  wierzch.rotation.x = -Math.PI / 2;
+  const ziarnaS = new T.Group();
+  ziarnaS.position.copy(srodekP);
+  scena.add(ziarnaS);
+  ziarenka(ziarnaS, 150, 0, (y) => {
+    const i = Math.floor(Math.random() * NK) * 3, q = Math.sqrt(Math.random()) * 0.97;
+    return [pktP[i] * q, y, pktP[i + 2] * q];
   });
-  const sciana = new T.SplineCurve([[13.9, 0], [15.1, 2], [15.5, 6], [15.1, 10], [14.2, 12]].map(([x, y]) => new T.Vector2(x, y))).getPoints(24);
-  const szkloS = new T.MeshStandardMaterial({ color: 0xc4ebf7, transparent: true, opacity: 0.3, roughness: 0.08, depthWrite: false, side: T.DoubleSide });
-  dodaj(new T.LatheGeometry(sciana, 56), szkloS, 0, 0, 0, sloik, false).renderOrder = 2;
-  const brzegS = dodaj(new T.TorusGeometry(14.3, 0.9, 12, 56), new T.MeshStandardMaterial({ color: 0xe3f7fd, transparent: true, opacity: 0.75, roughness: 0.1 }), 0, SLOIK.h - 0.6, 0, sloik, false);
-  brzegS.rotation.x = Math.PI / 2;
-  brzegS.renderOrder = 3;
 
-  return { kolo, poidelko, zaslony, toaleta };
+  return { kolo, poidelko, zaslony, toaleta, kratka, przesunKopiec };
 }
 
 // Drzewa, krzaki, pagórki i chmurki dookoła klatki.
-// Kamera krąży w promieniu do ok. 250, dlatego wysokie rzeczy stoją dalej niż 290.
+// Kamera krąży w promieniu do ok. 305, dlatego wysokie rzeczy stoją dalej niż 340.
 function przyroda(scena) {
   let ziarno = 7; // stały układ, taki sam przy każdym uruchomieniu
   const los = (a, b) => {
@@ -296,7 +410,7 @@ function przyroda(scena) {
     return a + (ziarno / 2147483647) * (b - a);
   };
   const czesci = { kula: [], stozek: [], pien: [], chmura: [] };
-  const M = 1.35; // odsunięcie i powiększenie całej okolicy razem z klatką
+  const M = 1.65; // odsunięcie i powiększenie całej okolicy razem z klatką
   const dodaj = (co, k, x, y, z, sx, sy = sx, sz = sx) => czesci[co].push([k, x * M, (y + 5) * M - 5, z * M, sx * M, sy * M, sz * M]);
   const ZIELEN = [0x5fb55a, 0x74c465, 0x4fa65a, 0x8bcf6b], IGLY = [0x3f9468, 0x4aa172, 0x358560];
   const zKolei = (t) => t[Math.floor(los(0, t.length))];
