@@ -94,10 +94,15 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     },
     kopiec: {
       stan: "kopiec", ile: 999, przed: () => {
-        const a = Math.atan2(p.x - KOPIEC.x, p.z - KOPIEC.z);
-        return [KOPIEC.x + Math.sin(a) * KOPIEC.r * 0.95, KOPIEC.z + Math.cos(a) * KOPIEC.r * 0.95];
+        // staje kawałek od kopca, żeby miał z czego skoczyć: jak najbliżej miejsca, z którego idzie
+        const a0 = Math.atan2(p.x - KOPIEC.x, p.z - KOPIEC.z), R = KOPIEC.r + 13 * zw.skala;
+        for (let i = 0; i < 18; i++) {
+          const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.35, x = KOPIEC.x + Math.sin(a) * R, z = KOPIEC.z + Math.cos(a) * R;
+          if (wolne(x, z, 11 * zw.skala)) return [x, z];
+        }
+        return [KOPIEC.x + Math.sin(a0) * KOPIEC.r * 0.95, KOPIEC.z + Math.cos(a0) * KOPIEC.r * 0.95];
       },
-      droga: () => [{ x: KOPIEC.x, y: wys(KOPIEC.x, KOPIEC.z) - 6 * zw.skala, z: KOPIEC.z, gora: 9 + 7 * zw.skala }],
+      droga: () => [{ x: KOPIEC.x, y: wys(KOPIEC.x, KOPIEC.z) - 6 * zw.skala, z: KOPIEC.z, nurek: true, postoj: 0.55 }],
     },
   };
   const przeszkoda = (m) => PRZESZKODY.find(([x, z]) => x === m.x && z === m.z);
@@ -354,6 +359,43 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     const h = wysKopca() + (k.faza === "jedzie" ? Math.sin(t * 14) * 0.5 * Math.min(1, k.v / 8) : -1);
     przesunKopiec(p.x, p.z, KOPIEC.h + (h - KOPIEC.h) * Math.min(1, dt * 6));
     p.y = wys(p.x, p.z) - gl;
+  }
+
+  // ── Nurkowanie w kopiec ──
+  // Długi skok główką w dół; główka wpada w trociny, a kuperek zwykle jeszcze chwilę wystaje i macha łapkami.
+  function zaplanujNurka(a, c) {
+    const k = zw.skala, dl = Math.hypot(c.x - a.x, c.z - a.z) || 1, lot = 0.4 + dl * 0.004, pupa = Math.random() < 0.7 ? los(0.9, 1.4) : 0.08, wsuw = 0.34;
+    return { k, dl, lot, pupa, wsuw, ile: lot + pupa + wsuw, kx: (c.x - a.x) / dl, kz: (c.z - a.z) / dl, kat: Math.atan2(c.x - a.x, c.z - a.z), y0: a.y, szczyt: wys(c.x, c.z), h: KOPIEC.h, wpadl: 0 };
+  }
+  function nurkuj(s, u, dt, t, ku) {
+    const { smoothstep } = T.MathUtils, N = s.nurek, { k } = N, a = s.z0, r = zw.grupa.rotation, w = u * N.ile, HC = 7 * k; // HC: środek ciałka nad łapkami
+    const KAT = 1.12, sr = [N.dl - Math.cos(KAT) * 11 * k, N.szczyt + 4.5 * k]; // środek ciałka, gdy główka jest już w trocinach
+    const l = Math.min(1, w / N.lot), q = Math.max(0, Math.min(1, (w - N.lot) / N.pupa)), g = smoothstep(w, N.lot + N.pupa, N.ile);
+    let d = sr[0] * l, y = N.y0 + HC + (sr[1] - N.y0 - HC) * l + 4 * l * (1 - l) * 11 * k, pochyl = -0.32 * smoothstep(l, 0, 0.2) + (KAT + 0.32) * smoothstep(l, 0.25, 1);
+    ku.lot = 0.8 * (1 - l);
+    ku.ciag = l < 1 ? smoothstep(l, 0.2, 0.6) : 0;
+    r.y = N.kat;
+    r.z = 0;
+    if (l === 1) {
+      const szarp = Math.sin(t * 21) * Math.min(1, q * 6) * (1 - g * 0.6), wglab = q * 3 * k + g * 21 * k;
+      pochyl += 0.12 * q + 0.2 * g + Math.sin(t * 10.5) * 0.07 * (1 - g);
+      r.y += szarp * 0.13;
+      r.z = szarp * 0.2;
+      ku.macha = 0.6;
+      d += Math.cos(pochyl) * wglab;
+      y -= Math.sin(pochyl) * wglab;
+    }
+    r.x = pochyl;
+    p.set(a.x + N.kx * (d - Math.sin(pochyl) * HC), y - Math.cos(pochyl) * HC, a.z + N.kz * (d - Math.sin(pochyl) * HC));
+    // trociny pryskają, gdy wpada główka, potem odgarnia je łapkami do tyłu, a na koniec zamykają się nad nim
+    const pryska = (ile, opcje) => { for (let i = 0; i < ile; i++) drobinki.sypnij(KOPIEC.x + los(-4, 4) * k, N.szczyt + 1, KOPIEC.z + los(-4, 4) * k, opcje); };
+    if (l > 0.86 && !N.wpadl) { N.wpadl = w; pryska(34, { sila: 17 }); }
+    if (l === 1 && g < 1 && Math.random() < dt * 34) pryska(1, { sila: 13, kierunek: N.kat + Math.PI, rozrzut: 0.7 });
+    if (g > 0.5 && !N.zamkniete) { N.zamkniete = true; pryska(14, { sila: 11 }); }
+    if (N.wpadl) { // kopiec ugina się i sprężynuje
+      const c = w - N.wpadl;
+      przesunKopiec(KOPIEC.x, KOPIEC.z, N.h * (1 - 0.2 * Math.exp(-5 * c) * Math.cos(c * 15) + 0.1 * g));
+    }
   }
 
   // ── Wchodzenie przez brzeg ──
@@ -820,7 +862,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
 
     if (stan === "idzie") {
       const d = omijaj(p.x, p.z, cel.x, cel.y, 12 * zw.skala);
-      if (d < (poCelu === "kopiec" || poCelu === "kolowrotek" ? 7 : 0.8)) { // tam może wskoczyć z daleka
+      if (d < (poCelu === "kolowrotek" ? 7 : poCelu === "kopiec" ? 3 : 0.8)) { // tam może wskoczyć z daleka
         const co = poCelu, m = MIEJSCA[co];
         poCelu = null;
         if ((co === "kuweta" && opieka.kuwetaPelna()) || (co === "wanienka" && opieka.maloPiasku())) zacznijStan(CZEKA[co]);
@@ -858,7 +900,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       }
     } else v = 0;
 
-    if (stan !== "biega" && !skok?.brzeg) { r.x -= r.x * Math.min(1, dt * 9); r.z -= r.z * Math.min(1, dt * 9); }
+    if (stan !== "biega" && !skok?.brzeg && !skok?.nurek) { r.x -= r.x * Math.min(1, dt * 9); r.z -= r.z * Math.min(1, dt * 9); }
     if (stan === "skacze") {
       const s = skok, c = s.droga[s.i], a = s.z0;
       const przezBrzeg = !!zw.wspina && (c.brzeg !== undefined || !!c.przezRant);
@@ -866,16 +908,21 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
         s.brzeg = zaplanuj(a, c, znajdzBrzeg(a, c), !s.nowe && !c.przezRant, !!s.nowe && !c.przezRant);
         s.ile = s.brzeg.ile;
       }
-      s.ile ??= c.ile ? c.ile : c.brzeg !== undefined ? 0.85 : !c.gora ? 1.5 : 0.36 + Math.hypot(c.x - a.x, c.z - a.z) * 0.007;
+      if (c.nurek) s.nurek ??= zaplanujNurka(a, c);
+      s.ile ??= s.nurek ? s.nurek.ile : c.ile ? c.ile : c.brzeg !== undefined ? 0.85 : !c.gora ? 1.5 : 0.36 + Math.hypot(c.x - a.x, c.z - a.z) * 0.007;
       // kat: np. pod daszek wchodzi tyłem; do kołowrotka obraca się już schodząc z obręczy
       const bokiem = przezBrzeg && c.przezRant && s.nowe && s.t * s.ile > s.brzeg.tw + s.brzeg.tc * 0.74;
-      const krzywo = obroc(bokiem ? Math.PI / 2 : c.kat ?? Math.atan2(c.x - a.x, c.z - a.z), dt, przezBrzeg ? (bokiem ? 5 : 7) : 12);
+      const krzywo = s.nurek && s.t >= 0 ? 0 : obroc(bokiem ? Math.PI / 2 : c.kat ?? Math.atan2(c.x - a.x, c.z - a.z), dt, przezBrzeg ? (bokiem ? 5 : 7) : 12);
       s.t += dt / (s.t < 0 ? 1 : s.ile);
       if (przezBrzeg && krzywo > 0.12 && !bokiem && s.t > -0.02 && s.t < 0.04) s.t = -0.01; // najpierw staje przodem do brzegu
-      if (s.t < 0) { ku.kuli = +!przezBrzeg; ku.siad = +(!!c.siad || !!c.wstaje || (przezBrzeg && !s.nowe && !c.przezRant)); }
+      if (s.nurek && s.t < 0) { // celuje: przysiada i kręci kuperkiem
+        ku.kuli = 1;
+        r.z = Math.sin(t * 27) * 0.075 * T.MathUtils.smoothstep(s.t, -0.42, -0.3);
+      } else if (s.t < 0) { ku.kuli = +!przezBrzeg; ku.siad = +(!!c.siad || !!c.wstaje || (przezBrzeg && !s.nowe && !c.przezRant)); }
       else {
         const u = Math.min(1, s.t);
-        if (przezBrzeg) wspinaj(s, c, a, u, ku);
+        if (s.nurek) nurkuj(s, u, dt, t, ku);
+        else if (przezBrzeg) wspinaj(s, c, a, u, ku);
         else if (c.brzeg !== undefined) {
           // nad brzegiem: najpierw w górę, potem na drugą stronę i w dół
           const { smoothstep } = T.MathUtils, w = smoothstep(u, 0.14, 0.74), szczyt = c.brzeg + 2.5, wGore = smoothstep(u, 0, 0.34), wDol = smoothstep(u, 0.72, 1);
@@ -898,7 +945,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
           else {
             miejsce = s.nowe;
             skok = null;
-            if (miejsce === MIEJSCA.kopiec) syp(26, 17);
+            if (s.nurek) r.x = r.z = 0;
             else if (c.gora !== 0 && !c.siad) for (let i = 0; i < 12; i++) drobinki.sypnij(p.x, p.y + 0.5, p.z, { piasek: miejsce?.podloga !== undefined, sila: 7, dno: miejsce?.podloga });
             s.potem();
           }
@@ -988,7 +1035,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     get chrupie() { return (stan === "je" || stan === "smakolyk") && poza.gryzie > 0.5; },
     get miejsce() { return Object.keys(MIEJSCA).find((k) => MIEJSCA[k] === miejsce) ?? null; },
     // poziom, na którym zwierzątko widać (także gdy jest zakopane)
-    gruntY: () => (stan === "kopiec" ? wys(p.x, p.z) - 9 * zw.skala : p.y),
+    gruntY: () => (stan === "kopiec" ? wys(p.x, p.z) - 9 * zw.skala : skok?.nurek ? Math.max(p.y, wys(p.x, p.z) - 9 * zw.skala) : p.y),
     // kamera przybliża lub oddala: chodzenie się kończy, zabawa trwa dalej
     zatrzymaj(ile) {
       poCelu = null;
