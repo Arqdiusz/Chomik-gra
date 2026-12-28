@@ -12,6 +12,10 @@ body.blisko #glos{right:calc(max(16px,env(safe-area-inset-right)) + 126px)}
 body.urzadzanie #glos{display:none}
 @keyframes wyjscie{50%{scale:1.1}}
 #smakolyk{right:max(16px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:88px;height:88px;padding:12px;border-radius:50%}
+/* gwiazdka: wyczarowuje zabawkę na chwilę */
+#magia{right:max(16px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:76px;height:76px;padding:9px;border-radius:50%}
+body:has(#trociny:not([hidden])) #magia{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 68px)}
+.urzadzanie #magia{display:none}
 /* telefon w pionie: chomik podbiega, przepycha telefon na bok i cieszy się na nim. Całość trwa --o; obrazki: ikony/obroc/zrob.cjs */
 #obroc{--o:8s;display:none;position:fixed;inset:0;z-index:5;overflow:hidden;background:#a4e57a url(ikony/obroc/laka.webp) center 62%/cover}
 #obroc .napis{position:absolute;top:max(9vh,env(safe-area-inset-top) + 16px);left:50%;translate:-50%;display:flex;align-items:center;gap:.45em;padding:8px 26px 9px 18px;border-radius:99px;background:#fff6ec;border:5px solid #ff9db4;box-shadow:0 5px 0 #e97f9a,0 10px 18px #3a4a2a44;color:#c94f72;font-size:clamp(26px,7.6vw,54px);white-space:nowrap;animation:o-napis 2s ease-in-out infinite}

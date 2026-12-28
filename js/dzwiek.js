@@ -1,6 +1,6 @@
 // Dźwięki rysowane w locie (Web Audio, bez plików), lekka wibracja i przycisk wyciszenia.
 // Nowy dźwięk = nowy wpis w DZWIEKI.
-import { adresIkony } from "./ikony.js?v=48";
+import { adresIkony } from "./ikony.js?v=49";
 
 const KLUCZ = "chomik-cisza";
 let ac = null, wyjscie = null, szum = null, cisza = false;
@@ -68,6 +68,8 @@ const DZWIEKI = {
   zakup: () => [523, 659, 784, 1047].forEach((f, i) => ton(f, f, 0.3, 0.2, i * 0.09, "triangle")),
   wzrost: () => [523, 659, 784, 659, 784, 1047, 1319].forEach((f, i) => ton(f, f, 0.32, 0.2, i * 0.11, "triangle")),
   mrr: () => { const k = los(0.94, 1.06); ton(620 * k, 540 * k, 0.12, 0.14, 0, "triangle"); ton(560 * k, 700 * k, 0.16, 0.13, 0.15, "triangle"); }, // „mhm, nie teraz”
+  czar: () => [1047, 1319, 1568, 1976, 2349, 2637, 3136].forEach((f, i) => { ton(f, f * 1.004, 0.5, 0.08, i * 0.17); ton(f * 2, f * 2, 0.25, 0.025, i * 0.17 + 0.05); }), // dzwoneczki
+  puf: () => { szelest(500, 2600, 0.35, 0.22); [2093, 2637, 3136, 3951].forEach((f, i) => ton(f, f, 0.45, 0.06, 0.06 + i * 0.05)); },
   nie: () => { ton(330, 290, 0.14, 0.2, 0, "triangle"); ton(290, 250, 0.18, 0.2, 0.15, "triangle"); },
 };
 

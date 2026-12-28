@@ -1,72 +1,101 @@
-// Zabawki, które na chwilę pojawiają się w klatce: modele i magiczny pył. Na razie nie są wpięte w grę.
+// Modele zabawek, które na chwilę pojawiają się w klatce. W grze jest na razie tunel; kiedy i gdzie się pojawia: js/zabawki.js.
 import * as T from "../../vendor/three.min.js";
-import { dodaj, mat } from "./pomoc.js?v=46";
-import { adresIkony } from "../ikony.js?v=46";
+import { dodaj, mat } from "./pomoc.js?v=49";
 
-const KORA = 0x9a6a45, CIEMNA = 0x86583a, JASNE = 0xf3d09a, SROD = 0xc08a5a, LISC = 0x86bf5a;
+const KORA = 0x9a6a45, JASNE = 0xf3d09a, LISC = 0x86bf5a;
 
-// ── Tunel z pnia: oś wzdłuż x, otwór na górze w połowie długości, wycięty w samej bryle ──
-export const TUNEL = { L: 62, rw: 9.6, rz: 12, cy: 9.6, otwor: 8.4, pochyl: 0.22 };
+// ── Tunel z pnia: oś wzdłuż x, dziupla na górze w połowie długości, wycięta w samej bryle ──
+// Wymiary w jednostkach zwierzątka (jak jego `skala`): dopasowany tak, żeby musiał się przecisnąć.
+export const TUNEL = { pol: 29, rw: 9.3, rz: 11, dziupla: [10.4, 8.4], spod: 1 }; // spod: o tyle pień wciska się w trociny
+const mieszaj = (x, y, z) => { const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return h - Math.floor(h); };
+function szum(x, y, z) { // gładki szum 0..1
+  const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), g = (t) => t * t * (3 - 2 * t), u = g(x - X), v = g(y - Y), w = g(z - Z), l = T.MathUtils.lerp;
+  const k = (j, i) => l(mieszaj(X, Y + j, Z + i), mieszaj(X + 1, Y + j, Z + i), u);
+  return l(l(k(0, 0), k(1, 0), v), l(k(0, 1), k(1, 1), v), w);
+}
 export function tunel() {
-  const { L, rw, rz, cy, otwor, pochyl } = TUNEL, g = new T.Group();
-  // punkt na walcu: u wzdłuż osi, a kąt od góry (dodatni w stronę patrzącego)
-  const P = (u, a, r) => new T.Vector3(u, cy + Math.cos(a) * r, Math.sin(a) * r);
-  // ściana z otworem: wierzchołki wpadające w otwór przesuwamy na jego brzeg, więc krawędź jest gładka
-  function sciana(r, kolor, strona) {
-    const NU = 200, NA = 180, pos = [], idx = [], wOtworze = [];
-    for (let j = 0; j <= NA; j++) for (let i = 0; i <= NU; i++) {
-      let u = (i / NU - 0.5) * L, a = pochyl - Math.PI + (j / NA) * Math.PI * 2;
-      let luk = (a - pochyl) * r;
-      const d = Math.hypot(u, luk);
-      wOtworze.push(d < otwor);
-      if (d < otwor) { const k = otwor / (d || 1e-3); u *= k; luk *= k; a = pochyl + luk / r; }
-      pos.push(...P(u, a, r).toArray());
-    }
-    for (let j = 0; j < NA; j++) for (let i = 0; i < NU; i++) {
-      const k = j * (NU + 1) + i, q = [k, k + NU + 1, k + 1, k + NU + 2];
-      for (const t of [[q[0], q[1], q[2]], [q[2], q[1], q[3]]]) if (!t.every((w) => wOtworze[w])) idx.push(...t);
-    }
+  const { pol, rw, rz, dziupla: [dU, dA] } = TUNEL, cy = rw - TUNEL.spod + 0.4, g = new T.Group(), { smoothstep, lerp } = T.MathUtils;
+  const barwa = (k) => new T.Color(k), KORY = [barwa(0x5b3a26), barwa(0x8d6040), barwa(0xb58a60)], MECH = barwa(0x86a94f), DREWNO = [barwa(0xf0cd96), barwa(0xcf9a62)], SRODEK = [barwa(0xb07c4e), barwa(0x8a5b38)];
+  // odległość od środka dziupli: 1 = jej brzeg (nieregularny, jak po wypadniętym sęku)
+  const brzegDziupli = (t) => 1 + 0.045 * Math.sin(3 * t + 1) + 0.03 * Math.sin(5 * t);
+  // kora: podłużne spękane listwy z ciemnymi rowkami; przy dziupli i na końcach zgrubienie
+  function kora(u, a) {
+    const c = Math.cos(a), s = Math.sin(a), w = szum(u * 0.05 + 7, c * 2 + 3, s * 2 + 3) * 1.6;
+    const n = szum(u * 0.075, c * 5.2 + w + 20, s * 5.2 + 20), m = szum(u * 0.16 + 40, c * 9 + w + 20, s * 9 + 20);
+    const rowek = 1 - Math.min(smoothstep(Math.abs(n - 0.5), 0.0, 0.085), 0.35 + 0.65 * smoothstep(Math.abs(m - 0.5), 0.0, 0.1));
+    const x = u / dU, y = (a * rz) / dA, ro = Math.hypot(x, y) / brzegDziupli(Math.atan2(y, x));
+    const warga = Math.exp(-(((ro - 1) / 0.2) ** 2)), krzywizna = (szum(u * 0.045 + 90, c * 1.2 + 9, s * 1.2 + 9) - 0.5) * 1.1;
+    return { r: rz + krzywizna * (1 - warga) - rowek * 0.85 * (1 - warga * 0.7) + warga * 0.75 + 0.3 * smoothstep(Math.abs(u), pol - 4, pol), rowek, n: szum(u * 0.12 + 60, c * 3 + 5, s * 3 + 5), warga };
+  }
+  const P = (u, a, r) => [u, cy + Math.cos(a) * r, Math.sin(a) * r], material = mat(0xffffff, { vertexColors: true, roughness: 0.95, side: T.DoubleSide });
+  const siatka = (pos, kol, idx) => {
     const geo = new T.BufferGeometry();
     geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("color", new T.Float32BufferAttribute(kol, 3));
     geo.setIndex(idx);
     geo.computeVertexNormals();
-    dodaj(g, geo, mat(kolor, { side: strona, roughness: 0.9 }));
+    return dodaj(g, geo, material);
+  };
+  const c1 = new T.Color();
+  // ściana walca z dziuplą: wierzchołki, które wpadłyby w otwór, przesuwają się na jego brzeg, więc krawędź jest gładka
+  function sciana(NU, NA, promien, kolor) {
+    const pos = [], kol = [], idx = [], wOtworze = [];
+    for (let j = 0; j <= NA; j++) for (let i = 0; i <= NU; i++) {
+      let u = (i / NU - 0.5) * 2 * pol, a = (j / NA - 0.5) * Math.PI * 2;
+      const x = u / dU, y = (a * rz) / dA, d = Math.hypot(x, y), k = d / brzegDziupli(Math.atan2(y, x));
+      wOtworze.push(k < 1);
+      if (k < 1) { const m = 1 / Math.max(k, 1e-3); u *= m; a *= m; }
+      const o = kora(u, a);
+      pos.push(...P(u, a, promien(o)));
+      kolor(o, u, a);
+      kol.push(c1.r, c1.g, c1.b);
+    }
+    for (let j = 0; j < NA; j++) for (let i = 0; i < NU; i++) {
+      const k = j * (NU + 1) + i;
+      for (const t of [[k, k + NU + 1, k + 1], [k + 1, k + NU + 1, k + NU + 2]]) if (!t.every((w) => wOtworze[w])) idx.push(...t);
+    }
+    // szew pod spodem: normalne po obu stronach takie same
+    const n = siatka(pos, kol, idx).geometry.attributes.normal, S = NA * (NU + 1);
+    for (let i = 0; i <= NU; i++) for (const w of ["X", "Y", "Z"]) { const v = (n["get" + w](i) + n["get" + w](S + i)) / 2; n["set" + w](i, v); n["set" + w](S + i, v); }
   }
-  sciana(rz, KORA, T.DoubleSide);
-  sciana(rw, SROD, T.DoubleSide);
-  // brzeg otworu: ścianka między korą a środkiem i miękki wałek
-  const brzeg = (r, t) => P(Math.cos(t) * otwor, pochyl + (Math.sin(t) * otwor) / r, r);
-  const pos = [], idx = [], N = 96;
-  for (let i = 0; i <= N; i++) {
-    const t = (i / N) * Math.PI * 2;
-    pos.push(...brzeg(rz, t).toArray(), ...brzeg(rw, t).toArray());
-    if (i < N) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); }
+  sciana(120, 200, (o) => o.r, (o, u, a) => {
+    c1.copy(KORY[1]).lerp(KORY[2], smoothstep(o.n, 0.4, 0.8)).lerp(KORY[0], o.rowek * 0.9);
+    c1.lerp(MECH, 0.75 * smoothstep(o.n + 0.25 * Math.cos(a - 0.9), 0.78, 0.92) * (1 - o.rowek * 0.5)); // mech od góry
+    c1.lerp(KORY[2], o.warga * 0.45);
+  });
+  sciana(80, 72, () => rw, (o, u, a) => c1.copy(SRODEK[0]).lerp(SRODEK[1], szum(u * 0.05, Math.cos(a) * 7 + 9, Math.sin(a) * 7 + 9)));
+  // jasne drewno na końcach i w dziupli, ze słojami
+  function przekroj(N, zewn, wewn) {
+    const pos = [], kol = [], idx = [], W = 9;
+    for (let i = 0; i <= N; i++) for (let k = 0; k <= W; k++) {
+      const q = k / W, a = zewn(i / N), b = wewn(i / N);
+      pos.push(...a.map((v, j) => lerp(v, b[j], q)));
+      c1.copy(DREWNO[0]).lerp(DREWNO[1], k % 3 === 1 ? 0.85 : 0.1);
+      if (k === 0) c1.copy(KORY[1]);
+      kol.push(c1.r, c1.g, c1.b);
+      if (i < N && k < W) { const v = i * (W + 1) + k; idx.push(v, v + W + 1, v + 1, v + 1, v + W + 1, v + W + 2); }
+    }
+    siatka(pos, kol, idx);
   }
-  const scianka = new T.BufferGeometry();
-  scianka.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
-  scianka.setIndex(idx);
-  scianka.computeVertexNormals();
-  dodaj(g, scianka, mat(JASNE, { side: T.DoubleSide }));
-  const wkolo = new T.CatmullRomCurve3(Array.from({ length: 48 }, (_, i) => brzeg(rz, (i / 48) * Math.PI * 2)), true);
-  dodaj(g, new T.TubeGeometry(wkolo, 96, 0.7, 14, true), JASNE);
-  // końce: jasne drewno ze słojami i wałek kory
-  for (const s of [-1, 1]) {
-    dodaj(g, new T.RingGeometry(rw, rz, 64).rotateY((s * Math.PI) / 2), mat(JASNE, { side: T.DoubleSide }), (s * L) / 2, cy, 0);
-    dodaj(g, new T.TorusGeometry((rw + rz) / 2, 0.14, 8, 72).rotateY(Math.PI / 2), 0xd9a066, s * (L / 2 + 0.05), cy, 0);
-    dodaj(g, new T.TorusGeometry(rz - 0.25, 0.6, 12, 72).rotateY(Math.PI / 2), KORA, (s * L) / 2, cy, 0);
-  }
-  // listwy kory, z dala od otworu
-  for (let i = 0; i < 16; i++) {
-    const a = -1.7 + i * 0.41, dl = 7 + ((i * 7) % 11), u = ((i * 17) % 38) - 19;
-    const x = Math.abs(a - pochyl) < 1.3 ? (i % 2 ? 1 : -1) * (19 + (i % 3) * 3) : u;
-    dodaj(g, new T.CapsuleGeometry(0.55, Math.abs(x) > 18 ? 7 : dl, 6, 12).rotateZ(Math.PI / 2), CIEMNA).position.copy(P(x, a, rz));
-  }
-  const sek = dodaj(g, new T.CylinderGeometry(1.8, 2.5, 4.5, 28), KORA, -20, cy + rz + 1.2, 0);
-  sek.rotation.z = 0.3;
-  dodaj(g, new T.CylinderGeometry(1.65, 1.65, 0.4, 28), JASNE, -20.7, cy + rz + 3.4, 0).rotation.z = 0.3;
-  for (const [x, z, ry] of [[-16.5, 1.5, -0.4], [-23, -1, 2.6]]) {
-    const l = dodaj(g, new T.SphereGeometry(2.2, 20, 12).scale(1.5, 0.22, 0.85), LISC, x, cy + rz + 1, z);
-    l.rotation.set(0.2, ry, 0.25);
+  for (const s of [-1, 1]) przekroj(120, (q) => P(s * pol, (q - 0.5) * Math.PI * 2, kora(s * pol, (q - 0.5) * Math.PI * 2).r), (q) => P(s * (pol - 0.5), (q - 0.5) * Math.PI * 2, rw));
+  const naBrzegu = (q) => { const t = q * Math.PI * 2, R = brzegDziupli(t); return [Math.cos(t) * dU * R, (Math.sin(t) * dA * R) / rz]; };
+  przekroj(96, (q) => { const [u, a] = naBrzegu(q); return P(u, a, kora(u, a).r); }, (q) => P(...naBrzegu(q), rw));
+  // ułamany sęk i gałązka z listkami
+  const sek = (u, a, r, dl, pochyl) => {
+    const o = new T.Group();
+    o.position.set(...P(u, a, rz - 1));
+    o.rotation.set(a, 0, pochyl);
+    dodaj(o, new T.CylinderGeometry(r * 0.8, r * 1.25, dl, 24), 0x8d6040, 0, dl / 2, 0);
+    dodaj(o, new T.CylinderGeometry(r * 0.72, r * 0.72, 0.2, 24), 0xf0cd96, 0, dl + 0.02, 0);
+    dodaj(o, new T.TorusGeometry(r * 0.38, 0.1, 8, 24).rotateX(Math.PI / 2), 0xcf9a62, 0, dl + 0.12, 0);
+    g.add(o);
+    return o;
+  };
+  sek(20, 0.75, 1.9, 4.2, -0.35);
+  const galaz = sek(-20, -0.25, 1.5, 5, 0.35);
+  for (const [y, k, s] of [[3.6, 0.4, 1], [4.4, 2.6, 0.85], [2.6, 4.4, 0.7]]) {
+    const l = dodaj(galaz, new T.SphereGeometry(2.4 * s, 20, 12).scale(1.5, 0.2, 0.8), LISC, Math.cos(k) * 3.2 * s, y, -Math.sin(k) * 3.2 * s);
+    l.rotation.set(0, k, 0.3);
   }
   return g;
 }
@@ -110,49 +139,3 @@ export function rownowaznia() {
   g.userData.deska = deska;
   return g;
 }
-
-// ── Magiczny pył: gwiazdki, iskierki i kolorowe drobinki wirują wokół zabawki ──
-const BARWY = [0xffd84d, 0xff8fc4, 0xb99bff, 0x7fe3ff, 0xfff3b0];
-function kropka() {
-  const c = document.createElement("canvas");
-  c.width = c.height = 64;
-  const x = c.getContext("2d"), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gr.addColorStop(0, "#fff"); gr.addColorStop(0.35, "rgba(255,255,255,.9)"); gr.addColorStop(1, "rgba(255,255,255,0)");
-  x.fillStyle = gr;
-  x.fillRect(0, 0, 64, 64);
-  return new T.CanvasTexture(c);
-}
-export function magicznyPyl(scena, ILE = 150) {
-  const ladowarka = new T.TextureLoader();
-  const obrazek = (n) => { const t = ladowarka.load(adresIkony(n)); t.colorSpace = T.SRGBColorSpace; return t; };
-  const tekstury = [obrazek("gwiazdka"), obrazek("iskierka"), kropka()];
-  let z = 7;
-  const los = (a, b) => a + ((z = (z * 16807) % 2147483647) / 2147483647) * (b - a);
-  const lista = Array.from({ length: ILE }, (_, i) => {
-    const rodzaj = i % 6 === 0 ? 0 : i % 3 === 0 ? 1 : 2;
-    const o = new T.Sprite(new T.SpriteMaterial({ map: tekstury[rodzaj], color: rodzaj === 2 ? BARWY[i % BARWY.length] : 0xffffff, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
-    o.visible = false;
-    scena.add(o);
-    return { o, u: los(-1, 1), a: los(0, 6.3), r: los(0.8, 1.5), s: rodzaj === 2 ? los(1.4, 3.6) : los(3.5, 7), po: los(0, 0.45), v: los(0.6, 1.4) };
-  });
-  const gladko = T.MathUtils.smoothstep;
-  // u: 0..1 przebieg czaru; wyjscie: pył rozlatuje się ku górze (znikanie) zamiast zbiegać do zabawki (pojawianie)
-  return function czar(u, srodek, pol, wyjscie = false) {
-    for (const p of lista) {
-      const w = (u - p.po * 0.6) / 0.73;
-      p.o.visible = w > 0 && w < 1;
-      if (!p.o.visible) continue;
-      const kat = p.a + w * 5.5 * p.v;
-      const r = 15 * p.r * (wyjscie ? 0.7 + w * 1.3 : 2.3 - 1.5 * gladko(w, 0, 0.6) + gladko(w, 0.65, 1) * 1.2);
-      p.o.position.set(
-        srodek.x + p.u * pol * (wyjscie ? 1 + w * 0.5 : 1.35 - 0.35 * w),
-        srodek.y + Math.sin(kat) * r * 0.75 + (wyjscie ? w * w * 26 * p.v : w * 4),
-        srodek.z + Math.cos(kat) * r,
-      );
-      p.o.scale.setScalar(Math.max(0.01, p.s * Math.sin(Math.PI * w) ** 0.5 * (0.8 + 0.2 * Math.sin(w * 30 + p.a))));
-      p.o.material.opacity = Math.min(1, Math.sin(Math.PI * w) * 2);
-    }
-  };
-}
-// wyskakuje z lekkim przerośnięciem
-export const wyskocz = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2);
