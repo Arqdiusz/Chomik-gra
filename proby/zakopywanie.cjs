@@ -1,4 +1,4 @@
-// Robi obrazki próby norki: serwer na 8794, potem `node proby/norka.cjs [folder] [gęstość]`
+// Robi obrazki próby zakopywania: serwer na 8794, potem `node proby/zakopywanie.cjs [folder] [gęstość]`
 const { chromium } = require("playwright");
 const folder = process.argv[2] || "/tmp", gestosc = +(process.argv[3] || 1);
 (async () => {
@@ -11,8 +11,8 @@ const folder = process.argv[2] || "/tmp", gestosc = +(process.argv[3] || 1);
   await p.waitForTimeout(1500);
   await p.evaluate(async (gestosc) => {
     const T = await import("/vendor/three.min.js"), wersja = "?v=" + document.querySelector('script[type="module"]').src.split("v=")[1];
-    const { glebokieTrociny, H, KOMORY } = await import("/proby/norka.js"), { zbudujZwierzatko } = await import("/js/zwierzatko.js" + wersja);
-    const { GATUNKI } = await import("/js/gatunki.js" + wersja), { nadgryziony, material } = await import("/js/smakolyki.js" + wersja);
+    const { glebokieTrociny, H } = await import("/proby/zakopywanie.js"), { zbudujZwierzatko } = await import("/js/zwierzatko.js" + wersja);
+    const { GATUNKI } = await import("/js/gatunki.js" + wersja);
     const { BARWY_TROCIN } = await import("/js/klatka.js" + wersja);
     CH.renderer.setAnimationLoop(null);
     let scena = CH.pupil.zw.grupa;
@@ -23,7 +23,7 @@ const folder = process.argv[2] || "/tmp", gestosc = +(process.argv[3] || 1);
       if (o.isMesh && o.geometry.type === "ExtrudeGeometry") o.visible = false;
       if (o.isMesh && o.material.isMeshBasicMaterial && Math.abs(o.position.y + 4.9) < 0.2) o.position.y -= H - 2;
     }
-    glebokieTrociny(scena, T, BARWY_TROCIN, (n) => new T.Mesh(nadgryziony(n, 0), material));
+    const dno = glebokieTrociny(scena, T, BARWY_TROCIN);
     CH.pupil.zw.grupa.visible = false;
     CH.gorki.forEach((g) => { g.scale.setScalar(0); }); // górki za klatką stałyby teraz w powietrzu
     const zw = zbudujZwierzatko(GATUNKI.chomik, 2);
@@ -32,7 +32,9 @@ const folder = process.argv[2] || "/tmp", gestosc = +(process.argv[3] || 1);
     CH.kam.clearViewOffset();
     CH.renderer.setPixelRatio(gestosc);
     CH.renderer.setSize(844, 390, false);
-    window.ujecie = (chomik, oko, cel) => {
+    window.ujecie = (chomik, oko, cel, kopiec, widac) => {
+      dno.ustaw({ widac });
+      CH.klatka.przesunKopiec(...kopiec);
       const [x, y, z, obrot, poza] = chomik;
       for (let i = 0; i < 120; i++) zw.poza(poza, 1 / 30);
       zw.grupa.position.set(x, y, z);
@@ -44,15 +46,16 @@ const folder = process.argv[2] || "/tmp", gestosc = +(process.argv[3] || 1);
       return CH.renderer.domElement.toDataURL("image/jpeg", 0.93);
     };
   }, gestosc);
-  const spi = [13, -31, 45, 0.55, { spi: 1, zwin: 1 }], kopie = [55, -23.5, 45, 1.2, { krok: 0.5, faza: 1.2, siega: 0.5 }];
+  const start = [-38, 30, 16, 22], koniec = [24, 34, 18, 22], pod = [22, -24, 44, 1.25, { krok: 1, faza: 1.2, siega: 0.35 }];
   const ujecia = {
-    calosc: [spi, [0, 66, 250], [0, -10, 0]],
-    gniazdo: [spi, [6, -8, 138], [2, -17, 40]],
-    kopanie: [kopie, [54, -6, 128], [52, -14, 40]],
+    skok: [[-46, 17, 32, 1.35, { lot: 1 }], [-34, 34, 150], [-32, 4, 24], start, false],
+    pod: [pod, [0, 58, 236], [0, -4, 0], koniec, true],
+    kopie: [pod, [22, 8, 140], [18, -8, 40], koniec, true],
+    wyskok: [[24, 6, 36, 0.15, { siad: 1, macha: 1, czapka: 1 }], [26, 34, 150], [24, 5, 24], koniec, false],
   };
   for (const [n, u] of Object.entries(ujecia)) {
     const d = await p.evaluate((u) => ujecie(...u), u);
-    require("fs").writeFileSync(`${folder}/norka-${n}.jpg`, Buffer.from(d.split(",")[1], "base64"));
+    require("fs").writeFileSync(`${folder}/zakopywanie-${n}.jpg`, Buffer.from(d.split(",")[1], "base64"));
   }
   await b.close();
 })();
