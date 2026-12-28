@@ -104,6 +104,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Powoli ulepszać chomika (życzenie autora): losowe przewrotki na plecki i turlanie po wejściu do wanienki; w kołowrotku czasem traci równowagę i koło zabiera go do góry nogami. Przy okazji sprawdzać, czy szkielet i budowa modelu nie wymagają zmian.
 - Sekcja gier: autor chce ją dodać, nie wie jeszcze, co w niej ma być.
 - Myszka i szczurek: dopracować wygląd i dodać wybór zwierzątka.
+- Biała myszka (odłożona przez autora na później, może w osobnej klatce obok): szkic z jednej bryły na gałęzi `myszka-propozycja`, wpis `bialaMyszka` w `gatunki.js`, podgląd `?zwierze=bialaMyszka`. Długi ogonek to łańcuszek stawów (`czlonyOgona`, `ulozOgonek()`). Do poprawy: uszy ocierają się o wejście domku, ogonek przechodzi przez kołowrotek. Po połączeniu ze zmianami w `bryla.js` uruchomić `node siatki/zapisz.cjs`.
 - Po uwagach autora dostroić ceny, liczbę serduszek i progi wzrostu.
 - Poczekać na uwagi autora po teście na telefonie (wygląd, płynność, wygoda obracania).
 - Sprawdzić dźwięki i wibrację na prawdziwym telefonie (dźwięków nikt jeszcze nie odsłuchał).
