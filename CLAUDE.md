@@ -114,6 +114,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Chomik nie przenika przez rzeczy: `odsunCialo()` odsuwa biodra i głowę od `PRZESZKODY` i kratki, `srodek()` sadza go w naczyniu. Nowe naczynie wymaga wpisów `r`, `sciana`, `h`, `podloga`, ewentualnie `srodek` (przesunięcie środka) i `wejscie`; sprawdź je z dorosłym chomikiem (najdłuższy, ok. 32).
 
 ## Do zrobienia
+- Zabawki na chwilę w klatce (życzenie autora): modele tunelu z otworem, giętkiego mostku, równoważni i magiczny pył są w `js/dodatki/zabawki.js` (gałąź `zabawki`, jeszcze niewpięte w grę). Po uwagach autora do filmiku dodać do gry: kiedy zabawka się pojawia, przejście przez tunel i wyjście otworem, animacja zabawy, zniknięcie. Huśtawka była na pierwszym obrazku, autor się o niej nie wypowiedział.
 - Próba dla Google Antigravity: bardziej przyjazny pyszczek (życzenie autora), według `AGENTS.md`, na gałęzi `antigravity/pyszczek`. Po wypchnięciu sprawdzić (zasady odbioru w `AGENTS.md`), pokazać autorowi porównanie i dopiero po jego zgodzie przenieść `proba` do `chomik`.
 - Duże przysmaki za serduszka (pomysł autora): liść sałaty, cała marchewka, większy kawałek jabłka; plan podany w wątku o grafice.
 - Powoli dalej ulepszać chomika (życzenie autora), przy okazji sprawdzać, czy szkielet i budowa modelu nie wymagają zmian.
