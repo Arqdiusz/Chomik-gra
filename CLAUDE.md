@@ -56,7 +56,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.44)
+## Status (v1.45)
 - Kamera w widoku klatki stoi w miejscu (autorowi chodzenie za chomikiem przeszkadzało w sprzątaniu). Kółko i dwa palce przybliżają ku miejscu pod palcami, dwa palce przesuwają kadr. Za chomikiem idzie tylko zbliżenie po dotknięciu chomika.
 - Zbliżenie, łaskotki i głaskanie **nie przerywają** zaczętej czynności ani drogi do niej (`bezczynny()` w `mieszkaniec.js`): są wtedy tylko serduszka i uśmiech.
 - Smakołyk z ręki w zbliżeniu usunięty (życzenie autora).
@@ -67,11 +67,13 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Wanienka, miska i kuweta nie stoją na baczność: są przekręcone i lekko przechylone (`SKOS`, `PRZECHYL` w `dodatki.js`); kierunek wejścia obraca się razem z nimi. Autor chce, żeby rzeczy w klatce wyglądały na ułożone swobodnie, nie sztucznie równo.
 - Pasek wyboru w sklepiku: ✕ stoi w miejscu, przewija się tylko lista; gdy rzeczy się nie mieszczą, po bokach są strzałki (na końcu listy blednieją), przesuwanie palcem zostało.
 - Sklepik: wybór rzeczy zawsze na dole (niższy pasek), a po otwarciu widok wraca na całą klatkę od przodu; obraz podjeżdża nad pasek (`setViewOffset` w `ustawKamere`). W sklepiku nie da się obracać ani przybliżać.
-- Własna wola chomika (życzenie autora): na każdą zabawę ma `ochota` 0..1 (rośnie z czasem, po zabawie spada), sam wybiera to, na co ma największą (`zachcianka()`). Prośby gracza idą przez `popros()`: zadbany chomik czasem odmawia (ok. 1 na 4–5 próśb), kręci główką (stan `niechce`), chmurka pokazuje, co woli, i idzie to robić. Głodny, spragniony i przy pełnej kuwecie nie odmawia bez powodu. Kapryśnie nie odmawia dwa razy pod rząd ani przy pierwszych dwóch prośbach.
-- Dziecko klika bez przerwy (uwaga autora z testu): co chomik zaczął, to kończy. `zajecie()` w `mieszkaniec.js` mówi, czym jest zajęty (także w drodze i w skoku); prośby wtedy niczego nie zmieniają, a chmurka najwyżej co 3,4 s przypomina, co robi. Wybrana zabawka czeka, aż skończy, a potem ma pierwszeństwo przed prośbami. Tej samej rzeczy nie powtarza przez 70–100 s (`DOSC`), ani sam, ani na prośbę: wtedy zawsze odmawia.
-- Sprzeciw jest wyraźny: stan `niechce` 2,9 s, tupie, mocno kręci główką, `poza({smutek})` daje podkówkę zamiast uśmiechu, opadnięte powieki i uszka.
-- Czasem podbiega do zabawy pędem (`biegnie`: na prośbę w ok. 55%, sam z siebie w 20%): susami, bez postojów, trociny lecą spod łapek.
-- Sprzątanie i dosypywanie **nigdy nie wołają** chomika, także głodnego i spragnionego (życzenie autora, zgłoszone dwa razy): dotknięcie miski i poidełka tylko dosypuje, wanienki zawsze uzupełnia, gdy brakuje choć trochę piasku. `porzadki(co)` w `gra.js` po każdej takiej czynności na 8 s wyłącza wołanie wszędzie, na 20 s przy tej rzeczy, zeruje ochotę na nią (`zachcianka()` pomija ochotę poniżej 0,15) i odsuwa pojawienie się zabawki. Każda nowa czynność przy klatce ma wołać `porzadki()`. Zaprasza dopiero dotknięcie czystej kuwety i pełnej wanienki, nieruszanych od 20 s, oraz kopca, kołowrotka i domku.
+- Własna wola chomika (życzenie autora): na każdą zabawę ma `ochota` 0..1 (rośnie z czasem, po zabawie spada), sam wybiera to, na co ma największą (`zachcianka()`), i sam nie powtarza tej samej rzeczy przez 70–100 s (`DOSC`).
+- Chomik **słucha** (uwaga autora po v1.43: „w ogóle nas nie słucha”): każda prośba (`popros()`) daje od razu podskok, pisk i chmurkę z rzeczą, do której pójdzie. Wolny albo idący rusza natychmiast. Zajęty zapamiętuje ostatnią prośbę (`prosba`), bawi się jeszcze 1,5–3 s (`CHWILE`) i biegnie, zwykle po 5–12 s jest na miejscu.
+- Przy ciągłym klikaniu dziecka nie kręci się w miejscu: w drodze zmienia cel najwyżej dwa razy, potem najpierw dochodzi. Czekająca zabawka na chwilę ma pierwszeństwo, a prośba po niej.
+- Odmowa to rzadki wyjątek: gdy robił to samo mniej niż 25 s temu albo ma kaprys (5%), nie częściej niż co 40 s i nie przy pierwszych czterech prośbach.
+- Sprzeciw jest wyraźny: stan `niechce` 2,3 s, tupie, mocno kręci główką, `poza({smutek})` daje podkówkę zamiast uśmiechu, opadnięte powieki i uszka.
+- Czasem podbiega do zabawy pędem (`biegnie`: na prośbę w ok. 70–85%, sam z siebie w 20%): susami, bez postojów, trociny lecą spod łapek.
+- Sprzątanie i dosypywanie **nigdy nie wołają** chomika, także głodnego i spragnionego (życzenie autora, zgłoszone dwa razy): dotknięcie miski i poidełka tylko dosypuje, wanienki zawsze uzupełnia, gdy brakuje choć trochę piasku. `porzadki(co)` w `gra.js` po każdej takiej czynności na 1,5 s wyłącza wołanie wszędzie, na 20 s przy tej rzeczy, zeruje ochotę na nią (`zachcianka()` pomija ochotę poniżej 0,15) i odsuwa pojawienie się zabawki. Każda nowa czynność przy klatce ma wołać `porzadki()`. Zaprasza dopiero dotknięcie czystej kuwety i pełnej wanienki, nieruszanych od 20 s, oraz kopca, kołowrotka i domku.
 - Kuweta ma trzy fazy (`MAX_KUPEK` = 3, jedna kupka = trzy bobki). Do pełnej chomik nie wchodzi: czeka smutny (stan `smutny`), a po sprzątnięciu cieszy się i idzie dalej po swojemu. Dymek 🧹 od 2 kupek.
 - Piasek w wanience ubywa po kąpieli (`sypki` w `opieka.js`, −0,34). Po trzech chomik zagląda (`zaglada`) i czeka; dymek wanienki albo dotknięcie (poniżej połowy) dosypuje z woreczka (`sypPiasek()` w `gra.js`), 1 serduszko.
 - Skok do kopca to nurkowanie (`zaplanujNurka()`, `nurkuj()` w `mieszkaniec.js`): staje kawałek przed kopcem, przysiada i kręci kuperkiem, skacze łukiem główką w dół, trociny pryskają, a kopiec się ugina. W ok. 70% skoków kuperek jeszcze chwilę wystaje i się wierci, zanim wsunie się cały. Głębokie trociny z przezroczystym przodem autor odrzucił (gałąź `proba-norka`).
@@ -136,7 +138,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Sprawdzić dźwięki i wibrację na prawdziwym telefonie (dźwięków nikt jeszcze nie odsłuchał).
 - Sprawdzić nowego chomika na telefonie: płynność i czas wczytywania.
 - Ruchy chomika: nagrania autora są w zwolnionym tempie, więc prędkość biegu i mycia dostroić po jego uwagach.
-- Własna wola: po uwagach autora dostroić częstość odmów (`szansa` w `popros()`) i tempo ochoty (`NABIERA`).
+- Własna wola: po uwagach autora dostroić częstość odmów (w `popros()`) i tempo ochoty (`NABIERA`).
 - Po uwagach autora dostroić przerwy między tymi samymi zabawami (`DOSC`) i częstość biegu (`zrob(co, szansa)`).
 - Kąpiel: po uwagach autora dostroić długość i częstość wygłupów (`KAPIEL`, a w kołowrotku `planBiegu()`).
 

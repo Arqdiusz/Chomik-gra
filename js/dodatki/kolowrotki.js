@@ -1,7 +1,7 @@
 // kołowrotków. Każdy zwraca grupę; userData.kolo to część, która się kręci (oś z, wejście od +z),
 // userData.bieznia to promień bieżni od środka, a bieg to miejsce biegu, gdy nie jest na samym dole.
 import * as T from "../../vendor/three.min.js";
-import { mat, kula, v2, dodaj, wiele, rura, tarcza, lisc, liscGeo } from "./pomoc.js?v=54";
+import { mat, kula, v2, dodaj, wiele, rura, tarcza, lisc, liscGeo } from "./pomoc.js?v=55";
 
 const { sin, cos, PI } = Math, R = 13;
 // bieżnia z plecami i przednią obręczą zrobiona jako jedna toczona bryła

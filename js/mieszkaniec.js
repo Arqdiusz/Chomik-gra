@@ -1,11 +1,11 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=54";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=54";
-import { nowySen } from "./sen.js?v=54";
-import { SMAKOLYKI } from "./smakolyki.js?v=54";
-import { TUNEL, HUSTAWKA, PILKA, WLOT } from "./dodatki/zabawki.js?v=54";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=54";
+import { GATUNKI } from "./gatunki.js?v=55";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=55";
+import { nowySen } from "./sen.js?v=55";
+import { SMAKOLYKI } from "./smakolyki.js?v=55";
+import { TUNEL, HUSTAWKA, PILKA, WLOT } from "./dodatki/zabawki.js?v=55";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=55";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -228,7 +228,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   const NABIERA = { kopiec: 100, wanienka: 150, kolowrotek: 110, domek: 200, kuweta: 170, miska: 160, poidelko: 160 }; // po ilu sekundach znów bardzo chce
   const CZESTO = { kopiec: 10, wanienka: 10, kolowrotek: 10, domek: 7, kuweta: 8, miska: 6, poidelko: 5 };
   const ochota = Object.fromEntries(Object.keys(NABIERA).map((k) => [k, los(0.3, 1)]));
-  // Po zabawie ma jej na razie dość: ani sam jej nie powtarza, ani na prośbę (życzenie autora). W sekundach.
+  // Po zabawie ma jej na razie dość: sam jej nie powtarza (życzenie autora). W sekundach. Na prośbę powtórzy, patrz `popros()`.
   const DOSC = { kopiec: 70, wanienka: 100, kolowrotek: 70, domek: 100, kuweta: 70, miska: 90, poidelko: 90 };
   const minelo = Object.fromEntries(Object.keys(DOSC).map((k) => [k, 1e9]));
   const syty = (k) => minelo[k] < DOSC[k];
@@ -249,9 +249,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   }
   let prosby = 0, odmowil = null, odmowilOd = 1e9, poNiechce = null, najedzony = 0;
   const ZAJECIA = { kopiec: "kopiec", kapie: "wanienka", biega: "kolowrotek", spi: "domek", siusia: "kuweta", je: "miska", pije: "poidelko" };
-  // Prośba gracza. Głodny, spragniony albo przy pełnej kuwecie nie odmawia.
-  // Co zaczął, to kończy: dopóki się czymś zajmuje albo do tego idzie, prośby niczego nie zmieniają.
-  // Oddaje null, gdy posłuchał, { robi }, gdy jest zajęty, albo { woli }, gdy odmówił i wymyślił co innego.
+  // Czym jest zajęty (także w drodze i w skoku), a gdy nic nie robi, null.
   function zajecie() {
     const dokad = skok ? skok.nowe : miejsce;
     if (dokad) return Object.keys(MIEJSCA).find((k) => MIEJSCA[k] === dokad);
@@ -259,25 +257,58 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     if (stan === "idzie" && poCelu) return poCelu === "pije" ? "poidelko" : poCelu;
     return ZAJECIA[stan] ?? (stan === "niechce" ? "odmawia" : null);
   }
+  // Prośba gracza: prawie zawsze słucha od razu. Zajęty zapamiętuje ostatnią prośbę (`prosba`), bawi się jeszcze chwilę
+  // (`CHWILE`, w sekundach) i idzie, dokąd go proszono. W drodze zmieni cel najwyżej dwa razy, potem najpierw dochodzi,
+  // żeby przy ciągłym klikaniu nie kręcił się w miejscu.
+  // Oddaje { idzie }, { zaraz }, { woli }, gdy odmówił, albo null, gdy właśnie to robi.
+  const CHWILE = { kopiec: 2.5, wanienka: 3, kolowrotek: 3, domek: 1.5, kuweta: 2, miska: 2.5, poidelko: 1.5 };
+  let prosba = null, prosbaOd = 0, zmiany = 0, odKiedy = 0, trwaStan = null;
   function popros(co) {
-    const robi = zajecie();
-    if (robi) return robi === co ? null : { robi };
-    if (zabawki?.zaprasza) { if (stan !== "podziwia") naZabawke(); return { robi: "zabawka" }; } // zabawka czeka: najpierw ona
-    // nie odmawia dwa razy pod rząd, a pierwsze prośby po włączeniu gry zawsze spełnia
-    const dosc = syty(co), wolno = dosc || (++prosby > 2 && zadbany() && !(odmowil && odmowilOd < 25));
-    const szansa = Math.min(0.7, Math.max(0.12, 0.75 - 0.65 * ochota[co]));
-    if (!wolno || (!dosc && Math.random() > szansa)) {
-      odmowil = null;
-      poNiechce = null;
-      zrob(co, 0.55);
-      return null;
+    const robi = zajecie(), wDrodze = stan === "idzie" && !skok && robi && robi !== "zabawka";
+    if (robi === co) { prosba = null; return null; }
+    zw.ugnij(1); // od razu widać, że usłyszał
+    if (robi === "odmawia") {
+      if (odmowil === co) return null;
+      poNiechce = () => zrob(co, 0.7);
+      return { zaraz: co };
     }
-    odmowil = co;
-    odmowilOd = 0;
-    const wola = zachcianka(co);
-    poNiechce = () => zrob(wola);
-    zacznijStan("niechce");
-    return { woli: wola };
+    if ((robi && !(wDrodze && zmiany < 2)) || zabawki?.zaprasza) {
+      if (!robi && stan !== "podziwia") naZabawke(); // zabawka czeka: najpierw ona
+      prosba = co;
+      prosbaOd = 0;
+      return { zaraz: co };
+    }
+    prosba = null;
+    zmiany = wDrodze ? zmiany + 1 : 0;
+    // odmawia rzadko: gdy dopiero co to robił albo ma kaprys, i nigdy dwa razy pod rząd
+    if (++prosby > 4 && !wDrodze && zadbany() && odmowilOd > 40 && (minelo[co] < 25 || Math.random() < 0.05)) {
+      odmowil = co;
+      odmowilOd = 0;
+      const wola = zachcianka(co);
+      poNiechce = () => zrob(wola);
+      zacznijStan("niechce");
+      return { woli: wola };
+    }
+    poNiechce = null;
+    zrob(co, 0.7);
+    return { idzie: co };
+  }
+  // Pilnuje zapamiętanej prośby i czekającej zabawki: zaczęta czynność odKiedy jeszcze chwilę, potem chomik idzie dalej.
+  function pilnujProsby(dt, blisko) {
+    if (stan !== trwaStan) { trwaStan = stan; odKiedy = 0; }
+    odKiedy += dt;
+    if (prosba && (prosbaOd += dt) > 45) prosba = null;
+    if (blisko || skok || !(prosba || zabawki?.gotowa)) return;
+    const robi = ZAJECIA[stan];
+    if (robi) { if (odKiedy > CHWILE[robi]) czas = 0; }
+    else if (prosba && !zabawki?.zaprasza && !zajecie() && !["cieszy", "czapka", "otrzep"].includes(stan)) spelnij();
+  }
+  function spelnij() {
+    const co = prosba;
+    prosba = null;
+    zmiany = 0;
+    if (miejsce) wyskocz(() => zrob(co, 0.85), true); // spieszy się, więc już się nie otrzepuje
+    else zrob(co, 0.85);
   }
   // ── Zabawki na chwilę ──
   // Wszystko w jednostkach zwierzątka wzdłuż zabawki; `s` to strona, w którą idzie.
@@ -568,6 +599,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
 
   function cosNowego() {
     if (naZabawke()) return;
+    if (prosba) return spelnij();
     const l = Math.random();
     if (miejsce) losujCel(); // najpierw wyskakuje
     else if (stan !== "idzie" && l < 0.26) losujCel();
@@ -1104,7 +1136,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   // ── Zabawy z graczem i czekanie: co robi w każdym z tych stanów ──
   const { smoothstep } = T.MathUtils;
   const trwa = () => STANY[stan] - czas;
-  const STANY = { smutny: 16, zaglada: 16, cieszy: 1.9, podziwia: 3.2, laskotki: 2.8, smakolyk: 5.6, czapka: 2.6, ziewa: 3.4, niechce: 2.9 };
+  const STANY = { smutny: 16, zaglada: 16, cieszy: 1.9, podziwia: 3.2, laskotki: 2.8, smakolyk: 5.6, czapka: 2.6, ziewa: 3.4, niechce: 2.3 };
   let ostatniaNiespodzianka = null;
   const zacznijStan = (s) => { poCelu = null; nowyStan(s, STANY[s]); };
   function czekaj(dt, ku, doKamery, m, jeszcze) {
@@ -1135,7 +1167,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       const u = trwa();
       obroc(kat, dt, 9);
       ku.siad = 1;
-      ku.smutek = +(u < 2.6);
+      ku.smutek = +(u < 2.1);
       ku.skret = u > 0.3 && u < 1.75 ? Math.sin((u - 0.3) * 13) * 0.85 : 0;
       // tupie łapkami, żeby było widać z daleka
       if (Math.floor(u / 0.36) !== Math.floor((u - dt) / 0.36) && u > 0.3 && u < 1.6) zw.ugnij(0.9);
@@ -1202,6 +1234,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     for (const k in minelo) minelo[k] += dt;
     if (ZAJECIA[stan]) minelo[ZAJECIA[stan]] = 0;
     najedzony = Math.max(0, najedzony - dt / 40);
+    pilnujProsby(dt, blisko);
     if (bieg?.wozi && stan === "biega") czas = Math.max(czas, 0.1); // z koła zejdzie, dopiero gdy stanie
     if (czas <= 0) {
       if (stan === "siusia") toaleta.zalatw(opieka.zalatwil());

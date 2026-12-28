@@ -47,7 +47,7 @@ function rozpakuj(bajty) {
 export async function wczytajSiatke(nazwa) {
   if (!nazwa || pliki.has(nazwa)) return;
   try {
-    const r = await fetch(new URL(`../siatki/${nazwa}.gz?v=54`, import.meta.url), { signal: AbortSignal.timeout(8000) });
+    const r = await fetch(new URL(`../siatki/${nazwa}.gz?v=55`, import.meta.url), { signal: AbortSignal.timeout(8000) });
     if (!r.ok) return;
     const s = r.body.pipeThrough(new DecompressionStream("gzip"));
     pliki.set(nazwa, rozpakuj(new Uint8Array(await new Response(s).arrayBuffer())));

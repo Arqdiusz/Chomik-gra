@@ -1,25 +1,25 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=54";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=54";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=54";
-import { zbudujDrobinki } from "./drobinki.js?v=54";
-import { KATALOG } from "./dodatki.js?v=54";
-import { nowaOpieka } from "./opieka.js?v=54";
-import { nowySklep } from "./sklep.js?v=54";
-import { wczytajSiatke } from "./zapas.js?v=54";
-import { otoczenie } from "./otoczenie.js?v=54";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=54";
-import { noweEfekty } from "./efekty.js?v=54";
-import { noweMysli } from "./mysli.js?v=54";
-import { SMAKOLYKI } from "./smakolyki.js?v=54";
-import { noweOkruszki } from "./okruszki.js?v=54";
-import { noweZabawki } from "./zabawki.js?v=54";
-import { ZABAWKI } from "./dodatki/zabawki.js?v=54";
-import { ikona } from "./ikony.js?v=54";
-import { pelnyEkran } from "./ekran.js?v=54";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=54";
-import { TROCINY } from "./dodatki/trociny.js?v=54";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=54";
+import { GATUNKI } from "./gatunki.js?v=55";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=55";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=55";
+import { zbudujDrobinki } from "./drobinki.js?v=55";
+import { KATALOG } from "./dodatki.js?v=55";
+import { nowaOpieka } from "./opieka.js?v=55";
+import { nowySklep } from "./sklep.js?v=55";
+import { wczytajSiatke } from "./zapas.js?v=55";
+import { otoczenie } from "./otoczenie.js?v=55";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=55";
+import { noweEfekty } from "./efekty.js?v=55";
+import { noweMysli } from "./mysli.js?v=55";
+import { SMAKOLYKI } from "./smakolyki.js?v=55";
+import { noweOkruszki } from "./okruszki.js?v=55";
+import { noweZabawki } from "./zabawki.js?v=55";
+import { ZABAWKI } from "./dodatki/zabawki.js?v=55";
+import { ikona } from "./ikony.js?v=55";
+import { pelnyEkran } from "./ekran.js?v=55";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=55";
+import { TROCINY } from "./dodatki/trociny.js?v=55";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=55";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -214,7 +214,7 @@ const efekty = noweEfekty(scena), mysli = noweMysli(scena);
 const cisza = {}; // do kiedy (ms) dotknięcie danej rzeczy nie woła; `cisza.reszta` dotyczy wszystkich
 function porzadki(co) {
   const teraz = performance.now();
-  cisza.reszta = teraz + 8000;
+  cisza.reszta = teraz + 1500;
   if (co) {
     cisza[co] = teraz + 20000;
     pupil.ochota[co] = 0;
@@ -222,19 +222,16 @@ function porzadki(co) {
   doZabawki = Math.max(doZabawki, 30);
 }
 let mruknal = 0;
-// prośba do chomika: gdy jest zadbany, może odmówić, a chmurka pokazuje wtedy, co woli
+// prośba do chomika: od razu podskakuje i popiskuje, a chmurka pokazuje, dokąd zaraz pójdzie
 function popros(co) {
   if (performance.now() < Math.max(cisza.reszta ?? 0, cisza[co] ?? 0)) return;
   const odp = pupil.popros(co);
   if (!odp) return mysli.ukryj();
-  if (odp.robi) { // zajęty: kończy swoje, a chmurka przypomina, co teraz robi
-    if (mysli.widac || performance.now() - mruknal < 3400) return; // dziecko stuka raz za razem: jedna odpowiedź wystarczy
-    mruknal = performance.now();
-    mysli.pokaz(odp.robi);
-    return graj("mrr");
-  }
-  mysli.pokaz(odp.woli);
-  graj("nie");
+  mysli.pokaz(odp.idzie ?? odp.zaraz ?? odp.woli); // chmurka: dokąd zaraz pójdzie
+  if (odp.woli !== undefined) return graj("nie");
+  if (performance.now() - mruknal < 700) return; // przy szybkim stukaniu nie popiskuje bez końca
+  mruknal = performance.now();
+  graj("pisk");
 }
 function ruchMysli(dt) {
   const { zw, pozycja: p } = pupil;
