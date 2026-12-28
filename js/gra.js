@@ -1,8 +1,8 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=5";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=5";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, SLOIK } from "./klatka.js?v=5";
-import { zbudujDrobinki } from "./drobinki.js?v=5";
+import { GATUNKI } from "./gatunki.js?v=6";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=6";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, SLOIK } from "./klatka.js?v=6";
+import { zbudujDrobinki } from "./drobinki.js?v=6";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -111,7 +111,7 @@ function dotkniecie(e) {
     if (!toaleta.brudna) return pupil.idzDo("kuweta");
     toaleta.posprzataj();
     for (let i = 0; i < 24; i++) drobinki.sypnij(KUWETA.x + (Math.random() - 0.5) * 20, 3, KUWETA.z + (Math.random() - 0.5) * 16, { piasek: true, sila: 10 });
-  } else if (trafiony(KOPIEC.x, 3, KOPIEC.z, 15)) pupil.idzDo("kopiec");
+  } else if (trafiony(KOPIEC.x, 3, KOPIEC.z, KOPIEC.r * 0.75)) pupil.idzDo("kopiec");
 }
 $("#wroc").onclick = () => przybliz(false);
 $("#rosnij").onclick = () => ustawEtap((etap + 1) % 3);

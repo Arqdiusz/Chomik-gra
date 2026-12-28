@@ -1,8 +1,8 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=5";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=5";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, SLOIK } from "./klatka.js?v=5";
+import { GATUNKI } from "./gatunki.js?v=6";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=6";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, SLOIK } from "./klatka.js?v=6";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -31,7 +31,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
         const a = Math.atan2(p.x - KOPIEC.x, p.z - KOPIEC.z);
         return [KOPIEC.x + Math.sin(a) * KOPIEC.r * 0.95, KOPIEC.z + Math.cos(a) * KOPIEC.r * 0.95];
       },
-      droga: () => [{ x: KOPIEC.x, y: wys(KOPIEC.x, KOPIEC.z) - 6 * zw.skala, z: KOPIEC.z, gora: 13 }],
+      droga: () => [{ x: KOPIEC.x, y: wys(KOPIEC.x, KOPIEC.z) - 6 * zw.skala, z: KOPIEC.z, gora: 9 + 7 * zw.skala }],
     },
   };
   function przed(m) { // punkt przed miejscem, od strony środka klatki
@@ -46,9 +46,25 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     zw = zbudujZwierzatko(GATUNKI[g], e);
     zw.grupa.rotation.order = "YXZ";
     if (stary) zw.grupa.rotation.copy(stary.rotation);
+    // kopiec rośnie razem ze zwierzątkiem; większy odsuwa się od ścian i przedmiotów
+    const q = { x: KOPIEC.x, z: KOPIEC.z };
+    trzymajKopiec(q);
+    if (miejsce === MIEJSCA.kopiec && !skok) Object.assign(p, q);
+    przesunKopiec(q.x, q.z, wysKopca(), rKopca());
     scena.add(zw.grupa);
     poidelko.ustawWysokosc(zw.pyszczek.y + wys(POL - 16, POIDLO.z)); // rurka zawsze na wysokości pyszczka
     if (stan === "pije" || poCelu === "pije") idzPic();
+  }
+
+  // ── Kopiec ──
+  const rKopca = () => 31 * zw.skala, wysKopca = () => 20 * zw.skala;
+  function trzymajKopiec(q) {
+    const r = rKopca() * 0.75;
+    for (let i = 0; i < 4; i++) {
+      wypchnij(q, r);
+      q.x = Math.max(-POL + r, Math.min(POL - r, q.x));
+      q.z = Math.max(-GLEB + r, Math.min(GLEB - r, q.z));
+    }
   }
 
   // ── Zmiany zajęć ──
@@ -166,13 +182,13 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     if (k.faza === "jedzie") {
       if (!k.cel) {
         for (let i = 0; i < 40 && !k.cel; i++) {
-          const x = los(-1, 1) * (POL - 20), z = los(-1, 1) * (GLEB - 18), d = Math.hypot(x - p.x, z - p.z);
-          if (d > 26 && d < 75 && wolne(x, z, 17)) k.cel = [x, z];
+          const m = rKopca() * 0.85, x = los(-1, 1) * (POL - m), z = los(-1, 1) * (GLEB - m), d = Math.hypot(x - p.x, z - p.z);
+          if (d > 26 && d < 75 && wolne(x, z, m)) k.cel = [x, z];
         }
         k.cel ??= [0, 0];
         k.kat = null;
       }
-      const d = omijaj(p.x, p.z, ...k.cel, 17);
+      const d = omijaj(p.x, p.z, ...k.cel, rKopca() * 0.85);
       if (k.t > 0.5) vKu = Math.min(17, d * 2.5);
       k.v += (vKu - k.v) * Math.min(1, dt * 3);
       // porusza się zrywami, jak ktoś, kto się przekopuje
@@ -181,14 +197,12 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
       k.kat = k.kat === null ? Math.atan2(D.x, D.y) : k.kat + roznica(Math.atan2(D.x, D.y), k.kat) * Math.min(1, dt * 3.5);
       p.x += Math.sin(k.kat) * w;
       p.z += Math.cos(k.kat) * w;
-      wypchnij(p, 14);
-      p.x = Math.max(-POL + 17, Math.min(POL - 17, p.x));
-      p.z = Math.max(-GLEB + 15, Math.min(GLEB - 15, p.z));
-      if (Math.random() < dt * k.v * 1.5) drobinki.sypnij(p.x - Math.sin(k.kat) * 9 + los(-5, 5), wys(p.x, p.z) * 0.7, p.z - Math.cos(k.kat) * 9 + los(-5, 5), { kierunek: k.kat + Math.PI, rozrzut: 0.9, sila: 9 });
+      trzymajKopiec(p);
+      if (Math.random() < dt * k.v * 1.5) drobinki.sypnij(p.x - Math.sin(k.kat) * rKopca() * 0.45 + los(-5, 5), wys(p.x, p.z) * 0.7, p.z - Math.cos(k.kat) * rKopca() * 0.45 + los(-5, 5), { kierunek: k.kat + Math.PI, rozrzut: 0.9, sila: 9 });
       if (d < 3 || k.t > 7) Object.assign(k, { faza: "glowka", t: 0, ile: los(1.6, 2.8), v: 0 });
       obroc(doKamery, dt);
     } else {
-      glKu = 12.5 * s;
+      glKu = 15.2 * s;
       if (k.t - dt === 0) syp(12, 13);
       obroc(blisko ? przodem + 0.2 : doKamery, dt);
       if (k.t > k.ile) {
@@ -201,7 +215,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
       vGl += ((glKu - gl) * 130 - vGl * 14) * (dt / 2);
       gl += vGl * (dt / 2);
     }
-    const h = 13 + (k.faza === "jedzie" ? Math.sin(t * 14) * 0.5 * Math.min(1, k.v / 8) : -1);
+    const h = wysKopca() + (k.faza === "jedzie" ? Math.sin(t * 14) * 0.5 * Math.min(1, k.v / 8) : -1);
     przesunKopiec(p.x, p.z, KOPIEC.h + (h - KOPIEC.h) * Math.min(1, dt * 6));
     p.y = wys(p.x, p.z) - gl;
   }
