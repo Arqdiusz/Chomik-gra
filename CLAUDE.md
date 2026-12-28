@@ -43,6 +43,7 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 - `js/ikony.js`, `ikony/ui/` — ikony interfejsu od autora (WEBP 192 px). `js/efekty.js` puszcza w scenie unoszące się obrazki. `ikony/wytnij.py` tnie arkusz 3×3 z magentowym tłem.
 - `js/smakolyki.js` — 9 smakołyków jako bryły 3D według obrazków autora (`WZORY`; jabłko celowo największe). `nadgryziony(nazwa, n)` odcina `n` kęsów od góry i pokazuje miąższ. Te same bryły są w łapkach, w misce (`karma()` w `pomoc.js`, jedna siatka) i w locie (`efekty.js`).
 - `js/okruszki.js` — okruszki i łupinki po jedzeniu (barwy: `OKRUCHY` w `smakolyki.js`); leżące pamięta `opieka.stan.okruszki`.
+- `js/mysli.js` — chmurka z obrazkiem nad chomikiem: na co ma ochotę, gdy odmawia.
 - `js/drobinki.js` — lecące trociny i pył z piasku.
 - `vendor/three.min.js` (Three.js 0.188, bez budowania), `fonts/`.
 
@@ -57,6 +58,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Wanienka, miska i kuweta nie stoją na baczność: są przekręcone i lekko przechylone (`SKOS`, `PRZECHYL` w `dodatki.js`); kierunek wejścia obraca się razem z nimi. Autor chce, żeby rzeczy w klatce wyglądały na ułożone swobodnie, nie sztucznie równo.
 - Pasek wyboru w sklepiku: ✕ stoi w miejscu, przewija się tylko lista; gdy rzeczy się nie mieszczą, po bokach są strzałki (na końcu listy blednieją), przesuwanie palcem zostało.
 - Sklepik: wybór rzeczy zawsze na dole (niższy pasek), a po otwarciu widok wraca na całą klatkę od przodu; obraz podjeżdża nad pasek (`setViewOffset` w `ustawKamere`). W sklepiku nie da się obracać ani przybliżać.
+- Własna wola chomika (życzenie autora): na każdą zabawę ma `ochota` 0..1 (rośnie z czasem, po zabawie spada), sam wybiera to, na co ma największą (`zachcianka()`). Prośby gracza idą przez `popros()`: zadbany chomik czasem odmawia (ok. 1 na 4–5 próśb), kręci główką (stan `niechce`), chmurka pokazuje, co woli, i idzie to robić; zajęty bawi się dalej. Głodny, spragniony i przy pełnej kuwecie zawsze słucha. Nie odmawia dwa razy pod rząd ani przy pierwszych dwóch prośbach. Po trzech smakołykach z ręki pod rząd ma dość.
 - Kuweta ma trzy fazy (`MAX_KUPEK` = 3, jedna kupka = trzy bobki). Do pełnej chomik nie wchodzi: czeka smutny (stan `smutny`), a po sprzątnięciu cieszy się i od razu wskakuje. Dymek 🧹 od 2 kupek.
 - Piasek w wanience ubywa po kąpieli (`sypki` w `opieka.js`, −0,34). Po trzech chomik zagląda (`zaglada`) i czeka; dymek wanienki albo dotknięcie (poniżej połowy) dosypuje z woreczka (`sypPiasek()` w `gra.js`), 1 serduszko.
 - Kopiec: pierwsze kliknięcie wystawia główkę, kolejne losowo: wyskok z płatkami na głowie, „a kuku” w innym miejscu albo wynurzenie z nasionkiem (`zaczepWKopcu()`).
@@ -120,6 +122,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Sprawdzić dźwięki i wibrację na prawdziwym telefonie (dźwięków nikt jeszcze nie odsłuchał).
 - Sprawdzić nowego chomika na telefonie: płynność i czas wczytywania.
 - Ruchy chomika: nagrania autora są w zwolnionym tempie, więc prędkość biegu i mycia dostroić po jego uwagach.
+- Własna wola: po uwagach autora dostroić częstość odmów (`szansa` w `popros()`) i tempo ochoty (`NABIERA`).
 - Kąpiel: po uwagach autora dostroić długość i częstość wygłupów (`KAPIEL`, a w kołowrotku `planBiegu()`).
 
 ### Przegląd v1.1 (od najważniejszych)

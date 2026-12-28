@@ -1,21 +1,22 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=41";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=41";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=41";
-import { zbudujDrobinki } from "./drobinki.js?v=41";
-import { KATALOG } from "./dodatki.js?v=41";
-import { nowaOpieka } from "./opieka.js?v=41";
-import { nowySklep } from "./sklep.js?v=41";
-import { wczytajSiatke } from "./zapas.js?v=41";
-import { otoczenie } from "./otoczenie.js?v=41";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=41";
-import { noweEfekty } from "./efekty.js?v=41";
-import { SMAKOLYKI } from "./smakolyki.js?v=41";
-import { noweOkruszki } from "./okruszki.js?v=41";
-import { pelnyEkran } from "./ekran.js?v=41";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=41";
-import { TROCINY } from "./dodatki/trociny.js?v=41";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=41";
+import { GATUNKI } from "./gatunki.js?v=42";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=42";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=42";
+import { zbudujDrobinki } from "./drobinki.js?v=42";
+import { KATALOG } from "./dodatki.js?v=42";
+import { nowaOpieka } from "./opieka.js?v=42";
+import { nowySklep } from "./sklep.js?v=42";
+import { wczytajSiatke } from "./zapas.js?v=42";
+import { otoczenie } from "./otoczenie.js?v=42";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=42";
+import { noweEfekty } from "./efekty.js?v=42";
+import { noweMysli } from "./mysli.js?v=42";
+import { SMAKOLYKI } from "./smakolyki.js?v=42";
+import { noweOkruszki } from "./okruszki.js?v=42";
+import { pelnyEkran } from "./ekran.js?v=42";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=42";
+import { TROCINY } from "./dodatki/trociny.js?v=42";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=42";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -188,7 +189,7 @@ function dosypPiasek() {
   sypanie = 2.2;
   nagroda(opieka.dosypPiasek(), WANIENKA.x, 12, WANIENKA.z);
   odswiez();
-  pupil.idzDo("wanienka");
+  popros("wanienka", true);
 }
 // stuknięcie: po piasek do sypania albo wołanie chomika
 function uWanienki() {
@@ -197,7 +198,18 @@ function uWanienki() {
 }
 
 // ── Efekty: obrazki unoszące się nad tym, co się właśnie dzieje ──
-const efekty = noweEfekty(scena);
+const efekty = noweEfekty(scena), mysli = noweMysli(scena);
+// prośba do chomika: gdy jest zadbany, może odmówić, a chmurka pokazuje wtedy, co woli
+function popros(co, musi) {
+  const woli = pupil.popros(co, musi);
+  if (!woli) return mysli.ukryj();
+  mysli.pokaz(woli);
+  graj("mrr");
+}
+function ruchMysli(dt) {
+  const { zw, pozycja: p } = pupil;
+  mysli.ruch(dt, p.x, pupil.gruntY() + zw.wysokosc * (pupil.stan === "kopiec" ? 0.75 : 1), p.z, swiat.blisko ? 17 * zw.skala : 30);
+}
 const rnd = (a, b) => a + Math.random() * (b - a);
 // jedno serduszko: za każdym razem inna wielkość, przechył i tor lotu
 function lecSerce(x, y, z, k, po) {
@@ -406,31 +418,34 @@ function laskocz() {
 // smakołyk z ręki: nadlatuje od strony gracza prosto do łapek
 function poczestuj() {
   const co = SMAKOLYKI[Math.floor(Math.random() * SMAKOLYKI.length)];
-  if (!pupil.smakolyk(co)) return void graj("klik");
+  const wzial = pupil.smakolyk(co);
+  if (wzial !== true) return void graj(wzial ? "mrr" : "klik");
   graj("karma");
   const { zw, pozycja: p } = pupil, k = zw.skala, dx = kamera.position.x - p.x, dz = kamera.position.z - p.z, d = Math.hypot(dx, dz) || 1;
   efekty.pusc(co, p.x + (dx / d) * 30 * k, pupil.gruntY() + 8 * k, p.z + (dz / d) * 30 * k, { s: 6 * k, vx: (-dx / d) * 30 * k, vz: (-dz / d) * 30 * k, vy: 14 * k, g: 34 * k, ile: 0.75, kolysz: 0, obrot: 4 });
 }
 // czynności przy rzeczach: po dotknięciu samej rzeczy albo jej dymka
 function dolej() {
+  const spragniony = opieka.stan.woda < 0.6;
   graj("woda");
   pomoce.zrobione("woda");
   nagroda(opieka.dolej(), POIDLO.x - 8, 25, POIDLO.z);
   odswiez();
-  pupil.idzPic();
+  popros("poidelko", spragniony);
 }
 function dosyp() {
+  const glodny = opieka.stan.karma < 0.6;
   graj("karma");
   for (let i = 0; i < 9; i++) ziarno(i * 0.07);
   pomoce.zrobione("karma");
   nagroda(opieka.dosyp(), miska.x, 6, miska.z);
   odswiez();
-  pupil.idzJesc();
+  popros("miska", glodny);
 }
 function kuweta() {
   if (!toaleta.brudna) {
     graj("klik");
-    return pupil.idzDo("kuweta");
+    return popros("kuweta", opieka.stan.zapasKupek >= 1);
   }
   graj("sprzatanie");
   pomoce.zrobione("kupki");
@@ -441,7 +456,7 @@ function kuweta() {
 }
 function zawolaj(gdzie) {
   graj("klik");
-  pupil.idzDo(gdzie);
+  popros(gdzie);
 }
 function dotkniecie(e) {
   if (sklep.wlaczony) return; // przy urządzaniu klatki dotknięcia nie karmią ani nie wołają
@@ -651,6 +666,7 @@ renderer.setAnimationLoop((ms) => {
   klatka.dodatki.ruch(dt, t, kamera.position, swiat.blisko);
   efektyZachowan(t);
   efekty.ruch(dt, kamera);
+  ruchMysli(dt);
   renderer.render(scena, kamera);
   sklep.ruch();
   pomoce.ruch(sklep.wlaczony ? "sklep" : swiat.blisko ? "blisko" : "klatka");
@@ -663,7 +679,7 @@ renderer.setAnimationLoop((ms) => {
 
 // do testów
 // krok bez rysowania i samo rysowanie: testy przewijają nimi czas
-const krok = (dt, t) => { zachowanie(dt, t); ustawKamere(dt); kratka.ruch(dt, kamera.position); efektyZachowan(t); efekty.ruch(dt, kamera); };
+const krok = (dt, t) => { zachowanie(dt, t); ustawKamere(dt); kratka.ruch(dt, kamera.position); efektyZachowan(t); efekty.ruch(dt, kamera); ruchMysli(dt); };
 const rysuj = () => { odslon(0.2); renderer.render(scena, kamera); sklep.ruch(); pomoce.ruch(sklep.wlaczony ? "sklep" : swiat.blisko ? "blisko" : "klatka"); };
 for (let e = etap + 1; e < 3; e++) wczytajSiatke(plikSiatki(e)); // następne etapy w tle, żeby wzrost nie zacinał gry
-window.CH = { okruszki, kam: kamera, krok, rysuj, renderer, opieka, odswiez, sklep, gorki, pupil, klatka, KOPIEC, toaleta, przybliz, zachowanie, ustawEtap, obroc: (o, p = pionKu) => { obrotKu = o; pionKu = p; }, get kamera() { return { obrot: obrotKu, pion: pionKu, blisko: swiat.blisko, zoom, zoomBlisko, dal }; } };
+window.CH = { okruszki, popros, mysli, kam: kamera, krok, rysuj, renderer, opieka, odswiez, sklep, gorki, pupil, klatka, KOPIEC, toaleta, przybliz, zachowanie, ustawEtap, obroc: (o, p = pionKu) => { obrotKu = o; pionKu = p; }, get kamera() { return { obrot: obrotKu, pion: pionKu, blisko: swiat.blisko, zoom, zoomBlisko, dal }; } };
