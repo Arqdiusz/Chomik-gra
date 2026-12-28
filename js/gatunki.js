@@ -13,33 +13,33 @@ const plamka = (a, b) => Math.exp(-(a * a) - b * b);
 // Chomik: całe ciałko to jedna gładka skóra bez futerka (bryla.js). Po zmianie kształtu lub kolorów uruchom siatki/zapisz.cjs.
 // Tu układ jest „na stojąco”: ziemia y = 0, przód +z; druga strona ciała to odbicie.
 const plynnie = (c, kolor, ile) => c.lerp(kolor, Math.min(1, Math.max(0, ile)));
-const KOLORY = { futro: new T.Color(0xf4ae58), grzbiet: new T.Color(0xe69a50), krem: new T.Color(0xfff0d9), roz: new T.Color(0xf4a79e), buzia: new T.Color(0xb04a58), ucho: new T.Color(0xe8a78c), srodekUcha: new T.Color(0xf79f9f) };
+const KOLORY = { futro: new T.Color(0xf4ae58), grzbiet: new T.Color(0xe69a50), krem: new T.Color(0xfff0d9), roz: new T.Color(0xf4a79e), buzia: new T.Color(0xb04a58), ucho: new T.Color(0xe8a78c), srodekUcha: new T.Color(0xf79f9f), rumieniec: new T.Color(0xff8f86) };
 // Ciałko z jednej bryły. `t` przysuwa tył do przodu (młodsze mają krótszy tułów), `barwy` i `inne` nadpisują kolory i kształt.
 const cialko = (plik, barwy, t = 0, inne = {}) => {
-  const K = { ...KOLORY, ...barwy };
+  const K = { ...KOLORY, ...barwy }, ogon = inne.ogon ?? [[0, 7.6, -12.3 + t], [0, 8.3, -13.5 + t], 1.1, 1.05];
   return {
     plik, // gotowa siatka w siatki/; po zmianie kształtu lub kolorów uruchom siatki/zapisz.cjs
     barwy: K,
     stawyZ: [-5 + t, 2.6, 6.4],
-    tulow: [[[0, 8.5, -5.6 + t], [6.7, 6.6, 6.7]], [[0, 8.6, -0.8 + t * 0.5], [6.2, 6.4, 5.6]], [[0, 8, 3.6], [5.7, 6, 5.2]], [[0, 11.6, 3], [4.5, 3.8, 4.4]]],
-    udo: [[5.2, 6.2, -5.4 + t], [2.7, 3.9, 4.4]],
-    czaszka: [[0, 14, 6.8], [5.6, 5.2, 5]],
-    czub: [[[0, 18.7, 7], [0.1, 20, 5.9], 0.6, 0.2], [[0.5, 18.6, 7.2], [1.2, 19.7, 6.4], 0.55, 0.2], [[-0.5, 18.6, 7.2], [-1, 19.6, 6.2], 0.55, 0.2]],
-    policzek: [[4.1, 11, 7], [3.4, 3, 3.6]],
+    tulow: [[[0, 8.3, -5.6 + t], [7.1, 7, 6.9]], [[0, 8.4, -0.8 + t * 0.5], [6.6, 6.7, 5.8]], [[0, 7.9, 3.6], [5.6, 5.9, 5.2]], [[0, 11.8, 3], [4.6, 3.9, 4.4]], [[0, 5.9, -7.6 + t], [5.4, 4.4, 5.2]]],
+    udo: [[4.9, 5.6, -5.6 + t], [3, 4, 4.7]],
+    czaszka: [[0, 14.1, 6.7], [5.9, 5.3, 5.2]],
+    czub: [[[-0.5, 18.9, 6.4], [0.3, 20.6, 7], 0.8, 0.3], [[0.3, 18.9, 6.8], [1.6, 19.9, 7.8], 0.7, 0.28]],
+    policzek: [[3.5, 11.5, 7.3], [3.3, 2.9, 3.4]],
     pyszczek: [[[0, 12, 10.8], [2.5, 2, 2.3]]],
     zuchwa: { zawias: [0, 11, 8.2], kat: 0.5, bryly: [[[0, 10, 10.9], [1.7, 0.95, 1.75]]], jama: [[0, 10, 10.9], [1.2, 0.62, 2.3], 0.24], srodek: (z) => 10 - (z - 10.9) * 0.24 },
     poduszeczka: [[1.05, 11.2, 12.1], [1.5, 1.2, 1.3]],
-    bark: [4.3, 7.8, 4], lokiec: [4.2, 4.4, 3.8], nadgarstek: [3.6, 1.7, 5.1], dlon: [3.5, 0.6, 5.8], grubosc: [2.6, 1.85, 0.95],
+    bark: [4.2, 7.6, 4], lokiec: [4.2, 4.4, 3.8], nadgarstek: [3.6, 1.7, 5.1], dlon: [3.5, 0.6, 5.8], grubosc: [2.3, 1.7, 0.95],
     biodro: [4.4, 6.8, -6.4 + t], kolano: [5.3, 4.3, -2.2 + t], kostka: [5.3, 1.5, -6 + t], stopa: [5.4, 0.75, -4.4 + t],
-    ogon: [[0, 6.8, -11.5 + t], [0, 7.7, -13.4 + t], 1.2, 0.95],
-    ucho: { srodek: [4.5, 17.9, 5.2], r: [2.1, 2.35], obrot: [-0.1, 0.5, -0.42] },
+    ogon,
+    ucho: { srodek: [4.5, 18.1, 5], r: [2.2, 2.4], obrot: [-0.1, 0.42, -0.42] },
     kolor(c, x, y, z, czesc, glebia, gl) {
       const bok = Math.abs(x);
       c.copy(K.futro);
       if (czesc === "dlon" || czesc === "stopa") return c.copy(K.roz);
       if (czesc === "jama") return plynnie(c.copy(K.buzia), K.roz, smoothstep(z, 12, 12.9) * 0.6);
       if (czesc === "ucho") return plynnie(c.copy(K.ucho), K.srodekUcha, smoothstep(-glebia, -0.35, -0.1));
-      if (czesc === "ogon") return plynnie(c, K.krem, 0.75 * smoothstep(t - z, 11.9, 13.1));
+      if (czesc === "ogon") return plynnie(c, K.krem, 0.85 * smoothstep(ogon[0][2] - z, 0, 1.3));
       plynnie(c, K.grzbiet, 0.55 * smoothstep(y, 9, 15) * (1 - smoothstep(z, 3, 7)));
       const nizej = (a, b, v) => smoothstep(-v, -b, -a); // 1 poniżej a, 0 powyżej b
       // śliniaczek na piersi i jasny spód brzuszka
@@ -50,9 +50,10 @@ const cialko = (plik, barwy, t = 0, inne = {}) => {
         const gy = y - 13.2, gz = z - 7.2, k = new T.Color().copy(K.futro);
         plynnie(k, K.grzbiet, 0.55 * smoothstep(y, 9, 15) * (1 - smoothstep(z, 3, 7)));
         plynnie(k, K.grzbiet, 0.8 * plamka(x / 1.2, 0) * smoothstep(gy, 2.4, 4.6) * smoothstep(gz, -3, 1));
-        const linia = -2 + 1.9 * plamka((gz + 0.2) / 2.2, 0) + 2 * smoothstep(gz, 3.2, 5);
+        const linia = -1.7 + 1.9 * plamka((gz + 0.2) / 2.2, 0) + 2 * smoothstep(gz, 3.2, 5);
         const brew = 0.6 * plamka((bok - 2.6) / 1, (gy - 3.6 + 0.14 * (bok - 2.6) ** 2) / 0.42) * smoothstep(gz, 0, 2);
         plynnie(k, K.krem, Math.max(smoothstep(linia - gy, -0.3, 0.5) * smoothstep(gz, -3.4, -1.6), brew));
+        plynnie(k, K.rumieniec, 0.6 * plamka((bok - 4.6) / 1.35, (gy + 1.3) / 1.05) * smoothstep(gz, 0, 2.2));
         c.lerp(k, gl);
       }
       return c;
@@ -80,7 +81,7 @@ const chomik = {
   tulow: [[[0, 0.9, 0], [6.6, 6.2, 6.8]], [[0, 1.5, 5.4], [5.5, 5.7, 4.9]]], // przybliżony kształt do ustawiania łapek
   glowaPoz: [0, 5.9, 12.2],
   glowaSiad: [2.1, 13.6], // y i z głowy, gdy siedzi słupka
-  oczy: { kier: [0.68, 0.3, 1], r: 1.2, teczowka: 0x7a4322 },
+  oczy: { kier: [0.56, 0.26, 1], r: 1.42, teczowka: 0x8a4a22 },
   nosek: { kier: [0, -0.1, 1], r: [0.95, 0.66, 0.55] },
   usmiech: true,
   bezRumiencow: true,
@@ -96,15 +97,15 @@ const chomik = {
   etapy: [
     { // maluszek: wielka główka na krótkim ciałku, małe uszka, większe oczy, jaśniejszy
       bryla: cialko("chomik-0", { futro: new T.Color(0xf8c98a), grzbiet: new T.Color(0xeeb478), ucho: new T.Color(0xf0bd9c) }, 3.2, {
-        tulow: [[[0, 7.9, -2.2], [5.9, 5.8, 5.8]], [[0, 7.8, 3.4], [5, 5.3, 4.8]], [[0, 11, 3.2], [4.2, 3.9, 4.2]]],
-        udo: [[4.7, 5.7, -2.2], [2.5, 3.6, 3.9]],
-        grubosc: [2.3, 1.65, 0.9],
+        tulow: [[[0, 7.7, -2.2], [6.3, 6.2, 6]], [[0, 7.7, 3.4], [5.1, 5.4, 4.8]], [[0, 11.2, 3.2], [4.3, 3.9, 4.2]], [[0, 5.2, -3.4], [4.7, 3.9, 4.6]]],
+        udo: [[4.4, 5.2, -2.3], [2.7, 3.6, 4]],
+        grubosc: [2.1, 1.6, 0.9],
         czub: null,
-        ogon: [[0, 6.2, -7.2], [0, 6.9, -8.9], 1.1, 0.85],
+        ogon: [[0, 6.6, -7.6], [0, 7.1, -8.5], 0.95, 0.9],
         ucho: { srodek: [4.7, 17.3, 5.4], r: [1.6, 1.7], obrot: [-0.1, 0.5, -0.5] },
       }),
       powieki: 0xf5c184,
-      oczy: { kier: [0.7, 0.22, 1], r: 1.28, teczowka: 0x7a4322 },
+      oczy: { kier: [0.58, 0.21, 1], r: 1.48, teczowka: 0x8a4a22 },
       biodraZ: -1.8, szyjaZ: 8.2, piersZ: 4.4, przesun: 0.4, glowaPoz: [0, 5.9, 9], glowaSiad: [2.7, 10.4],
       rece: { ...RECE, stopa: [3.5, 7.6], tyl: [5.4, 0.6], siad: [2.7, -4.6, 3.9] },
       krok: 8.6,
@@ -112,14 +113,14 @@ const chomik = {
     },
     { // podrostek: smuklejszy, za duże uszy, rozczochrana grzywka
       bryla: cialko("chomik-1", { futro: new T.Color(0xf6bb70), grzbiet: new T.Color(0xeaa65c), ucho: new T.Color(0xecb192) }, 1.6, {
-        tulow: [[[0, 8.5, -3.9], [6, 6.1, 6.2]], [[0, 8.6, 0.2], [5.5, 5.9, 5.2]], [[0, 8.1, 3.6], [5.1, 5.6, 5]], [[0, 11.6, 3], [4.2, 3.8, 4.3]]],
-        udo: [[4.8, 6.1, -3.8], [2.5, 3.8, 4.2]],
-        grubosc: [2.4, 1.7, 0.9],
+        tulow: [[[0, 8.3, -3.9], [6.3, 6.4, 6.3]], [[0, 8.4, 0.2], [5.7, 6.1, 5.3]], [[0, 8, 3.6], [5.1, 5.6, 5]], [[0, 11.8, 3], [4.3, 3.8, 4.3]], [[0, 5.6, -5.7], [4.9, 4.2, 4.9]]],
+        udo: [[4.5, 5.6, -4], [2.7, 3.8, 4.4]],
+        grubosc: [2.15, 1.6, 0.9],
         czub: [[[-0.9, 18.3, 7], [0.4, 20.6, 7.2], 0.95, 0.26], [[0.1, 18.3, 7.6], [2, 20.1, 8.2], 0.95, 0.26], [[-0.7, 18, 8.4], [0.7, 19.3, 10.2], 0.8, 0.25], [[-1.2, 18.3, 6.2], [-1.5, 19.9, 5.4], 0.8, 0.25]],
         ucho: { srodek: [4.7, 18.4, 5.1], r: [2.55, 2.85], obrot: [-0.1, 0.5, -0.48] },
       }),
       powieki: 0xf3b066,
-      oczy: { kier: [0.69, 0.27, 1], r: 1.24, teczowka: 0x7a4322 },
+      oczy: { kier: [0.57, 0.22, 1], r: 1.46, teczowka: 0x8a4a22 },
       biodraZ: -3.4, szyjaZ: 9.8, piersZ: 6, przesun: 1.1, glowaPoz: [0, 5.9, 10.6], glowaSiad: [2.4, 12],
       rece: { ...RECE, stopa: [3.5, 9.2], tyl: [5.4, 0.6], siad: [2.7, -4.6, 3.9] },
       krok: 9.6,

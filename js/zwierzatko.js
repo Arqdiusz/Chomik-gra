@@ -258,7 +258,7 @@ export function zbudujZwierzatko(g, etap) {
       powieka.position.z = 0.16;
       oko.add(powieka);
     } else owal(oko, okoMat, [r, r * 1.12, 0.8], [0, 0, 0]);
-    owal(oko, blik, [r * 0.27, r * 0.28, 0.15], [-0.28 * r, 0.42 * r, 0.72 * r]);
+    owal(oko, blik, [r * (bryla ? 0.31 : 0.27), r * (bryla ? 0.33 : 0.28), 0.15], [-0.28 * r, 0.42 * r, 0.72 * r]);
     owal(oko, blik, [r * 0.11, r * 0.11, 0.08], [0.32 * r, -0.36 * r, 0.7 * r]);
     const luk = new T.Mesh(new T.TorusGeometry(0.95, bryla ? 0.15 : 0.2, 10, 20, Math.PI), okoMat); // wesołe, zamknięte oko
     luk.position.copy(oko.position).add(v3(s * (bryla ? 0.5 : 0.25), -0.2, bryla ? 1.05 : 0.55));
@@ -802,7 +802,7 @@ export function zbudujZwierzatko(g, etap) {
     for (const [o, k] of powieki) o.rotation.x = k > 0 ? lerp(-1.15, 0.78, zamk) : lerp(1.45, 0.8, zamk);
     for (const [oko, luk] of oczy) {
       if (bryla) {
-        oko.children[0].scale.z = g.oczy.r * lerp(0.8, 0.52, zamk);
+        oko.children[0].scale.z = g.oczy.r * lerp(0.8, 0.42, zamk);
         luk.visible = zamk > 0.97;
         luk.position.z = luk.userData.z - 0.25;
         oko.children.forEach((o, i) => (o.visible = !i || zamk < 0.9)); // zamknięte oko to sama powieka i rzęsy
