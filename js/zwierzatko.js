@@ -78,7 +78,7 @@ const BIODRA_Z = -5, PIERS = 5.5, SZYJA = 10.5; // miejsca stawów wzdłuż krę
 
 export function zbudujZwierzatko(g, etap) {
   const skala = g.skala[etap], H = g.biodra;
-  const futerko = (inne) => new T.MeshPhysicalMaterial({ roughness: 0.9, sheen: 0.6, sheenRoughness: 0.5, sheenColor: new T.Color(0xffe2bd), ...inne });
+  const futerko = (inne) => new T.MeshPhysicalMaterial({ roughness: 0.9, sheen: 1, sheenRoughness: 0.38, sheenColor: new T.Color(0xfff0d8), ...inne });
   const futroMat = futerko({ vertexColors: true }), gladkie = futerko({ color: g.grzbiet[etap] });
   const roz = new T.MeshStandardMaterial({ color: g.roz, roughness: 0.6 });
   const futro = new T.Color(g.futro[etap]), grzbiet = new T.Color(g.grzbiet[etap]), brzuch = new T.Color(g.brzuch);

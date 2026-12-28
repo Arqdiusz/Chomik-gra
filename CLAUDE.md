@@ -43,7 +43,8 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.7)
+## Status (v1.8)
+- Poidełko ma niebieskawe szkło, korek i podziałkę, więc widać je także puste. Futerko ma jaśniejszy, miękki brzeg.
 - Jedzenie: sięga do miski, siada z chrupką w łapkach i skubie ją, policzki się wypychają (3 chrupki po 3 s, `KESY`). Mycie: liże łapki i przeciąga nimi od uszu po policzkach. Główka wystaje z kopca wyżej, maluszek jest trochę większy.
 - Płynność: gdy telefon nie nadąża, `pilnujPlynnosci()` w `gra.js` zmniejsza najpierw cienie, potem ostrość obrazu.
 - Kołowrotek (powiększony, `KOLO.skala`): chomik wskakuje, rozpędza się i biegnie, koło kręci się zgodnie z biegiem (`wKolowrotku()`, `klatka.kolowrotek`). Domek: wchodzi tyłem i zasypia z główką na progu, nad nim literki „z” (`js/sen.js`); podglądany i głaskany śpi dalej. Oba miejsca woła też kliknięcie.
@@ -88,7 +89,6 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 Etap w nawiasie: I = interfejs, G = grafika i animacje, T = test.
 7. (I) Panel sklepiku zasłania pół klatki, a ucięty ostatni kafelek to jedyny znak przewijania. Niższe kafelki i strzałki.
 9. (I) Emoji jako ikony wyglądają inaczej na każdym telefonie i odstają od stylu. Zrobić własny spójny zestaw.
-12. (G) Poidełko u góry prawie niewidoczne; przednia i boczna krata zostawiają półprzezroczyste „duchy” po prawej.
 14. (T) Sprawdzić płynność na średnim telefonie (ok. 260 wywołań rysowania i 1,1 mln trójkątów); dalej można odchudzić drewniany domek.
 15. (I) Desktop 1366×768: przyciski i napisy bardzo małe względem ekranu; skalować interfejs.
 

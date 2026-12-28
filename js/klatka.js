@@ -1,10 +1,10 @@
 // Sceneria: łąka z drzewami i krzakami, kolorowa kuweta, trociny z kopcem,
 // domek (domki.js) i poidełko. Resztę ustawia dodatki.js.
 import * as T from "../vendor/three.min.js";
-import { DOMKI } from "./domki.js?v=17";
-import { zbudujDodatki, KUWETA, MISKA } from "./dodatki.js?v=17";
-import { wiele } from "./dodatki/pomoc.js?v=17";
-import { TROCINY } from "./dodatki/trociny.js?v=17";
+import { DOMKI } from "./domki.js?v=18";
+import { zbudujDodatki, KUWETA, MISKA } from "./dodatki.js?v=18";
+import { wiele } from "./dodatki/pomoc.js?v=18";
+import { TROCINY } from "./dodatki/trociny.js?v=18";
 
 export const POL = 96, GLEB = 56; // połowa szerokości i głębokości wybiegu
 export const POIDLO = { x: POL - 1, z: 4 };
@@ -12,7 +12,7 @@ export const PRZESZKODY = [ // x, z, promień
   [-68, -34, 19], [62, -41, 16], [-6, 43, 10], [-74, 34, 15], [60, 28, 17],
 ];
 export const KOPIEC = { x: -4, z: -26, r: 20, h: 13 }; // górka trocin; wędruje, gdy zwierzątko jest w środku, i rośnie razem z nim
-export { KUWETA, WANIENKA, KOLO, DOMEK } from "./dodatki.js?v=17";
+export { KUWETA, WANIENKA, KOLO, DOMEK } from "./dodatki.js?v=18";
 export const BARWY_TROCIN = { ...TROCINY.naturalne[1] }; // kolory aktualnie wsypanych trocin
 // wysokość trocin w danym miejscu
 export function wys(x, z) {
@@ -272,11 +272,15 @@ export function zbudujKlatke(scena) {
   poidlo.position.set(POIDLO.x, 0, POIDLO.z);
   scena.add(poidlo);
   const metal = mat(0xd5dde8, { metalness: 0.35, roughness: 0.25 });
-  const szklo = new T.MeshStandardMaterial({ color: 0xdff4ff, transparent: true, opacity: 0.35, roughness: 0.08, depthWrite: false });
+  const szklo = new T.MeshStandardMaterial({ color: 0xa9dcff, transparent: true, opacity: 0.42, roughness: 0.08, depthWrite: false });
   const H = 17, r = 5.2;
   const woda = dodaj(new T.CylinderGeometry(r - 0.6, r - 0.6, H, 32).translate(0, H / 2, 0), mat(0x4fb8ff, { transparent: true, opacity: 0.85, roughness: 0.2 }), 0, 5, 0, poidlo, false);
   const butelka = dodaj(new T.CapsuleGeometry(r, H - 3, 12, 32), szklo, 0, 5 + H / 2 + 0.8, 0, poidlo, false);
   butelka.renderOrder = 2;
+  // korek i podziałka: butelkę widać także wtedy, gdy jest pusta
+  dodaj(new T.CapsuleGeometry(1.5, 1.4, 6, 20), 0xff7f8e, 0, 5 + H + 4.6, 0, poidlo);
+  dodaj(new T.CylinderGeometry(3.6, 4.4, 1.6, 32), 0xffd05e, 0, 5 + H + 2.6, 0, poidlo);
+  for (let i = 0; i < 3; i++) dodaj(new T.TorusGeometry(r + 0.12, 0.16, 6, 20, 0.9), 0xffffff, 0, 9 + i * 4.5, 0, poidlo, false).rotation.set(Math.PI / 2, 0, -Math.PI / 2 - 0.45 + Math.PI);
   const polysk = dodaj(new T.CapsuleGeometry(0.5, 8, 4, 10), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 }), -2.6, 15, 4.3, poidlo, false);
   polysk.renderOrder = 3;
   dodaj(new T.CylinderGeometry(r + 0.5, r + 0.3, 4, 32), 0xff7f8e, 0, 4, 0, poidlo);
