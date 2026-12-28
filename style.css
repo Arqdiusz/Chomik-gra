@@ -34,15 +34,13 @@ button:active{scale:.9}
 /* ── Styl interfejsu: miękki, błyszczący plastik ── */
 img{-webkit-user-drag:none;pointer-events:none}
 button{position:fixed;font:inherit;color:inherit;padding:0 16px;min-width:44px;min-height:44px;border:3px solid #fff;border-radius:22px;background:linear-gradient(#fffefb,#ffeed9);box-shadow:inset 0 -4px 0 #f1cfae88,inset 0 2px 0 #fff,0 0 0 2px #ffb9c9,0 5px 10px #7a4a5a44}
-/* matowy pastelowy przycisk z pojedynczym cienkim rantem i płytkim rowkiem, jak na makiecie autora */
-.plastik{--srodek:#ffd3dd;--jasny:#ffc2d0;--rant:#e68fa3;border:2px solid var(--rant);background:radial-gradient(circle closest-side,var(--srodek) 0 72%,var(--rant) 74% 77%,var(--jasny) 79%);box-shadow:inset 0 2px 2px #ffffffaa,0 3px 7px #4a6a3a44}
+/* przyciski rysowane w CSS mają ten sam układ co ikony od autora: kolorowy rant, kremowy pierścień, cienka linia, środek */
+#dymki button,#stale button,.dymek{--srodek:#fff6e4;--rant:#e99aaa;border:2px solid var(--rant);background:radial-gradient(circle closest-side,var(--srodek) 0 73%,var(--rant) 75% 78%,#fbf0db 80%);box-shadow:inset 0 2px 2px #ffffffaa,0 3px 7px #4a6a3a44}
 button img{width:100%;height:100%;display:block}
 #glos,#otworz-sklep,#wroc{top:max(12px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));width:66px;height:66px;min-height:0;padding:0;border-radius:50%}
 #glos{right:calc(max(16px,env(safe-area-inset-right)) + 80px)}
 .obraz{border:0;padding:0;background:none;box-shadow:none;filter:drop-shadow(0 3px 5px #4a6a3a44)}
 
-#otworz-sklep.teraz{--srodek:#aede98;--jasny:#98d283;--rant:#5ea64d;border:2px solid var(--rant);padding:12px;background:radial-gradient(circle closest-side,var(--srodek) 0 72%,var(--rant) 74% 77%,var(--jasny) 79%)}
-#wroc{padding:18px}
 h1{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;translate:-50% 0;margin:0;white-space:nowrap;font-size:20px;background:linear-gradient(#fffefb,#ffeed9);border:3px solid #fff;box-shadow:0 0 0 2px #ffb9c9,0 5px 10px #7a4a5a44;border-radius:20px;padding:3px 16px}
 body:not(.blisko) #nazwa{display:none}
 #serca{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));display:flex;align-items:center;height:62px;box-sizing:border-box;padding:6px 10px 6px 4px;gap:4px;border-radius:31px 24px 24px 31px;border:3px solid #fff;background:#fbd0d9;box-shadow:inset 0 -4px 5px #c9486a1f,0 0 0 2px #eda2b2,0 3px 7px #4a6a3a44}
@@ -69,11 +67,11 @@ body:not(.blisko) #nazwa{display:none}
 
 #potrzeby button.malo{--luk:#ff4f6a;--tor:#ffcdd4}
 #potrzeby .malo span{filter:drop-shadow(0 0 5px #ff4f6a)}
-#dymki button,#stale button{width:60px;height:60px;border-radius:50%;padding:9px}
+#dymki button,#stale button{width:60px;height:60px;border-radius:50%;padding:11px}
 #dymki button{position:fixed;left:0;top:0;z-index:1}
 #stale button{position:static}
-#dymki button.teraz,#stale button.teraz{background:linear-gradient(#ffe3ea,#ffb3c6);box-shadow:0 0 0 3px #e0486f,0 5px 10px #7a4a5a44}
-.dymek{left:0;top:0;width:60px;height:60px;padding:9px;border-radius:50%;animation:wyskocz .25s ease-out,unos 1.6s ease-in-out .25s infinite;z-index:1}
+#dymki button.teraz,#stale button.teraz{--srodek:#ffc9d6;box-shadow:0 0 0 3px #e0486f,0 5px 10px #7a4a5a44}
+.dymek{left:0;top:0;width:60px;height:60px;padding:11px;border-radius:50%;animation:wyskocz .25s ease-out,unos 1.6s ease-in-out .25s infinite;z-index:1}
 .dymek.karma,.dymek.woda{padding:0;border:0;background:none;box-shadow:0 4px 10px #4a6a3a55}
 .dymek::after{content:"";position:absolute;left:50%;bottom:-13px;margin-left:-8px;border:8px solid transparent;border-top-color:#f0c4ae;border-bottom:0}
 #wybor{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:2;display:flex;gap:11px;overflow-x:auto;padding:9px 10px;border:3px solid #fff;border-radius:26px;background:linear-gradient(#ffe4ebf2,#ffc9d6f2);box-shadow:0 0 0 2px #f593ab,0 6px 16px #7a4a5a55;touch-action:pan-x}
@@ -82,7 +80,7 @@ body:not(.blisko) #nazwa{display:none}
 #wybor strong{color:#e0486f;font-size:14px}
 #wybor .wybrana{background:linear-gradient(#f4ffee,#d6f5c8);box-shadow:inset 0 -4px 0 #9fd68a88,0 0 0 3px #5fb760,0 5px 10px #7a4a5a33}
 #wybor .podglad{background:linear-gradient(#fff0f4,#ffd5df);box-shadow:inset 0 -4px 0 #f5a3b888,0 0 0 3px #e0486f,0 5px 10px #7a4a5a33}
-#wybor .zamknij{width:52px;height:52px;align-self:center;padding:14px;border-radius:50%}
+#wybor .zamknij{width:56px;height:56px;align-self:center;padding:0;border-radius:50%}
 #wybor .zamknij img{width:100%;height:100%}
 #wybor .uzbierane{width:80%;height:7px;border-radius:4px;box-shadow:inset 0 1px 2px #7a4a5a44;background:linear-gradient(to right,#ff7f9c calc(var(--v)*100%),#fff 0)}
 #instalacja{position:fixed;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 84px);translate:-50% 0;z-index:4;display:flex;align-items:center;gap:10px;width:max-content;max-width:90vw;border:3px solid #fff;border-radius:26px;background:linear-gradient(#fffefb,#ffeed9);box-shadow:0 0 0 2px #ffb9c9,0 6px 18px #7a4a5a55;padding:8px 10px 8px 16px;font-size:15px}

@@ -7,7 +7,7 @@ Gra o chomiku w 3D, w przeglądarce. Telefon poziomo = klatka, chomik chodzi sam
 Siostrzana gra o jamniku: repo `Latka-gra`.
 
 ## Styl (ustalony z autorem)
-- Interfejs jak na makiecie autora: matowe pastelowe przyciski z cienkim rantem, różowy licznik serduszek, miętowy panel potrzeb z łukami. Błyszczący, „zbyt plastikowy” styl autor odrzucił.
+- Interfejs jak na makiecie i arkuszu ikon autora: matowe pastelowe przyciski z kolorowym rantem i kremowym pierścieniem, różowy licznik serduszek, miętowy panel potrzeb z łukami. Błyszczący, „zbyt plastikowy” styl autor odrzucił.
 - Gładkie, kolorowe, zabawkowe 3D w stylu casualowych gier mobilnych (miękkie bryły, jasne kolory).
 - **Bez** pixel artu i kostek (voxeli).
 - Czcionka: Fredoka. Nie używać Ranchers (z gry o jamniku).
@@ -34,7 +34,7 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 - Nowy domek ma w `DOMKI` wpisy `prog` i `podloga`, nowy kołowrotek `userData.bieznia` (promień) albo `bieg` (miejsce).
 - `js/otoczenie.js` — miękkie otoczenie do odbić na gładkich rzeczach.
 - `js/ekran.js` — pełny ekran po dotknięciu; na iPhonie podpowiedź „Do ekranu początkowego” (`manifest.webmanifest`, `ikony/`).
-- `js/ikony.js`, `ikony/ui/` — ikony interfejsu. PNG (serce, dźwięk, koszyk, potrzeby) wycięte z makiety autora, reszta to SVG do podmiany. `ikony/wytnij.py` wycina ikonę z magentowego tła.
+- `js/ikony.js`, `ikony/ui/` — ikony interfejsu. WEBP 192 px (serce, przyciski) są od autora, SVG (sklepik, miotła, gwiazdka) do podmiany. `ikony/wytnij.py` tnie arkusz 3×3 z magentowym tłem.
 - `js/drobinki.js` — lecące trociny i pył z piasku.
 - `vendor/three.min.js` (Three.js 0.188, bez budowania), `fonts/`.
 
@@ -45,7 +45,8 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.9)
+## Status (v1.10)
+- Ikony od autora (serce, dźwięk, koszyk, potrzeby, ✕, ✓).
 - Nowy wygląd interfejsu według makiety; imię chomika widać tylko w zbliżeniu.
 - Poidełko ma niebieskawe szkło, korek i podziałkę, więc widać je także puste. Futerko ma jaśniejszy, miękki brzeg.
 - Jedzenie: sięga do miski, siada z chrupką w łapkach i skubie ją, policzki się wypychają (3 chrupki po 3 s, `KESY`). Mycie: liże łapki i przeciąga nimi od uszu po policzkach. Główka wystaje z kopca wyżej, maluszek jest trochę większy.
@@ -91,7 +92,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 ### Przegląd v1.1 (od najważniejszych)
 Etap w nawiasie: I = interfejs, G = grafika i animacje, T = test.
 7. (I) Panel sklepiku zasłania pół klatki, a ucięty ostatni kafelek to jedyny znak przewijania. Niższe kafelki i strzałki.
-9. (I) Docelowe ikony od autora zamiast tymczasowych (sklepik, ✓, ✕, miotła) i rączki 👆.
+9. (I) Ikony od autora dla sklepiku (domek, trociny, miska, kołowrotek, kuweta, wanienka, tło), miotły i rączki 👆.
 14. (T) Sprawdzić płynność na średnim telefonie (ok. 260 wywołań rysowania i 1,1 mln trójkątów); dalej można odchudzić drewniany domek.
 15. (I) Desktop 1366×768: przyciski i napisy bardzo małe względem ekranu; skalować interfejs.
 

@@ -1,8 +1,8 @@
 // Sklepik za serduszka jako tryb urządzania: nad rzeczami w klatce pojawiają się dymki,
 // po dotknięciu widać warianty z cenami. Jeszcze niekupiony wariant można najpierw przymierzyć.
 import * as T from "../vendor/three.min.js";
-import { ikona, adresIkony } from "./ikony.js?v=19";
-import { graj, drgnij } from "./dzwiek.js?v=19";
+import { ikona, adresIkony } from "./ikony.js?v=20";
+import { graj, drgnij } from "./dzwiek.js?v=20";
 
 const $ = (s) => document.querySelector(s);
 // ceny kolejnych wariantów (pierwszy jest darmowy), dalsze kosztują tyle co ostatni
@@ -78,7 +78,7 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
     if (!ktora) return;
     zdjecia(ktora);
     const wybrany = zapisany(ktora);
-    const zamknij = el("button", "", "zamknij plastik");
+    const zamknij = el("button", "", "zamknij obraz");
     zamknij.append(ikona("zamknij"));
     zamknij.setAttribute("aria-label", "Zamknij");
     zamknij.onclick = () => { graj("klik"); otworz(null); };

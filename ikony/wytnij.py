@@ -1,17 +1,28 @@
-# Wycina ikonę z magentowego tła: python3 ikony/wytnij.py obrazek.png ikony/ui/nazwa.png
+# Tnie arkusz 3×3 ikon na magentowym tle: python3 ikony/wytnij.py arkusz.jpg
+# Kolejność: serce, dzwiek, cisza, koszyk, karma, woda, czysto, zamknij, gotowe.
 import sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 
-a = np.asarray(Image.open(sys.argv[1]).convert("RGB"), np.float32)
-tlo = a[2, 2].copy()
-ile = np.clip((np.minimum(a[..., 0], a[..., 2]) - a[..., 1] - 12) / (min(tlo[0], tlo[2]) - tlo[1] - 24), 0, 1)
-alfa = 1 - ile
-# zdejmuje różową poświatę z krawędzi
-kolor = np.clip((a - (1 - alfa)[..., None] * tlo) / np.maximum(alfa, 0.05)[..., None], 0, 255)
-o = Image.fromarray(np.dstack([kolor, alfa * 255]).astype(np.uint8), "RGBA")
-o = o.crop(o.getchannel("A").point(lambda v: 255 if v > 20 else 0).getbbox())
-bok = int(max(o.size) * 1.02)
-k = Image.new("RGBA", (bok, bok))
-k.paste(o, ((bok - o.width) // 2, (bok - o.height) // 2))
-k.resize((192, 192), Image.LANCZOS).save(sys.argv[2])
+NAZWY = ["serce", "dzwiek", "cisza", "koszyk", "karma", "woda", "czysto", "zamknij", "gotowe"]
+arkusz = Image.open(sys.argv[1]).convert("RGB")
+k = arkusz.width // 3
+for i, nazwa in enumerate(NAZWY):
+    pole = arkusz.crop((i % 3 * k, i // 3 * k, (i % 3 + 1) * k, (i // 3 + 1) * k))
+    a = np.asarray(pole, np.float32)
+    nie_tlo = (np.minimum(a[..., 0], a[..., 2]) - a[..., 1]) < 130
+    maska = Image.fromarray((nie_tlo * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(5))
+    ramka = maska.getbbox()
+    if nazwa == "serce":  # kształt z koloru, o 3 px ciaśniej, żeby nie została różowa obwódka
+        alfa = maska.filter(ImageFilter.MinFilter(7)).filter(ImageFilter.GaussianBlur(1))
+    else:  # przyciski są okrągłe: gładkie koło tuż wewnątrz zewnętrznego rantu
+        duza = Image.new("L", (k * 2, k * 2))
+        ImageDraw.Draw(duza).ellipse([v * 2 + d for v, d in zip(ramka, (8, 8, -8, -8))], fill=255)
+        alfa = duza.resize((k, k), Image.LANCZOS)
+    o = pole.convert("RGBA")
+    o.putalpha(alfa)
+    o = o.crop(ramka)
+    bok = max(o.size)
+    kw = Image.new("RGBA", (bok, bok))
+    kw.paste(o, ((bok - o.width) // 2, (bok - o.height) // 2))
+    kw.resize((192, 192), Image.LANCZOS).save(f"ikony/ui/{nazwa}.webp", quality=90, method=6)

@@ -2,7 +2,7 @@
 // więc wysokie rzeczy stoją tu dalej niż 280 od środka. Bliżej krąży kamera: to, co tam wysokie, idzie do `grupa()`,
 // a grupy od strony kamery chowają się same (patrz `ruch` w dodatki.js).
 import * as T from "../../vendor/three.min.js";
-import { mat, kula, v2, dodaj, wiele, rura, obrys, biegunowo, liscGeo } from "./pomoc.js?v=19";
+import { mat, kula, v2, dodaj, wiele, rura, obrys, biegunowo, liscGeo } from "./pomoc.js?v=20";
 
 const { sin, cos, PI, abs, hypot } = Math, Y = -5;
 export const SKALA = 1.222;
