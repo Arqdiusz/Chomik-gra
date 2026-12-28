@@ -1,9 +1,9 @@
 // Zabawki na chwilę: kiedy i gdzie się pojawiają, jak długo czekają i jak się ruszają. Modele: js/dodatki/zabawki.js,
 // czary: js/magia.js, a jak chomik się nimi bawi: `TRASY` w js/mieszkaniec.js.
 import * as T from "../vendor/three.min.js";
-import { ZABAWKI, WLOT, WAZKA, MOSTEK, luk } from "./dodatki/zabawki.js?v=50";
-import { nowaMagia } from "./magia.js?v=50";
-import { wys, POL, GLEB, PRZESZKODY, KOPIEC } from "./klatka.js?v=50";
+import { ZABAWKI, WLOT, WAZKA, MOSTEK, luk } from "./dodatki/zabawki.js?v=51";
+import { nowaMagia } from "./magia.js?v=51";
+import { wys, POL, GLEB, PRZESZKODY, KOPIEC } from "./klatka.js?v=51";
 
 const CZEKA = 45; // po tylu sekundach bez zabawy znika sama
 // ile miejsca od innych rzeczy i czy ma być wolne przejście z obu stron; ciaśniej dopiero wtedy, gdy inaczej się nie da

@@ -1,7 +1,7 @@
 // Unoszące się obrazki z arkusza autora: serduszka, gwiazdki, iskierki, kłęby piasku, bąbelki, korona. Smakołyki lecą jako bryły 3D.
 import * as T from "../vendor/three.min.js";
-import { adresIkony } from "./ikony.js?v=50";
-import { SMAKOLYKI, nadgryziony, material as smakMat } from "./smakolyki.js?v=50";
+import { adresIkony } from "./ikony.js?v=51";
+import { SMAKOLYKI, nadgryziony, material as smakMat } from "./smakolyki.js?v=51";
 
 const NAZWY = ["serduszko", "gwiazdka", "iskierka", "piasek", "babelki", "korona"];
 const KIERUNKOWE = ["piasek"];

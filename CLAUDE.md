@@ -56,7 +56,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.40)
+## Status (v1.41)
 - Zabawki na chwilę (życzenie autora): tunel z pnia, huśtawka, równoważnia i giętki mostek. Gwiazdka w prawym dolnym rogu rozwija cztery obrazki, dziecko dotyka jednego (za darmo, zwija się po 9 s albo po dotknięciu obok). Co 2–3 minuty losowa pojawia się sama. Miejsce jest losowe, możliwie daleko od rzeczy, kopca i chomika; przy dorosłym chomiku bywa ciaśniej. Gdy coś zagrodzi drogę, chomik próbuje z drugiej strony, a potem przeskakuje (`innaDroga()`). Nieużyta znika po 45 s. Serduszek za zabawki nie ma.
 - Tunel: trasa losowa (`trasaTunelu()`), za pierwszym razem pełna, z wyjściem górą (to samo wspinanie co przy wanience, brzeg w `rant`). Huśtawka: siada buzią do dziecka, rozbujuje się i na górze puszcza łapki. Równoważnia: za środkiem deska przeważa, chomik zastyga, potem łapie równowagę. Mostek: podskakuje na szczycie, a mostek sprężynuje (`spacer()`).
 - Dymki (sklepiku i potrzeb) ustawia się przez `style.translate`, nie `transform`: inaczej `scale` przy wciśnięciu uciekało spod palca i kliknięcie ginęło. Testować kliknięciem z przytrzymaniem (mouse down/up), nie `force`.
