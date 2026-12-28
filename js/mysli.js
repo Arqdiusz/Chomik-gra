@@ -1,6 +1,6 @@
 // Chmurka z myślą nad zwierzątkiem: pokazuje obrazkiem, na co ma teraz ochotę, gdy nie robi tego, o co je proszono.
 import * as T from "../vendor/three.min.js";
-import { adresIkony } from "./ikony.js?v=44";
+import { adresIkony } from "./ikony.js?v=45";
 
 const OBRAZKI = { kopiec: "trociny", wanienka: "wanienka", kolowrotek: "kolowrotek", domek: "domek", kuweta: "kuweta", miska: "karma", poidelko: "woda" };
 const ILE = 3.4, KULKI = [[0.33, 0.45, 0.21], [0.68, 0.45, 0.21], [0.5, 0.3, 0.23], [0.5, 0.58, 0.22], [0.34, 0.31, 0.15], [0.68, 0.31, 0.15]];
@@ -19,10 +19,12 @@ function chmurka(nazwa) {
   obrazek.onload = () => {
     kola("#f2b8c6", 0);
     kola("#fffaf0", -6);
-    g.drawImage(obrazek, R * 0.23, R * 0.17, R * 0.55, R * 0.55);
+    const k = R * Math.min(0.56 / obrazek.width, 0.48 / obrazek.height), w = obrazek.width * k, h = obrazek.height * k;
+    g.imageSmoothingQuality = "high";
+    g.drawImage(obrazek, R * 0.505 - w / 2, R * 0.445 - h / 2, w, h);
     tekstura.needsUpdate = true;
   };
-  obrazek.src = adresIkony(nazwa);
+  obrazek.src = adresIkony(`mysl-${nazwa}`); // sam rysunek, bez okrągłego przycisku (wycina `ikony/mysli.py`)
   return tekstura;
 }
 
