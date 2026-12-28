@@ -13,10 +13,10 @@ const plamka = (a, b) => Math.exp(-(a * a) - b * b);
 // Wygląd według arkusza autora: przysadzisty, puszyste policzki, kremowy brzuszek i pyszczek, uszy jak miseczki.
 const chomik = {
   nazwy: ["Maluszek", "Podrostek", "Dorosły chomik"],
-  skala: [0.6, 0.71, 0.82],
-  glowaSkala: [1.16, 1.07, 1],
-  futro: [0xfbd9a8, 0xf8ca8c, 0xf3b76e],
-  grzbiet: [0xecbb85, 0xe5aa6a, 0xd8934e],
+  skala: [0.52, 0.67, 0.82],
+  glowaSkala: [1.24, 1.09, 1],
+  futro: [0xf8d19c, 0xf8c47c, 0xf3b76e],
+  grzbiet: [0xe4b27a, 0xe2a35e, 0xd8934e],
   brzuch: 0xfdf0dc,
   roz: 0xf2a49c,
   biodra: 7.3, // wysokość bioder nad ziemią
@@ -60,12 +60,56 @@ const chomik = {
   uszy: { kier: [0.98, 0.86, -0.3], r: [1.65, 1.95], pochyl: 0.5, obrot: 0.72, miseczki: 0xe0aa94 },
   wasy: 4.2,
   kolorWasow: 0xfff1dc,
-  czub: true,
+  czub: 1,
   ogon: { dlugosc: 1.7, grubosc: 0.9, czlony: 1, futro: 0xf6cf9a },
   rece: { bark: [4.5, 0.2, 1.6], gruby: 2.5, stopa: [3.5, 7.4], tyl: [5.3, -1.4], siad: [2.3, -5.6, 2.2] },
   krok: 8.6, // długość pełnego kroku (4 łapki)
   predkosc: [17, 20, 23],
   obrys: [[-1.6, 7.6], [5.6, 7.2]], // koła otaczające ciało: [z, promień]
+  // czym różnią się młodsze etapy (nadpisuje wpisy powyżej)
+  etapy: [
+    { // maluszek: wielka okrągła główka, krótkie ciałko i nóżki, małe uszy, duże oczy nisko na buzi
+      biodra: 6.5,
+      brzuch: 0xfffaf2,
+      tulow: [
+        [[0, 0.6, 0.3], [6, 5.6, 6]],
+        [[0, 1, 5.2], [5.1, 5.1, 4.5]],
+        [[0, 1.9, 7], [4.6, 4.3, 3.6]],
+        ...lustro([4.6, -1.9, -0.8], [2.2, 4, 3.9]),
+      ],
+      glowa: [
+        [[0, 0.9, -0.4], [5.5, 5, 5]],
+        ...lustro([3.4, -2, 0.2], [3.3, 2.9, 3.6]),
+        [[0, -1, 3.3], [2.5, 2.1, 2.3]],
+        ...lustro([0.95, -2.15, 4.4], [1.4, 1.1, 1.2]),
+      ],
+      oczy: { kier: [0.7, 0.07, 0.86], r: 1.2, teczowka: 0x7a4322 },
+      uszy: { kier: [0.98, 0.95, -0.25], r: [1.3, 1.45], pochyl: 0.62, obrot: 0.6, miseczki: 0xe6b9a2 },
+      wasy: 3.3,
+      czub: 0,
+      ogon: { dlugosc: 1.7, grubosc: 0.7, czlony: 1, futro: 0xfbe3bd },
+    },
+    { // podrostek: smuklejszy, wyższy na nóżkach, za duże uszy, rozczochrana grzywka
+      biodra: 7.9,
+      tulow: [
+        [[0, 0.9, 0], [5.7, 5.6, 6.7]],
+        [[0, 1.4, 5.4], [4.8, 5.1, 4.8]],
+        [[0, 2.3, 7], [4.2, 4.1, 3.6]],
+        ...lustro([4.4, -2.2, -1.2], [2.1, 4.4, 4.2]),
+      ],
+      glowa: [
+        [[0, 0.7, -0.4], [5, 4.6, 4.9]],
+        ...lustro([3.4, -2.1, 0.2], [3, 2.8, 3.5]),
+        [[0, -0.8, 3.8], [2.5, 2.2, 2.6]],
+        ...lustro([1, -2.1, 5.1], [1.5, 1.2, 1.35]),
+      ],
+      uszy: { kier: [0.96, 0.9, -0.3], r: [2.05, 2.35], pochyl: 0.52, obrot: 0.72, miseczki: 0xe0aa94 },
+      wasy: 4.6,
+      czub: 2,
+      ogon: { dlugosc: 1.7, grubosc: 1, czlony: 1, futro: 0xf8d49c },
+      rece: { bark: [3.9, 0.2, 1.6], gruby: 2.1, stopa: [3.2, 7.4], tyl: [4.8, -1.4], siad: [2.2, -5.6, 2.2] },
+    },
+  ],
 };
 
 // Szkice na później: działają na tych samych ruchach co chomik, wygląd jest do dopracowania.

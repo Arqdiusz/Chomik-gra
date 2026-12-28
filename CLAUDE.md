@@ -20,6 +20,7 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 - `index.html`, `style.css` — strona i przyciski.
 - `js/gra.js` — scena, kamera, dotyk, serduszka. `window.CH` służy do testów.
 - `js/gatunki.js` — opisy zwierzątek (kształt, kolory, uszy, ogonek, krok, prędkość). **Nowe zwierzątko = nowy wpis tutaj.** Myszka i szczurek to na razie szkice, podgląd: `?zwierze=myszka`, `?zwierze=szczurek`.
+- Etapy wzrostu w `gatunki.js`: tablice trzech wartości oraz `etapy` (wpisy nadpisujące kształt maluszka i podrostka). Wzór: trzy arkusze autora.
 - `js/zwierzatko.js` — wspólny model: giętka skóra na kościach (biodra, pierś, szyja), łapki stawiane na ziemi, sprężynki. Ruchy w `poza({siad, krok, mycie, wech, pije, macha, lot, przechyl, drapie, zwin, spi, siega, je, kes, policzki, …}, dt)`.
 - `js/futerko.js` — puszyste futerko: warstwy włosków nad skórą (`warstwy()`), rysowane tylko z bliska (`zw.puszek()`), na wolnym telefonie połowa. Geometria musi mieć atrybuty `color` i `dlugosc`.
 - `js/mieszkaniec.js` — wspólne zachowania: chodzenie, skoki, zabawy (`MIEJSCA`: kuweta, wanienka, miska, domek, kołowrotek, kopiec).

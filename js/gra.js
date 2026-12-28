@@ -441,7 +441,7 @@ function ujecie() {
   if (swiat.blisko) {
     const p = pupil.pozycja, h = pupil.zw.wysokosc;
     celPatrzenia.set(p.x, pupil.gruntY() + h * 0.5, p.z);
-    dalKu = ((h * 0.72) / pol) * zoomBlisko;
+    dalKu = ((h * 0.36 + 7.4) / pol) * zoomBlisko; // maluszek także z bliska jest mniejszy niż dorosły
   } else {
     // cała klatka ma się mieścić na każdym poziomym ekranie
     celPatrzenia.set(przesuniecie.x, 9, przesuniecie.z);

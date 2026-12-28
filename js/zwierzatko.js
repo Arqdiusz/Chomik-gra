@@ -2,7 +2,7 @@
 // łapki stawiane na ziemi i drobne ruchy (oddech, uszy, wąsy, rozglądanie się).
 // Wygląd bierze z opisu w gatunki.js. Przód to +z, ziemia to y = 0.
 import * as T from "../vendor/three.min.js";
-import { skoraMat, warstwy } from "./futerko.js?v=22";
+import { skoraMat, warstwy } from "./futerko.js?v=24";
 
 const OKO = 0x2b1a1c;
 const { smoothstep, lerp, clamp } = T.MathUtils;
@@ -101,6 +101,7 @@ const okoGeo = (teczowka) => {
 };
 
 export function zbudujZwierzatko(g, etap) {
+  g = { ...g, ...g.etapy?.[etap] };
   const skala = g.skala[etap], H = g.biodra;
   // miejsca stawów wzdłuż kręgosłupa
   const BIODRA_Z = g.biodraZ ?? -5, SZYJA = g.szyjaZ ?? 10.5, PIERS = SZYJA * 0.524;
@@ -286,13 +287,18 @@ export function zbudujZwierzatko(g, etap) {
     linia(Array.from({ length: 17 }, (_, i) => { const x = (i / 8 - 1) * 1.75, a = Math.abs(x); return naPyszczku(x, -0.98 - 0.42 * Math.sin(Math.min(1, a / 1.5) * Math.PI / 2) + 0.95 * Math.max(0, a - 0.95) ** 1.5); }), 0.065);
   }
   if (g.czub) {
-    // sterczący kosmyk między uszami
-    for (let i = 0; i < 7; i++) {
-      const k = new T.Mesh(new T.ConeGeometry(0.42, 2.3 - Math.abs(i - 3) * 0.25, 9).translate(0, 0.9, 0), new T.MeshStandardMaterial({ color: g.futro[etap], roughness: 1 }));
-      k.position.copy(naSkorze(glowaSdf, S, v3((i - 3) * 0.1, 1, 0.12 - (i % 3) * 0.12), -0.25));
-      k.rotation.set(-1.02 - (i % 3) * 0.12, 0, -(i - 3) * 0.17);
-      k.scale.z = 0.5;
-      glowa.add(k);
+    // kosmyk między uszami: 1 = krótki, 2 = długa, rozczochrana grzywka opadająca na czoło
+    const dlugi = g.czub > 1, ile = dlugi ? 13 : 7, wlosy = new T.MeshStandardMaterial({ color: g.futro[etap], roughness: 1 });
+    for (let i = 0; i < ile; i++) {
+      const u = (i / (ile - 1)) * 2 - 1, rzad = i % 3, h = dlugi ? 3.9 - Math.abs(u) * 1.1 - rzad * 0.5 : 2.3 - Math.abs(u) * 0.75;
+      const k = new T.ConeGeometry(dlugi ? 0.5 : 0.42, h, 9, 8).translate(0, h * 0.4, 0), p = k.attributes.position;
+      const zgiecie = dlugi ? (rzad === 1 ? 0.2 : -0.13) : 0; // co trzeci kosmyk leci do przodu
+      for (let n = 0; n < p.count; n++) p.setZ(n, p.getZ(n) * 0.55 + zgiecie * Math.max(0, p.getY(n)) ** 2);
+      k.computeVertexNormals();
+      const o = new T.Mesh(k, wlosy);
+      o.position.copy(naSkorze(glowaSdf, S, v3(u * 0.3, 1, 0.12 - rzad * 0.12 + (dlugi ? 0.2 : 0)), -0.25));
+      o.rotation.set(dlugi ? (rzad === 1 ? 0.75 : -0.5 - rzad * 0.12) : -1.02 - rzad * 0.12, 0, -u * (dlugi ? 0.75 : 0.51) + (dlugi ? 0.2 : 0));
+      glowa.add(o);
     }
   }
   const nosR = g.nosek?.r ?? [0.75, 0.52, 0.5], nos = owal(glowa, roz, nosR, nosek.toArray()), nosY = nos.position.y;
