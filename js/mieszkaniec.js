@@ -1,9 +1,9 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=27";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=27";
-import { nowySen } from "./sen.js?v=27";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=27";
+import { GATUNKI } from "./gatunki.js?v=28";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=28";
+import { nowySen } from "./sen.js?v=28";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=28";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -630,8 +630,9 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     },
     laskotki() {
       radosc = 1.6;
-      if (zajety() || stan === "laskotki") return false;
-      zacznijStan("laskotki");
+      if (skok || stan === "laskotki" || ZABAWY.includes(stan)) return false; // zabawy nie przerywa
+      if (miejsce) wyskocz(() => zacznijStan("laskotki"), true);
+      else zacznijStan("laskotki");
       return true;
     },
     smakolyk() {
