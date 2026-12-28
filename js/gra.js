@@ -57,7 +57,7 @@ const gatunek = Object.hasOwn(GATUNKI, chciany ?? "") ? chciany : "chomik";
 const plikSiatki = (e) => (GATUNKI[gatunek].etapy?.[e]?.bryla ?? GATUNKI[gatunek].bryla)?.plik;
 await wczytajSiatke(plikSiatki(etap));
 const okruszki = noweOkruszki(scena, opieka, miska);
-const zabawki = noweZabawki(scena, { przyPufie: () => { graj("puf"); drgnij(30); }, przyKoncu: () => { doZabawki = rnd(110, 190); odswiez(); } });
+const zabawki = noweZabawki(scena, { przyPufie: () => { graj("puf"); drgnij(30); }, przyDzwonku: (cicho) => graj(cicho ? "dzyn" : "dzwonek"), przyKoncu: () => { doZabawki = rnd(110, 190); odswiez(); } });
 let doZabawki = 60; // za tyle sekund chomik może sam dostać zabawkę
 const pupil = nowyMieszkaniec({ zabawki, scena, klatka, drobinki, okruszki, gatunek, etap, opieka });
 const swiat = { kamera: kamera.position, blisko: false, przodem: 0, wlos: 1 }; // przodem: w zbliżeniu siedzi zwrócony w tę stronę, żeby dało się go obejrzeć dookoła
