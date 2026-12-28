@@ -1,0 +1,49 @@
+// Unoszące się obrazki z arkusza autora: serduszka, gwiazdki, iskierki, kłęby piasku, bąbelki, nasionka, korona.
+import * as T from "../vendor/three.min.js";
+import { adresIkony } from "./ikony.js?v=22";
+
+const NAZWY = ["serduszko", "skrzydlate", "gwiazdka", "iskierka", "piasek", "babelki", "nasionko", "korona"];
+const los = (a, b) => a + Math.random() * (b - a);
+
+export function noweEfekty(scena) {
+  const ladowarka = new T.TextureLoader(), tekstury = {}, lecace = [];
+  for (const n of NAZWY) {
+    tekstury[n] = ladowarka.load(adresIkony(n));
+    tekstury[n].colorSpace = T.SRGBColorSpace;
+  }
+  return {
+    // s: wielkość, vx/vy: lot, g: opadanie, ile: czas życia, po: opóźnienie, kolysz: chwianie, obrot: kręcenie, rosnie: puchnięcie
+    pusc(nazwa, x, y, z, { s = 6, vx = 0, vy = 8, g = 0, ile = 1.5, po = 0, kolysz = 1, obrot = 0, rosnie = 0 } = {}) {
+      if (lecace.length > 60) return;
+      const o = new T.Sprite(new T.SpriteMaterial({ map: tekstury[nazwa], transparent: true, depthWrite: false, toneMapped: false, fog: false }));
+      o.position.set(x, y, z);
+      o.visible = false;
+      o.material.rotation = obrot ? los(-0.5, 0.5) : 0;
+      scena.add(o);
+      lecace.push({ o, s, x, vx, vy, g, ile, t: -po, kolysz, obrot: obrot * (Math.random() < 0.5 ? -1 : 1), rosnie, faza: los(0, 6) });
+    },
+    ruch(dt) {
+      for (let i = lecace.length - 1; i >= 0; i--) {
+        const e = lecace[i];
+        e.t += dt;
+        if (e.t < 0) continue;
+        if (e.t > e.ile) {
+          scena.remove(e.o);
+          e.o.material.dispose();
+          lecace.splice(i, 1);
+          continue;
+        }
+        e.o.visible = true;
+        e.vy -= e.g * dt;
+        e.x += e.vx * dt;
+        e.o.position.x = e.x + Math.sin(e.t * 5 + e.faza) * e.kolysz;
+        e.o.position.y += e.vy * dt;
+        e.o.material.rotation += e.obrot * dt;
+        // wyskakuje z lekkim przerośnięciem i gaśnie pod koniec
+        const wejscie = Math.min(1, e.t / 0.22), skok = wejscie * (1 + Math.sin(wejscie * Math.PI) * 0.35);
+        e.o.scale.setScalar(Math.max(0.01, e.s * skok * (1 + e.rosnie * e.t)));
+        e.o.material.opacity = Math.min(1, (e.ile - e.t) / (e.ile * 0.35));
+      }
+    },
+  };
+}

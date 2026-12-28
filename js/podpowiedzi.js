@@ -1,7 +1,7 @@
 // Podpowiedzi bez czytania: dymki nad rzeczami, które czegoś potrzebują, i rączka pokazująca, co dotknąć.
 // Rączka pojawia się tylko przy czynności, której dziecko jeszcze nie zrobiło (albo na prośbę, `wskaz`).
 import * as T from "../vendor/three.min.js";
-import { ikona } from "./ikony.js?v=20";
+import { ikona } from "./ikony.js?v=22";
 
 const KLUCZ = "chomik-poznane";
 
@@ -11,7 +11,8 @@ export function nowePodpowiedzi({ kamera, cele }) {
   try { poznane = JSON.parse(localStorage.getItem(KLUCZ)) ?? {}; } catch {}
   const raczka = document.createElement("div"), v = new T.Vector3();
   raczka.id = "raczka";
-  raczka.innerHTML = "<span>👆</span>";
+  raczka.innerHTML = "<span></span>";
+  raczka.firstChild.append(ikona("raczka"));
   raczka.hidden = true;
   document.body.append(raczka);
   for (const c of cele) {
@@ -69,7 +70,7 @@ export function nowePodpowiedzi({ kamera, cele }) {
         // przy dolnej krawędzi rączka wskazuje z góry
         const zGory = palec[1] > innerHeight - 90;
         raczka.classList.toggle("zgory", zGory);
-        raczka.style.transform = `translate(${palec[0] - 22}px, ${palec[1] + (zGory ? -78 : 14)}px)`;
+        raczka.style.transform = `translate(${palec[0] - 11}px, ${palec[1] + (zGory ? -60 : 4)}px)`;
       }
     },
   };

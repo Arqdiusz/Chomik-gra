@@ -1,17 +1,18 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=20";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=20";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=20";
-import { zbudujDrobinki } from "./drobinki.js?v=20";
-import { KATALOG } from "./dodatki.js?v=20";
-import { nowaOpieka } from "./opieka.js?v=20";
-import { nowySklep } from "./sklep.js?v=20";
-import { otoczenie } from "./otoczenie.js?v=20";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=20";
-import { pelnyEkran } from "./ekran.js?v=20";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=20";
-import { TROCINY } from "./dodatki/trociny.js?v=20";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=20";
+import { GATUNKI } from "./gatunki.js?v=22";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=22";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=22";
+import { zbudujDrobinki } from "./drobinki.js?v=22";
+import { KATALOG } from "./dodatki.js?v=22";
+import { nowaOpieka } from "./opieka.js?v=22";
+import { nowySklep } from "./sklep.js?v=22";
+import { otoczenie } from "./otoczenie.js?v=22";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=22";
+import { noweEfekty } from "./efekty.js?v=22";
+import { pelnyEkran } from "./ekran.js?v=22";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=22";
+import { TROCINY } from "./dodatki/trociny.js?v=22";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=22";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -100,6 +101,7 @@ function zmiecPiasek() {
   graj("zamiatanie");
   drgnij();
   pomoce.zrobione("piasek");
+  klab(x, y + 3, z);
   nagroda(opieka.zamiecPiasek(), x, y + 3, z);
   for (let i = 0; i < 22; i++) drobinki.sypnij(x + (Math.random() - 0.5) * 7, y + 1, z + (Math.random() - 0.5) * 6, { piasek: true, sila: 11 });
 }
@@ -116,38 +118,56 @@ function zgarnij(e) {
   graj("zamiatanie");
   drgnij();
   pomoce.zrobione("gorka");
+  klab(g.position.x, 2, g.position.z);
   nagroda(opieka.zamiec(), g.position.x, 4, g.position.z);
   for (let i = 0; i < 18; i++) drobinki.sypnij(g.position.x + (Math.random() - 0.5) * 8, -1, g.position.z + (Math.random() - 0.5) * 6, { sila: 12, dno: -5 });
   return true;
 }
 
-// ── Serduszka po pogłaskaniu ──
-const serca = [], ksztalt = new T.Shape();
-ksztalt.moveTo(0, -2.4);
-ksztalt.bezierCurveTo(-4.2, 0.4, -2.4, 3.6, 0, 1.4);
-ksztalt.bezierCurveTo(2.4, 3.6, 4.2, 0.4, 0, -2.4);
-const serceGeo = new T.ExtrudeGeometry(ksztalt, { depth: 0.6, bevelSize: 0.5, bevelThickness: 0.5 });
-const serceMat = [0xff6f91, 0xff9ab0, 0xffb3a0].map((color) => new T.MeshBasicMaterial({ color }));
-function serce(x, y, z, skala, opoznienie = 0) {
-  const g = new T.Mesh(serceGeo, serceMat[serca.length % 3]);
-  g.position.set(x, y, z);
-  g.userData.s = skala;
-  g.scale.setScalar(0.01);
-  scena.add(g);
-  serca.push({ g, t: -opoznienie });
-}
+// ── Efekty: obrazki unoszące się nad tym, co się właśnie dzieje ──
+const efekty = noweEfekty(scena);
+const rnd = (a, b) => a + Math.random() * (b - a);
 function serduszko(i) {
-  const { zw, pozycja: p } = pupil;
-  serce(p.x + (i - 1.5) * 6 * zw.skala, pupil.gruntY() + zw.wysokosc * (0.8 + Math.random() * 0.15), p.z + 5, (0.4 + Math.random() * 0.4) * zw.skala, i * 0.12);
+  const { zw, pozycja: p } = pupil, k = zw.skala;
+  const y = pupil.gruntY() + zw.wysokosc * rnd(0.55, 0.75);
+  efekty.pusc(i === 1 ? "skrzydlate" : "serduszko", p.x + (i - 1.5) * 9 * k, y, p.z + 8, { s: (i === 1 ? 7 : rnd(3.5, 5)) * k, vy: rnd(3, 5) * k, po: i * 0.12, kolysz: k });
+}
+function iskry(x, y, z, ile = 4, s = 4, co = "iskierka") {
+  for (let i = 0; i < ile; i++) efekty.pusc(co, x + rnd(-7, 7), y + rnd(-2, 5), z + rnd(-3, 5), { s: s * rnd(0.6, 1.2), vy: rnd(3, 9), ile: rnd(0.8, 1.3), po: i * 0.07, obrot: 1.5 });
+}
+function klab(x, y, z, s = 9) {
+  for (let i = 0; i < 3; i++) efekty.pusc("piasek", x + (i - 1) * s * 0.55, y + rnd(0, 2), z + rnd(0, 4), { s: s * rnd(0.6, 1), vx: (i - 1) * 6, vy: rnd(2, 5), ile: 0.9, po: i * 0.06, kolysz: 0, rosnie: 0.5 });
 }
 // zdobyte serduszka: wylatują z miejsca, w którym coś zrobiono, a licznik podskakuje
 function nagroda(ile, x, y, z) {
   if (!ile) return;
   graj("serce");
   drgnij(30);
-  for (let i = 0; i < Math.min(ile, 5); i++) serce(x + (i - (Math.min(ile, 5) - 1) / 2) * 5, y + 8, z, 1, i * 0.12);
+  const n = Math.min(ile, 5);
+  for (let i = 0; i < n; i++) efekty.pusc("serduszko", x + (i - (n - 1) / 2) * 5, y + 8, z, { s: 7, vy: 9, po: i * 0.12 });
+  iskry(x, y + 10, z, 3);
+  if (ile >= 5) iskry(x, y + 12, z, 4, 6, "gwiazdka");
   $("#serca").animate([{ scale: 1 }, { scale: 1.35 }, { scale: 1 }], 500);
   odswiez();
+}
+// kąpiel kłębi piaskiem i kończy się pianką, przy jedzeniu wyskakują nasionka
+let stanPrzed = "", nastepnyEfekt = 0;
+function efektyZachowan(t) {
+  const { zw, pozycja: p } = pupil, k = zw.skala, stan = pupil.stan;
+  if (stan === "kapie" && t > nastepnyEfekt) {
+    nastepnyEfekt = t + 0.9;
+    const strona = Math.random() < 0.5 ? -1 : 1;
+    efekty.pusc("piasek", p.x + strona * 11 * k, WANIENKA.podloga + rnd(8, 12), p.z + 6, { s: rnd(6, 9) * k, vx: strona * 7, vy: 4, ile: 0.9, kolysz: 0, rosnie: 0.5 });
+  }
+  if (stan === "je" && t > nastepnyEfekt) {
+    nastepnyEfekt = t + 1.4;
+    efekty.pusc("nasionko", miska.x + rnd(-6, 6), 8, miska.z + 4, { s: 3.5, vx: rnd(-6, 6), vy: 16, g: 32, ile: 1, kolysz: 0, obrot: 6 });
+  }
+  if (stanPrzed === "kapie" && stan !== "kapie") {
+    efekty.pusc("babelki", p.x, pupil.gruntY() + zw.wysokosc * 0.8, p.z + 6, { s: 10 * k, vy: 5, ile: 1.6 });
+    iskry(p.x, pupil.gruntY() + zw.wysokosc * 0.7, p.z + 6, 5, 5 * k);
+  }
+  stanPrzed = stan;
 }
 function odswiez() {
   const s = opieka.stan;
@@ -165,6 +185,9 @@ function odswiez() {
     graj("wzrost");
     ustawEtap(opieka.etap);
     for (let i = 0; i < 4; i++) serduszko(i);
+    const { zw, pozycja: p } = pupil;
+    efekty.pusc("korona", p.x, pupil.gruntY() + zw.wysokosc * 0.9, p.z + 16, { s: 8 * zw.skala, vy: 0.4, ile: 3, kolysz: 0.4 });
+    iskry(p.x, pupil.gruntY() + zw.wysokosc * 0.6, p.z + 10, 8, 4, "gwiazdka");
   }
 }
 
@@ -306,6 +329,7 @@ function kuweta() {
   graj("sprzatanie");
   pomoce.zrobione("kupki");
   toaleta.posprzataj();
+  klab(KUWETA.x, 6, KUWETA.z);
   nagroda(opieka.posprzataj(), KUWETA.x, 4, KUWETA.z);
   for (let i = 0; i < 24; i++) drobinki.sypnij(KUWETA.x + (Math.random() - 0.5) * 20, 3, KUWETA.z + (Math.random() - 0.5) * 16, { piasek: true, sila: 10 });
 }
@@ -372,7 +396,8 @@ const pomoce = nowePodpowiedzi({
       g.visible = false;
       graj("zamiatanie");
       pomoce.zrobione("gorka");
-      nagroda(opieka.zamiec(), g.position.x, 4, g.position.z);
+      klab(g.position.x, 2, g.position.z);
+  nagroda(opieka.zamiec(), g.position.x, 4, g.position.z);
     } },
     { id: "piasek", nazwa: "Zamieć piasek", dymek: "miotla", gdy: () => !!opieka.stan.piasek && kupka.visible, miejsce: () => [kupka.position.x, kupka.position.y + 8, kupka.position.z], zrob: zmiecPiasek },
     { id: "sklep", gdy: () => opieka.stan.serca >= 15 && !Object.keys(opieka.stan.kupione).length, miejsce: () => $("#otworz-sklep") },
@@ -498,13 +523,8 @@ renderer.setAnimationLoop((ms) => {
   odslon(dt);
   kratka.ruch(dt, kamera.position);
   klatka.dodatki.ruch(dt, t, kamera.position, swiat.blisko);
-  for (let i = serca.length - 1; i >= 0; i--) {
-    const s = serca[i];
-    s.t += dt;
-    s.g.position.y += dt * 6 * pupil.zw.skala;
-    s.g.scale.setScalar(Math.max(0.01, s.g.userData.s * Math.min(1, s.t * 5, (1.6 - s.t) * 4)));
-    if (s.t > 1.6) { scena.remove(s.g); serca.splice(i, 1); }
-  }
+  efektyZachowan(t);
+  efekty.ruch(dt);
   renderer.render(scena, kamera);
   sklep.ruch();
   pomoce.ruch(sklep.wlaczony ? "sklep" : swiat.blisko ? "blisko" : "klatka");
@@ -516,4 +536,7 @@ renderer.setAnimationLoop((ms) => {
 });
 
 // do testów
-window.CH = { renderer, opieka, odswiez, sklep, gorki, pupil, klatka, KOPIEC, toaleta, przybliz, zachowanie, ustawEtap, obroc: (o, p = pionKu) => { obrotKu = o; pionKu = p; }, get kamera() { return { obrot: obrotKu, pion: pionKu, blisko: swiat.blisko, zoom, zoomBlisko, dal }; } };
+// krok bez rysowania i samo rysowanie: testy przewijają nimi czas
+const krok = (dt, t) => { zachowanie(dt, t); ustawKamere(dt); kratka.ruch(dt, kamera.position); efektyZachowan(t); efekty.ruch(dt); };
+const rysuj = () => { odslon(0.2); renderer.render(scena, kamera); sklep.ruch(); pomoce.ruch(sklep.wlaczony ? "sklep" : swiat.blisko ? "blisko" : "klatka"); };
+window.CH = { krok, rysuj, renderer, opieka, odswiez, sklep, gorki, pupil, klatka, KOPIEC, toaleta, przybliz, zachowanie, ustawEtap, obroc: (o, p = pionKu) => { obrotKu = o; pionKu = p; }, get kamera() { return { obrot: obrotKu, pion: pionKu, blisko: swiat.blisko, zoom, zoomBlisko, dal }; } };
