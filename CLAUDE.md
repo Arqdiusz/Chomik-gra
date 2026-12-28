@@ -53,7 +53,8 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.28)
+## Status (v1.29)
+- Pasek wyboru w sklepiku: ✕ stoi w miejscu, przewija się tylko lista; gdy rzeczy się nie mieszczą, po bokach są strzałki (na końcu listy blednieją), przesuwanie palcem zostało.
 - Sklepik: wybór rzeczy zawsze na dole (niższy pasek), a po otwarciu widok wraca na całą klatkę od przodu; obraz podjeżdża nad pasek (`setViewOffset` w `ustawKamere`). W sklepiku nie da się obracać ani przybliżać.
 - Kuweta ma trzy fazy (`MAX_KUPEK` = 3, jedna kupka = trzy bobki). Do pełnej chomik nie wchodzi: czeka smutny (stan `smutny`), a po sprzątnięciu cieszy się i od razu wskakuje. Dymek 🧹 od 2 kupek.
 - Piasek w wanience ubywa po kąpieli (`sypki` w `opieka.js`, −0,34). Po trzech chomik zagląda (`zaglada`) i czeka; dymek wanienki albo dotknięcie (poniżej połowy) dosypuje z woreczka (`sypPiasek()` w `gra.js`), 1 serduszko.
@@ -122,7 +123,6 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 
 ### Przegląd v1.1 (od najważniejszych)
 Etap w nawiasie: I = interfejs, G = grafika i animacje, T = test.
-7. (I) Panel sklepiku zasłania pół klatki, a ucięty ostatni kafelek to jedyny znak przewijania. Niższe kafelki i strzałki.
 14. (T) Sprawdzić płynność na średnim telefonie (ok. 260 wywołań rysowania i 1,1 mln trójkątów); dalej można odchudzić drewniany domek.
 15. (I) Desktop 1366×768: przyciski i napisy bardzo małe względem ekranu; skalować interfejs.
 

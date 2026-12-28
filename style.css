@@ -117,13 +117,22 @@ body:not(.blisko) #nazwa{display:none}
 #dymki button.teraz,#stale button.teraz{box-shadow:0 0 0 4px #e0486f}
 .dymek{left:0;top:0;width:60px;height:60px;padding:0;border-radius:50%;animation:wyskocz .25s ease-out,unos 1.6s ease-in-out .25s infinite;z-index:1}
 .dymek::after{content:"";position:absolute;left:50%;bottom:-13px;margin-left:-8px;border:8px solid transparent;border-top-color:#f0c4ae;border-bottom:0}
-#wybor{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:2;display:flex;gap:11px;overflow-x:auto;padding:7px 10px;border:3px solid #fff;border-radius:26px;background:linear-gradient(#ffe4ebf2,#ffc9d6f2);box-shadow:0 0 0 2px #f593ab,0 6px 16px #7a4a5a55;touch-action:pan-x}
+#wybor{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:2;display:flex;align-items:center;gap:8px;padding:3px 8px;border:3px solid #fff;border-radius:26px;background:linear-gradient(#ffe4ebf2,#ffc9d6f2);box-shadow:0 0 0 2px #f593ab,0 6px 16px #7a4a5a55}
+#wybor .lista{flex:1;min-width:0;display:flex;gap:11px;overflow-x:auto;padding:4px;touch-action:pan-x;scrollbar-width:none}
+#wybor .lista::-webkit-scrollbar{display:none}
 #wybor button{position:static;flex:none;width:112px;display:flex;flex-direction:column;align-items:center;gap:0;padding:2px 4px 5px;font-size:12px;line-height:1.25}
 #wybor img{height:46px;width:64px}
 #wybor strong{color:#e0486f;font-size:14px}
 #wybor .wybrana{background:linear-gradient(#f4ffee,#d6f5c8);box-shadow:inset 0 -4px 0 #9fd68a88,0 0 0 3px #5fb760,0 5px 10px #7a4a5a33}
 #wybor .podglad{background:linear-gradient(#fff0f4,#ffd5df);box-shadow:inset 0 -4px 0 #f5a3b888,0 0 0 3px #e0486f,0 5px 10px #7a4a5a33}
-#wybor .zamknij{width:56px;height:56px;align-self:center;padding:0;border-radius:50%}
+#wybor .zamknij{width:56px;height:56px;padding:0;border-radius:50%}
+/* strzałki przy liście: jest tam coś więcej */
+#wybor .strzalka{width:46px;height:64px;min-width:0;padding:0;border-radius:23px;display:grid;place-items:center;background:linear-gradient(#ff9db4,#f4718f)}
+#wybor .strzalka::before{content:"";width:13px;height:13px;border:solid #fff;border-width:5px 5px 0 0;border-radius:3px;translate:-3px 0;rotate:45deg}
+#wybor .strzalka.wstecz::before{translate:3px 0;rotate:-135deg}
+#wybor .strzalka:disabled{opacity:.35;cursor:default}
+#wybor .strzalka.dalej:not(:disabled){animation:kus 1.2s ease-in-out infinite}
+@keyframes kus{50%{translate:4px 0}}
 #wybor .zamknij img{width:100%;height:100%}
 #wybor .uzbierane{width:80%;height:7px;border-radius:4px;box-shadow:inset 0 1px 2px #7a4a5a44;background:linear-gradient(to right,#ff7f9c calc(var(--v)*100%),#fff 0)}
 #instalacja{position:fixed;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 84px);translate:-50% 0;z-index:4;display:flex;align-items:center;gap:10px;width:max-content;max-width:90vw;border:3px solid #fff;border-radius:26px;background:linear-gradient(#fffefb,#ffeed9);box-shadow:0 0 0 2px #ffb9c9,0 6px 18px #7a4a5a55;padding:8px 10px 8px 16px;font-size:15px}

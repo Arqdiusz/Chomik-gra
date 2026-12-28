@@ -1,8 +1,8 @@
 // Sklepik za serduszka jako tryb urządzania: nad rzeczami w klatce pojawiają się dymki,
 // po dotknięciu widać warianty z cenami. Jeszcze niekupiony wariant można najpierw przymierzyć.
 import * as T from "../vendor/three.min.js";
-import { ikona, adresIkony } from "./ikony.js?v=38";
-import { graj, drgnij } from "./dzwiek.js?v=38";
+import { ikona, adresIkony } from "./ikony.js?v=39";
+import { graj, drgnij } from "./dzwiek.js?v=39";
 
 const $ = (s) => document.querySelector(s);
 // ceny kolejnych wariantów (pierwszy jest darmowy), dalsze kosztują tyle co ostatni
@@ -28,6 +28,28 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
   };
   const cenaZa = (kat, i) => (i ? CENY[kat][Math.min(i, CENY[kat].length) - 1] : 0);
   const ustaw = (kat, k) => { dodatki.ustawDodatek(kat, k); odswiez(); };
+
+  // Pasek wyboru: ✕ i strzałki stoją w miejscu, przewija się tylko lista rzeczy (palcem albo strzałką).
+  const zamknij = el("button", "", "zamknij obraz"), lista = el("div", "", "lista");
+  zamknij.append(ikona("zamknij"));
+  zamknij.setAttribute("aria-label", "Zamknij");
+  zamknij.onclick = () => { graj("klik"); otworz(null); };
+  const [wstecz, dalej] = [-1, 1].map((str) => {
+    const b = el("button", "", "strzalka " + (str < 0 ? "wstecz" : "dalej"));
+    b.setAttribute("aria-label", str < 0 ? "Poprzednie" : "Następne");
+    b.onclick = () => { graj("klik"); lista.scrollBy({ left: str * lista.clientWidth * 0.75, behavior: "smooth" }); };
+    return b;
+  });
+  wybor.append(zamknij, wstecz, lista, dalej);
+  // strzałki są tylko wtedy, gdy wszystko się nie mieści; na końcu listy jedna blednie
+  function strzalki() {
+    const reszta = lista.scrollWidth - lista.clientWidth;
+    wstecz.hidden = dalej.hidden = reszta < 4;
+    wstecz.disabled = lista.scrollLeft < 4;
+    dalej.disabled = lista.scrollLeft > reszta - 4;
+  }
+  lista.addEventListener("scroll", strzalki, { passive: true });
+  addEventListener("resize", () => { if (ktora) strzalki(); });
 
   for (const kat in katalog) {
     const b = el("button");
@@ -78,11 +100,7 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
     if (!ktora) return;
     zdjecia(ktora);
     const wybrany = zapisany(ktora);
-    const zamknij = el("button", "", "zamknij obraz");
-    zamknij.append(ikona("zamknij"));
-    zamknij.setAttribute("aria-label", "Zamknij");
-    zamknij.onclick = () => { graj("klik"); otworz(null); };
-    wybor.replaceChildren(zamknij, ...klucze(ktora).map((k, i) => {
+    lista.replaceChildren(...klucze(ktora).map((k, i) => {
       const w = katalog[ktora].warianty[k], mam = opieka.ma(ktora, k, klucze(ktora)[0]), cena = cenaZa(ktora, i);
       const b = el("button", "", [k === wybrany && "wybrana", k === podglad && "podglad", !mam && opieka.stan.serca < cena && "zadroga"].filter(Boolean).join(" "));
       if (miniatury.has(ktora + k)) {
@@ -125,13 +143,16 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
       };
       return b;
     }));
-    const teraz = wybor.querySelector(".podglad") ?? wybor.querySelector(".wybrana");
+    const teraz = lista.querySelector(".podglad") ?? lista.querySelector(".wybrana");
     teraz?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    strzalki();
   }
   function otworz(kat) {
     odloz();
+    const nowa = kat !== ktora;
     ktora = kat;
     rysuj();
+    if (nowa && kat) { lista.scrollLeft = 0; lista.querySelector(".wybrana")?.scrollIntoView({ block: "nearest", inline: "nearest" }); strzalki(); }
   }
   function przelacz() {
     otworz(null);
