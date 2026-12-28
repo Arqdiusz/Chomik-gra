@@ -1,13 +1,13 @@
 // Sklepik za serduszka jako tryb urządzania: nad rzeczami w klatce pojawiają się dymki,
 // po dotknięciu widać warianty z cenami. Jeszcze niekupiony wariant można najpierw przymierzyć.
 import * as T from "../vendor/three.min.js";
-import { graj, drgnij } from "./dzwiek.js?v=15";
+import { graj, drgnij } from "./dzwiek.js?v=16";
 
 const $ = (s) => document.querySelector(s);
 // ceny kolejnych wariantów (pierwszy jest darmowy), dalsze kosztują tyle co ostatni
 const CENY = { trociny: [15, 20, 25], miski: [15, 20, 25], kuwety: [30, 40, 50], wanienki: [30, 40, 50], kolowrotki: [30, 40, 50], domki: [60, 80, 100], tla: [60, 80, 100] };
 const IKONY = { domki: "🏠", trociny: "🪵", miski: "🥣", kolowrotki: "🎡", kuwety: "🚽", wanienki: "🛁", tla: "🌄" };
-const DYMKI = { domki: [-68, 36, -34], miski: [-6, 17, 43], kolowrotki: [62, 34, -41], kuwety: [-74, 12, 34], wanienki: [60, 20, 28] };
+const DYMKI = { domki: [-68, 36, -34], miski: [-6, 17, 43], kolowrotki: [62, 42, -41], kuwety: [-74, 12, 34], wanienki: [60, 20, 28] };
 
 export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
   const dymki = $("#dymki"), stale = $("#stale"), wybor = $("#wybor"), guzik = $("#otworz-sklep");

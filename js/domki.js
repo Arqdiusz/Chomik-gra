@@ -34,12 +34,11 @@ function luk(w, h, S = T.Shape) {
   s.moveTo(-w, 0); s.lineTo(-w, h); s.absarc(0, h, w, Math.PI, 0, true); s.lineTo(w, 0); s.closePath();
   return s;
 }
-// Wejście: miękka rama w kształcie łuku od z0 do z1 i ciemne wnętrze.
+// Wejście: miękka rama w kształcie łuku od z0 do z1.
 function wejscie(rodzic, kolor, z0, z1, w = 7, h = 5.4, grubosc = 1.7) {
   const s = luk(w + grubosc, h);
   s.holes.push(luk(w, h, T.Path));
   dodaj(rodzic, new T.ExtrudeGeometry(s, { depth: z1 - z0, bevelSize: 0.5, bevelThickness: 0.6, bevelSegments: 5, curveSegments: 72 }), kolor, 0, 0, z0);
-  dodaj(rodzic, new T.ShapeGeometry(luk(w + 0.3, h), 28), new T.MeshBasicMaterial({ color: CIEMNO }), 0, 0, z1 - 0.9);
 }
 
 function drewniany() {
@@ -50,15 +49,33 @@ function drewniany() {
     bale.push([DREWNO[k % 3], [x, y, z], [bok ? Math.PI / 2 : 0, 0, bok ? 0 : Math.PI / 2], [1, dl / 30, 1]]);
     for (const s of [-1, 1]) konce.push([0xffe3b3, [x + (bok ? 0 : s * (dl / 2 + 1.3)), y, z + (bok ? s * (dl / 2 + 1.3) : 0)], [0, 0, 0], bok ? [1.25, 1.25, 0.63] : [0.63, 1.25, 1.25]]);
   };
+  const polBala = (dl, k, x, y) => {
+    for (const q of [-1, 1]) {
+      bale.push([DREWNO[k % 3], [q * x, y, G], [0, 0, Math.PI / 2], [1, dl / 33.5, 1]]);
+      konce.push([0xffe3b3, [q * (W + 2.8), y, G], [0, 0, 0], [0.63, 1.25, 1.25]]);
+    }
+  };
   for (let i = 0; i < 6; i++) {
     const y = 1.7 + i * 3;
+    // przednie bale są przecięte wejściem, chowają się pod jego ramą
+    const pol = y < 5.4 ? 7.9 : Math.sqrt(Math.max(0, 7.9 ** 2 - (y - 5.4) ** 2)), dl = W + 1.5 - pol;
     for (const s of [-1, 1]) {
-      bal(W * 2 + 3, i, 0, y, s * G, false);
+      if (s < 0 || y > 13) bal(W * 2 + 3, i, 0, y, s * G, false);
+      else polBala(dl, i, pol + dl / 2, y);
       bal(G * 2 + 3, i + 1, s * W, y + 0.3, 0, true);
     }
   }
   wiele(d, new T.CapsuleGeometry(1.75, 30, 8, 18), bale);
   wiele(d, kula(1), konce);
+  // wnętrze: ściany widać tylko od środka, w głębi ciemniejsze
+  const izba = new T.BoxGeometry(W * 2 - 3, 17, G * 2 + 1, 1, 1, 6).translate(0, 8.5, 0), ip = izba.attributes.position, ik = [], c1 = new T.Color(CIEMNO), c2 = new T.Color(0x94603f), c = new T.Color();
+  for (let i = 0; i < ip.count; i++) {
+    c.copy(c1).lerp(c2, smoothstep(ip.getZ(i), -G, G + 4) * (ip.getY(i) < 1 ? 1 : 0.7));
+    ik.push(c.r, c.g, c.b);
+  }
+  izba.setAttribute("color", new T.Float32BufferAttribute(ik, 3));
+  dodaj(d, izba, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide })).castShadow = false;
+  poslanie(d, 0.5, 11);
   // szczyt i dach z zaokrąglonych gontów
   const t = new T.Shape();
   t.moveTo(-W - 0.5, 0); t.lineTo(W + 0.5, 0); t.lineTo(0, 13); t.closePath();
@@ -262,9 +279,10 @@ function zaglebiony(d, ile) {
   return g;
 }
 
+// prog: jak daleko od środka jest wejście, podloga: wysokość podłogi. Śpiący chomik leży z główką na progu.
 export const DOMKI = {
-  drewniany: { nazwa: "Drewniany domek", zbuduj: drewniany },
-  jablko: { nazwa: "Jabłko", zbuduj: jablko },
-  kokos: { nazwa: "Kokos", zbuduj: kokos },
-  pieniek: { nazwa: "Pieniek", zbuduj: pieniek },
+  drewniany: { nazwa: "Drewniany domek", zbuduj: drewniany, prog: 13.6, podloga: 0.7 },
+  jablko: { nazwa: "Jabłko", zbuduj: jablko, prog: 16.6, podloga: 1.5 },
+  kokos: { nazwa: "Kokos", zbuduj: kokos, prog: 16, podloga: 1.2 },
+  pieniek: { nazwa: "Pieniek", zbuduj: pieniek, prog: 15.6, podloga: 0.9 },
 };

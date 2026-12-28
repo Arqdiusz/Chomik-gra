@@ -1,10 +1,10 @@
 // Sceneria: łąka z drzewami i krzakami, kolorowa kuweta, trociny z kopcem,
 // domek (domki.js) i poidełko. Resztę ustawia dodatki.js.
 import * as T from "../vendor/three.min.js";
-import { DOMKI } from "./domki.js?v=15";
-import { zbudujDodatki, KUWETA, MISKA } from "./dodatki.js?v=15";
-import { wiele } from "./dodatki/pomoc.js?v=15";
-import { TROCINY } from "./dodatki/trociny.js?v=15";
+import { DOMKI } from "./domki.js?v=16";
+import { zbudujDodatki, KUWETA, MISKA } from "./dodatki.js?v=16";
+import { wiele } from "./dodatki/pomoc.js?v=16";
+import { TROCINY } from "./dodatki/trociny.js?v=16";
 
 export const POL = 96, GLEB = 56; // połowa szerokości i głębokości wybiegu
 export const POIDLO = { x: POL - 1, z: 4 };
@@ -12,7 +12,7 @@ export const PRZESZKODY = [ // x, z, promień
   [-68, -34, 19], [62, -41, 16], [-6, 43, 10], [-74, 34, 15], [60, 28, 17],
 ];
 export const KOPIEC = { x: -4, z: -26, r: 20, h: 13 }; // górka trocin; wędruje, gdy zwierzątko jest w środku, i rośnie razem z nim
-export { KUWETA, WANIENKA } from "./dodatki.js?v=15";
+export { KUWETA, WANIENKA, KOLO, DOMEK } from "./dodatki.js?v=16";
 export const BARWY_TROCIN = { ...TROCINY.naturalne[1] }; // kolory aktualnie wsypanych trocin
 // wysokość trocin w danym miejscu
 export function wys(x, z) {
@@ -248,7 +248,7 @@ export function zbudujKlatke(scena) {
   }
 
   // ── Domek: jeden z DOMKI, można go podmienić w trakcie gry ──
-  const dom = new T.Group(), zaslonaDomku = { srodek: new T.Vector3(-68, 15, -34), r: 19, grupa: dom };
+  const dom = new T.Group(), zaslonaDomku = { srodek: new T.Vector3(-68, 15, -34), r: 19, grupa: dom, miejsce: "domek" };
   dom.position.set(-68, 0, -34);
   dom.rotation.y = 0.35;
   scena.add(dom);
@@ -310,7 +310,7 @@ export function zbudujKlatke(scena) {
   const zaslony = [zaslonaDomku];
   const dodatki = zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, postawDomek });
   const miska = { ...MISKA, ustawPoziom: dodatki.ustawKarme };
-  return { poidelko, miska, zaslony, toaleta: dodatki.toaleta, kratka, przesunKopiec, cienPrzyRzeczach, postawDomek, dodatki };
+  return { poidelko, miska, zaslony, toaleta: dodatki.toaleta, kolowrotek: dodatki.kolowrotek, kratka, przesunKopiec, cienPrzyRzeczach, postawDomek, dodatki };
 }
 
 // Drzewa, krzaki, pagórki i chmurki dookoła klatki.

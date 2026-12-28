@@ -1,17 +1,17 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=15";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=15";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, PRZESZKODY } from "./klatka.js?v=15";
-import { zbudujDrobinki } from "./drobinki.js?v=15";
-import { KATALOG } from "./dodatki.js?v=15";
-import { nowaOpieka } from "./opieka.js?v=15";
-import { nowySklep } from "./sklep.js?v=15";
-import { otoczenie } from "./otoczenie.js?v=15";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=15";
-import { pelnyEkran } from "./ekran.js?v=15";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=15";
-import { TROCINY } from "./dodatki/trociny.js?v=15";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=15";
+import { GATUNKI } from "./gatunki.js?v=16";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=16";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=16";
+import { zbudujDrobinki } from "./drobinki.js?v=16";
+import { KATALOG } from "./dodatki.js?v=16";
+import { nowaOpieka } from "./opieka.js?v=16";
+import { nowySklep } from "./sklep.js?v=16";
+import { otoczenie } from "./otoczenie.js?v=16";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=16";
+import { pelnyEkran } from "./ekran.js?v=16";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=16";
+import { TROCINY } from "./dodatki/trociny.js?v=16";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=16";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -331,6 +331,8 @@ function dotkniecie(e) {
   else if (trafiony(WANIENKA.x, 8, WANIENKA.z, 16)) zawolaj("wanienka");
   else if (trafiony(KUWETA.x, 2, KUWETA.z, 12)) kuweta();
   else if (trafiony(KOPIEC.x, 3, KOPIEC.z, KOPIEC.r * 0.75)) zawolaj("kopiec");
+  else if (trafiony(KOLO.x, 21, KOLO.z, 18)) zawolaj("kolowrotek");
+  else if (trafiony(DOMEK.x, 13, DOMEK.z, 17)) zawolaj("domek");
 }
 $("#wroc").onclick = () => przybliz(false);
 $("#trociny").onclick = () => {
@@ -443,7 +445,7 @@ function odslon(dt) {
   odcinek.end.set(p.x, pupil.gruntY() + pupil.zw.wysokosc * 0.5, p.z);
   for (const z of zaslony) {
     odcinek.closestPointToPoint(z.srodek, true, najblizej);
-    const blokuje = najblizej.distanceTo(z.srodek) < z.r && najblizej.distanceTo(odcinek.end) > 1;
+    const blokuje = z.miejsce !== pupil.miejsce && najblizej.distanceTo(z.srodek) < z.r && najblizej.distanceTo(odcinek.end) > 1;
     const ku = blokuje ? 0.18 : 1;
     if (Math.abs(ku - z.widac) < 0.005) continue;
     z.widac += (ku - z.widac) * Math.min(1, dt * 8);

@@ -1,6 +1,7 @@
-// kołowrotków. Każdy zwraca grupę; userData.kolo to część, która się kręci (oś z, wejście od +z).
+// kołowrotków. Każdy zwraca grupę; userData.kolo to część, która się kręci (oś z, wejście od +z),
+// userData.bieznia to promień bieżni od środka, a bieg to miejsce biegu, gdy nie jest na samym dole.
 import * as T from "../../vendor/three.min.js";
-import { mat, kula, v2, dodaj, wiele, rura, tarcza, lisc, liscGeo } from "./pomoc.js?v=15";
+import { mat, kula, v2, dodaj, wiele, rura, tarcza, lisc, liscGeo } from "./pomoc.js?v=16";
 
 const { sin, cos, PI } = Math, R = 13;
 // bieżnia z plecami i przednią obręczą zrobiona jako jedna toczona bryła
@@ -21,6 +22,7 @@ function podstawa(y = 17) {
   kolo.position.y = y;
   g.add(kolo);
   g.userData.kolo = kolo;
+  g.userData.bieznia = R - 1.15;
   return [g, kolo];
 }
 const nogi = (g, kolor, y = 17) => {
@@ -33,7 +35,9 @@ const krazek = (kolo, kolor, r, z, x = 0, y = 0) => { const t = tarcza(kolo, mat
 // Wpis: [nazwa, budowanie, { r: promień omijania, y: środek i zasięg przy zasłanianiu chomika }]
 export const KOLOWROTKI = {
   kolorowy: ["Kolorowy", () => {
-    const [g, kolo] = podstawa(16.5), P = [0xffa9bd, 0xffd27f, 0xa5e3a0, 0x93d1ff, 0xcdb4f6];
+    const [g, kolo] = podstawa(16.5);
+    g.userData.bieznia = 12.7;
+    const P = [0xffa9bd, 0xffd27f, 0xa5e3a0, 0x93d1ff, 0xcdb4f6];
     for (const z of [-4.5, 4.5]) dodaj(kolo, new T.TorusGeometry(13.5, 1.5, 14, 48), 0xffd05e, 0, 0, z);
     wiele(kolo, new T.CapsuleGeometry(0.8, 8, 4, 10), Array.from({ length: 20 }, (_, i) => [P[i % 5], [cos(i * PI / 10) * 13.5, sin(i * PI / 10) * 13.5, 0], 1, [PI / 2, 0, 0]]));
     wiele(kolo, new T.CapsuleGeometry(0.8, 26, 4, 10), [0, 1, 2].map((i) => [0xffa9bd, [0, 0, -4.5], 1, [0, 0, (i * PI) / 3]]));
@@ -128,6 +132,7 @@ export const KOLOWROTKI = {
     const g = new T.Group(), os = new T.Group(), kolo = new T.Group();
     os.position.set(0, 9, 0); os.rotation.x = -PI / 2 + 0.5; os.add(kolo); g.add(os);
     g.userData.kolo = kolo;
+    g.userData.bieg = [0, -7.6, 1.7];
     dodaj(kolo, new T.LatheGeometry(new T.SplineCurve(v2([[0, -1.6], [6, -1.2], [12, 0.6], [16, 3.8], [16.7, 4.8], [16, 5.2], [14.8, 4.6], [11, 2.2], [6, 0.7], [0, 0.4]])).getPoints(80), 80).rotateX(PI / 2), mat(0x8fe0cf, { side: T.DoubleSide, roughness: 0.45 }));
     const pr = [];
     for (let i = 0; i < 20; i++) { const a = (i / 20) * 2 * PI; pr.push([0xd6fff4, [cos(a) * 11.4, sin(a) * 11.4, 2.4], [2.6, 0.32, 0.3], [0, -0.45, a, ]]); }

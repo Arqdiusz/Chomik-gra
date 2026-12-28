@@ -1,17 +1,18 @@
 // Wyposażenie klatki, które można podmieniać: trociny, miska, kołowrotek, kuweta, wanienka, domek i tło.
 // `KATALOG` to spis, `ustawDodatek(kategoria, klucz)` podmienia. Nowa rzecz do wyboru = nowy wpis w odpowiednim pliku w js/dodatki/ (domki są w domki.js).
 import * as T from "../vendor/three.min.js";
-import { DOMKI } from "./domki.js?v=15";
-import { TROCINY } from "./dodatki/trociny.js?v=15";
-import { MISKI, KUWETY, WANIENKI } from "./dodatki/naczynia.js?v=15";
-import { KOLOWROTKI } from "./dodatki/kolowrotki.js?v=15";
-import { TLA, SKALA } from "./dodatki/tla.js?v=15";
-import { dodaj, kula, kopczyk, sprzatnij, wSrodku } from "./dodatki/pomoc.js?v=15";
+import { DOMKI } from "./domki.js?v=16";
+import { TROCINY } from "./dodatki/trociny.js?v=16";
+import { MISKI, KUWETY, WANIENKI } from "./dodatki/naczynia.js?v=16";
+import { KOLOWROTKI } from "./dodatki/kolowrotki.js?v=16";
+import { TLA, SKALA } from "./dodatki/tla.js?v=16";
+import { dodaj, kula, kopczyk, sprzatnij, wSrodku } from "./dodatki/pomoc.js?v=16";
 
 // Miejsca zabawy. Reszta pól (r, podloga, h, sciana, obrot, wejscie, kryje) zależy od wybranego przedmiotu.
 export const KUWETA = { x: -74, z: 34, r: 15, podloga: 2.1, obrot: 0 };
 export const WANIENKA = { x: 60, z: 28, r: 17, podloga: 4.6, h: 12, sciana: 12.5, obrot: 0 };
-export const MISKA = { x: -6, z: 43 }, KOLO = { x: 62, z: -41 };
+export const MISKA = { x: -6, z: 43 }, KOLO = { x: 62, z: -41, wejscie: [-0.6, 0.8], skala: 1.3 };
+export const DOMEK = { x: -68, z: -34, r: 19, obrot: 0.35, wejscie: [Math.sin(0.35), Math.cos(0.35)] }; // próg i podloga zależą od wybranego domku
 
 // Co można wstawić do klatki. Pierwszy wariant w każdej grupie to wygląd na start.
 // Rzeczy mają `zbuduj()` (nowa grupa z samym modelem), trociny i tła `kolor` do obrazka.
@@ -49,7 +50,7 @@ export function zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, po
     z.materialy = new Set();
     z.grupa.traverse((o) => o.isMesh && z.materialy.add(o.material));
   };
-  const zaslonaKola = { srodek: new T.Vector3(KOLO.x, 16, KOLO.z), r: 16, grupa: kolo };
+  const zaslonaKola = { srodek: new T.Vector3(KOLO.x, 20, KOLO.z), r: 20, grupa: kolo, miejsce: "kolowrotek" };
   const zaslonaKuwety = { srodek: new T.Vector3(KUWETA.x, 6, KUWETA.z), r: 0, grupa: kuweta };
   zaslony.push(zaslonaKola, zaslonaKuwety);
 
@@ -112,6 +113,21 @@ export function zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, po
     }
   }
 
+  // ── Kołowrotek: chomik go rozpędza, a potem jeszcze chwilę kręci się sam ──
+  let krecone = null, obroty = 0, napedzany = false;
+  const kolowrotek = {
+    get obroty() { return obroty; },
+    napedzaj(predkosc) { // prędkość biegu; dodatnia, gdy chomik biegnie w stronę +x
+      obroty = -predkosc / KOLO.promien;
+      napedzany = true;
+    },
+    ruch(dt) {
+      krecone.rotation.z += obroty * dt;
+      if (!napedzany) obroty *= Math.exp(-dt * 1.1);
+      napedzany = false;
+    },
+  };
+
   // ── Karma: chrupki są osobno od miski i znikają, gdy jej ubywa (poziom 0..1) ──
   let karma = null, pelnaKarma = 0, poziomKarmy = 1;
   function ustawKarme(poziom) {
@@ -121,7 +137,10 @@ export function zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, po
 
   // ── Podmiana ──
   const zamien = {
-    domki: postawDomek,
+    domki(k) {
+      postawDomek(k);
+      Object.assign(DOMEK, { prog: DOMKI[k].prog, podloga: DOMKI[k].podloga });
+    },
     trociny: (k) => kolorTrocin(TROCINY[k][1]),
     miski(k) {
       karma = postaw(miska, MISKA, MISKI[k], 10)[0].userData.karma;
@@ -129,7 +148,15 @@ export function zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, po
       ustawKarme(poziomKarmy);
     },
     kolowrotki(k) {
-      postaw(kolo, KOLO, KOLOWROTKI[k], 16);
+      const [nowe] = postaw(kolo, KOLO, KOLOWROTKI[k], 16), p = przeszkoda(KOLO);
+      kolo.scale.setScalar(KOLO.skala); // dorosły chomik musi się zmieścić
+      KOLO.r = p[2] = Math.min(24, p[2] * KOLO.skala);
+      krecone = nowe.userData.kolo;
+      kolo.updateMatrixWorld(true);
+      // miejsce biegu: najniższy punkt bieżni (na talerzu bliżej jego dolnego brzegu)
+      const { bieznia, bieg = [0, -bieznia, 0.6] } = nowe.userData, m = krecone.parent;
+      const punkt = krecone.position.clone().add(new T.Vector3(...bieg)), os = new T.Vector3(0, 0, 1).transformDirection(m.matrixWorld);
+      Object.assign(KOLO, { bieg: m.localToWorld(punkt), promien: Math.abs(bieg[1]) * kolo.scale.x * nowe.scale.x, pochyl: bieznia ? 0 : Math.atan2(os.z, os.y) });
       odswiez(zaslonaKola);
     },
     kuwety(k) {
@@ -194,9 +221,10 @@ export function zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, po
 
   const kierunek = new T.Vector2();
   return {
-    toaleta, wybrane, ustawDodatek, ustawKarme,
+    toaleta, kolowrotek, wybrane, ustawDodatek, ustawKarme,
     // ożywia tło i chowa jego wysokie ozdoby, gdy kamera przelatuje obok nich
     ruch(dt, t, kamera, blisko) {
+      kolowrotek.ruch(dt);
       tlo.userData.ruch?.(t);
       kierunek.set(kamera.x, kamera.z).normalize();
       for (const g of tlo.userData.znikaja ?? []) {
