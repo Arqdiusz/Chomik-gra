@@ -19,14 +19,14 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 - `index.html`, `style.css` — strona i przyciski.
 - `js/gra.js` — scena, kamera, dotyk, serduszka. `window.CH` służy do testów.
 - `js/gatunki.js` — opisy zwierzątek (kształt, kolory, uszy, ogonek, krok, prędkość). **Nowe zwierzątko = nowy wpis tutaj.** Myszka i szczurek to na razie szkice, podgląd: `?zwierze=myszka`, `?zwierze=szczurek`.
-- `js/zwierzatko.js` — wspólny model: giętka skóra na kościach (biodra, pierś, szyja), łapki stawiane na ziemi, sprężynki. Ruchy w `poza({siad, krok, mycie, wech, pije, macha, lot, przechyl, …}, dt)`.
+- `js/zwierzatko.js` — wspólny model: giętka skóra na kościach (biodra, pierś, szyja), łapki stawiane na ziemi, sprężynki. Ruchy w `poza({siad, krok, mycie, wech, pije, macha, lot, przechyl, drapie, zwin, …}, dt)`.
 - `js/mieszkaniec.js` — wspólne zachowania: chodzenie, skoki, zabawy (`MIEJSCA`: kuweta, wanienka, kopiec).
 - `js/klatka.js` — sceneria, poidełko, `PRZESZKODY` (omijane przez chomika; dodaj tu każdy nowy duży przedmiot), `zaslony` (przedmioty robiące się przezroczyste, gdy zasłaniają chomika), `kratka` (16 kawałków, te między kamerą a wnętrzem są zawsze wygaszone), `przyroda()` (drzewa, krzaki, pagórki dookoła; wysokie rzeczy dalej niż 340 od środka, bo bliżej krąży kamera).
 - `wys(x, z)` w `klatka.js` to wysokość trocin; chomik i nowe przedmioty muszą z niej korzystać. `KOPIEC`, `KUWETA`, `WANIENKA` to położenie miejsc zabawy. Kopiec wędruje: przesuwa go `przesunKopiec(x, z, h, r)`.
 - `js/domki.js` — domki do wyboru (`DOMKI`: drewniany, jabłko, kokos, pieniek). `skorupa()` robi wydrążoną bryłę z wejściem wyciętym w niej samej; w owocach nie doklejać osobnych ram. W `klatka.js` domek podmienia `postawDomek(nazwa)`. Podgląd w grze: `?domki=jablko`.
 - `js/dodatki.js` — wyposażenie do podmieniania: `KATALOG` (domki, trociny, miski, kolowrotki, kuwety, wanienki, tla; pierwszy wariant = wygląd na start) i `klatka.dodatki.ustawDodatek(kategoria, klucz)`. Zmienia też `PRZESZKODY`, `KUWETA`, `WANIENKA`, światło i mgłę. Niczego nie zapisuje. `ustawKarme(0..1)` to ilość karmy w misce. Podgląd: `?wanienki=muszla&tla=plaza`.
 - `js/dodatki/` — modele: `naczynia.js` (miski, kuwety, wanienki), `kolowrotki.js` (`userData.kolo` to część, która się kręci), `tla.js`, `trociny.js`, `pomoc.js`. Nowa rzecz = nowy wpis w liście. Wnętrza i wejścia wycięte w bryle, nie doklejone. W tłach wysokie ozdoby bliżej niż 280 tworzyć przez `w.grupa()`, wtedy chowają się od strony kamery.
-- `js/opieka.js` — potrzeby (karma, woda, kupki, górki trocin), serduszka, zakupy, wzrost (`PROGI`) i zapis w `localStorage` („chomik-opieka”). Bez grafiki; zasady zarabiania zmienia się tutaj.
+- `js/opieka.js` — potrzeby (karma, woda, kupki, górki trocin, kupka piasku), serduszka, zakupy, wzrost (`PROGI`) i zapis w `localStorage` („chomik-opieka”). Bez grafiki; zasady zarabiania zmienia się tutaj.
 - `js/sklep.js` — tryb urządzania: dymki nad rzeczami (`DYMKI`), pasek wariantów, przymierzanie, ceny (`CENY`).
 - `js/dzwiek.js` — dźwięki z Web Audio (bez plików, nowy = wpis w `DZWIEKI`), wibracja i wyciszenie.
 - `js/podpowiedzi.js` — dymki potrzeb i rączka 👆 (lista `cele` w `gra.js`; co dziecko już umie: `localStorage` „chomik-poznane”).
@@ -40,7 +40,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.2)
+## Status (v1.3)
 - Dźwięki i wibracja przy akcjach, chrupanie i łykanie chomika, przycisk wyciszenia obok sklepiku.
 - Dymki nad miską, poidełkiem, kuwetą (od 3 kupek) i górką; dotknięcie dymka wykonuje czynność. Rączka prowadzi przy pierwszym razie, a kółka 🥕💧✨ pokazują nią, gdzie się to robi.
 - Sklepik: obrazki teł i trocin, pasek uzbieranych serduszek, „Jeszcze ❤ N”. Przyciski 56–64 px.
@@ -49,7 +49,8 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Klatka 192×112, trociny i wędrujący kopiec: chomik wskakuje, kopiec jeździ z nim po klatce, co jakiś czas wystaje główka, na końcu chomik wyskakuje i się otrzepuje. Kopiec rośnie razem z chomikiem (`rKopca`, `wysKopca` w `mieszkaniec.js`).
 - Ruch: giętki kręgosłup, kroki zgrane z drogą, przysiad przed skokiem, rozglądanie się, bieganie zrywami.
 - Kuweta z piaskiem: chomik robi siusiu i kupki, kliknięcie w brudną sprząta, w czystą woła chomika.
-- Wanienka z piaskiem (zamiast słoika, mniejsza): chomik przeskakuje nad brzegiem, siada, ociera się o ścianki i myje piaskiem. Kliknięcie w wanienkę lub kopiec woła chomika.
+- Kąpiel w wanience (`kapiel()` i czasy `KAPIEL` w `mieszkaniec.js`, ok. 15 s, bez bujania od ścianki do ścianki): chomik wskakuje, myje łebek łapkami, drapie się tylną łapką pod jedną i drugą paszką, kręci się w kółko, tarza na pleckach i otrzepuje, a piasek lata na lewo i prawo. Kliknięcie w wanienkę lub kopiec woła chomika. W zbliżeniu kamera patrzy wtedy bardziej z góry.
+- Po kąpieli przed wanienką zostaje kupka piasku (najwyżej jedna, nowa nie wcześniej niż 5 minut po sprzątnięciu). Dotknięcie albo przeciągnięcie palcem zmiata ją za 1 serduszko; chomik ją omija. Nie ma własnego dymka.
 - Zbliżenie nie przerywa zabawy w trocinach i piasku, głaskanie tak.
 - Przeciągnięcie palcem lub myszką obraca widok wokół klatki, w zbliżeniu wokół chomika. Krótkie dotknięcie to nadal kliknięcie.
 - Domek i kołowrotek robią się przezroczyste, gdy zasłaniają chomika.
@@ -58,7 +59,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Kliknięcie w chomika przybliża, kolejne to głaskanie (serduszka, wesołe oczy), ✕ wraca.
 - Kliknięcie w poidełko dolewa wody i woła chomika. Rurka dopasowuje wysokość do etapu wzrostu.
 - W pionie prośba o obrócenie telefonu.
-- Serduszka (tylko gdy coś jest do zrobienia): karma i woda po 2 (gdy poniżej 40%), kupka 1, górka trocin za klatką 1 (zgarnia się palcem), głaskanie 1 (max 5 dziennie, co minutę), wymiana trocin 10 (co 3 dni). Karma i woda kończą się po 4 h, także przy zamkniętej grze. Chomikowi nic złego się nie dzieje, serduszka nie przepadają.
+- Serduszka (tylko gdy coś jest do zrobienia): karma i woda po 2 (gdy poniżej 40%), kupka 1, górka trocin za klatką 1 (zgarnia się palcem), kupka piasku przed wanienką 1, głaskanie 1 (max 5 dziennie, co minutę), wymiana trocin 10 (co 3 dni). Karma i woda kończą się po 4 h, także przy zamkniętej grze. Chomikowi nic złego się nie dzieje, serduszka nie przepadają.
 - Miska: karmy ubywa, chomik z niej je, kliknięcie dosypuje.
 - Trzy etapy wzrostu zależą od zarobionych serduszek (30 i 120).
 - Sklepik: przycisk 🛍️ włącza urządzanie, nad rzeczami dymki, tło i trociny na dole. Pierwsze dotknięcie wariantu przymierza, drugie kupuje. Wybór zapamiętany.
@@ -71,6 +72,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Poczekać na uwagi autora po teście na telefonie (wygląd, płynność, wygoda obracania).
 - Pomysły: spanie w domku, bieg w kołowrotku.
 - Sprawdzić dźwięki i wibrację na prawdziwym telefonie (dźwięków nikt jeszcze nie odsłuchał).
+- Kąpiel: po uwagach autora dostroić długość i kolejność ruchów (`KAPIEL`).
 - Brud w kuwecie to nadal ledwie widoczne kropki.
 
 ### Przegląd v1.1 (od najważniejszych)

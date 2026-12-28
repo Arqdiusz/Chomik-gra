@@ -1,8 +1,8 @@
 // Drobinki w powietrzu: trociny spod łapek i pył z piasku. Jedna pula, żeby telefon miał lekko.
 import * as T from "../vendor/three.min.js";
-import { wys, BARWY_TROCIN } from "./klatka.js?v=12";
+import { wys, BARWY_TROCIN } from "./klatka.js?v=13";
 
-export function zbudujDrobinki(scena, ile = 140) {
+export function zbudujDrobinki(scena, ile = 180) {
   const m = new T.InstancedMesh(new T.SphereGeometry(1, 6, 5), new T.MeshStandardMaterial({ roughness: 1 }), ile);
   m.frustumCulled = false;
   const o = new T.Object3D(), kolor = new T.Color(), los = (a, b) => a + Math.random() * (b - a);
@@ -11,11 +11,11 @@ export function zbudujDrobinki(scena, ile = 140) {
   scena.add(m);
   let nast = 0;
   return {
-    // dno: gdzie opadają (domyślnie na trociny), kierunek: w którą stronę lecą (radiany), rozrzut: jak szeroko
-    sypnij(x, y, z, { piasek = false, kierunek = 0, rozrzut = Math.PI, sila = 14, dno = null } = {}) {
+    // dno: gdzie opadają (domyślnie na trociny), kierunek: w którą stronę lecą (radiany), rozrzut: jak szeroko, duze: mnożnik wielkości
+    sypnij(x, y, z, { piasek = false, kierunek = 0, rozrzut = Math.PI, sila = 14, dno = null, duze = 1 } = {}) {
       const i = nast, d = p[i], a = kierunek + los(-rozrzut, rozrzut), v = los(0.3, 1) * sila;
       nast = (nast + 1) % ile;
-      Object.assign(d, { zycie: 1.1, x, y, z, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: los(0.8, 1.6) * sila, s: piasek ? los(0.22, 0.45) : los(0.7, 1.2), obr: los(0, 6), piasek, dno });
+      Object.assign(d, { zycie: 1.1, x, y, z, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: los(0.8, 1.6) * sila, s: (piasek ? los(0.22, 0.45) : los(0.7, 1.2)) * duze, obr: los(0, 6), piasek, dno });
       m.setColorAt(i, kolor.set(piasek ? 0xf5ead6 : BARWY_TROCIN.platki[i % BARWY_TROCIN.platki.length]));
       m.instanceColor.needsUpdate = true;
     },

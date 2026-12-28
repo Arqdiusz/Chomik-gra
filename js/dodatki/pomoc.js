@@ -130,3 +130,14 @@ export function kopczyk({ ciemny, platki }, numer = 0) {
   wiele(g, new T.SphereGeometry(1, 10, 6), l, mat(0xffffff, { roughness: 1 }));
   return g;
 }
+// Kupka piasku wysypana przy kąpieli: gładki kopczyk z rozsypanymi dookoła ziarenkami
+export function kupkaPiasku() {
+  const g = new T.Group(), l = [];
+  dodaj(g, new T.LatheGeometry(new T.SplineCurve(v2([[6.6, -0.4], [5.6, 0.35], [3.9, 2.2], [1.8, 4.3], [0, 4.9]])).getPoints(24), 40), mat(0xdfae62, { roughness: 1 })).scale.z = 0.85;
+  for (let i = 0; i < 46; i++) {
+    const a = i * 2.4, r = 4.4 + ((i * 7) % 11) * 0.42;
+    l.push([i % 3 ? 0xf0cd8a : 0xc8934a, [Math.cos(a) * r, Math.max(0.15, 1.25 - (r - 4.4) * 0.6), Math.sin(a) * r * 0.85], 0.32 + (i % 4) * 0.07]);
+  }
+  wiele(g, new T.SphereGeometry(1, 8, 6), l, mat(0xffffff, { roughness: 1 }));
+  return g;
+}
