@@ -1,6 +1,7 @@
 // Podpowiedzi bez czytania: dymki nad rzeczami, które czegoś potrzebują, i rączka pokazująca, co dotknąć.
 // Rączka pojawia się tylko przy czynności, której dziecko jeszcze nie zrobiło (albo na prośbę, `wskaz`).
 import * as T from "../vendor/three.min.js";
+import { ikona } from "./ikony.js?v=19";
 
 const KLUCZ = "chomik-poznane";
 
@@ -16,8 +17,8 @@ export function nowePodpowiedzi({ kamera, cele }) {
   for (const c of cele) {
     if (!c.dymek) continue;
     c.guzik = document.createElement("button");
-    c.guzik.className = "dymek";
-    c.guzik.textContent = c.dymek;
+    c.guzik.className = "dymek " + c.dymek;
+    c.guzik.append(ikona(c.dymek));
     c.guzik.setAttribute("aria-label", c.nazwa);
     c.guzik.hidden = true;
     c.guzik.onclick = c.zrob;

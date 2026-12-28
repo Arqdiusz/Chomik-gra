@@ -1,12 +1,13 @@
 // Sklepik za serduszka jako tryb urządzania: nad rzeczami w klatce pojawiają się dymki,
 // po dotknięciu widać warianty z cenami. Jeszcze niekupiony wariant można najpierw przymierzyć.
 import * as T from "../vendor/three.min.js";
-import { graj, drgnij } from "./dzwiek.js?v=18";
+import { ikona, adresIkony } from "./ikony.js?v=19";
+import { graj, drgnij } from "./dzwiek.js?v=19";
 
 const $ = (s) => document.querySelector(s);
 // ceny kolejnych wariantów (pierwszy jest darmowy), dalsze kosztują tyle co ostatni
 const CENY = { trociny: [15, 20, 25], miski: [15, 20, 25], kuwety: [30, 40, 50], wanienki: [30, 40, 50], kolowrotki: [30, 40, 50], domki: [60, 80, 100], tla: [60, 80, 100] };
-const IKONY = { domki: "🏠", trociny: "🪵", miski: "🥣", kolowrotki: "🎡", kuwety: "🚽", wanienki: "🛁", tla: "🌄" };
+const IKONY = { domki: "domek", trociny: "trociny", miski: "miska", kolowrotki: "kolowrotek", kuwety: "kuweta", wanienki: "wanienka", tla: "tlo" };
 const DYMKI = { domki: [-68, 36, -34], miski: [-6, 17, 43], kolowrotki: [62, 42, -41], kuwety: [-74, 12, 34], wanienki: [60, 20, 28] };
 
 export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
@@ -29,7 +30,8 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
   const ustaw = (kat, k) => { dodatki.ustawDodatek(kat, k); odswiez(); };
 
   for (const kat in katalog) {
-    const b = el("button", IKONY[kat]);
+    const b = el("button");
+    b.append(ikona(IKONY[kat]));
     b.setAttribute("aria-label", katalog[kat].nazwa);
     b.onclick = () => { graj("klik"); otworz(ktora === kat ? null : kat); };
     (DYMKI[kat] ? dymki : stale).append(b);
@@ -76,7 +78,8 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
     if (!ktora) return;
     zdjecia(ktora);
     const wybrany = zapisany(ktora);
-    const zamknij = el("button", "✕", "zamknij");
+    const zamknij = el("button", "", "zamknij plastik");
+    zamknij.append(ikona("zamknij"));
     zamknij.setAttribute("aria-label", "Zamknij");
     zamknij.onclick = () => { graj("klik"); otworz(null); };
     wybor.replaceChildren(zamknij, ...klucze(ktora).map((k, i) => {
@@ -137,7 +140,7 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
     wlaczony = !wlaczony;
     dymki.hidden = stale.hidden = !wlaczony;
     document.body.classList.toggle("urzadzanie", wlaczony);
-    guzik.textContent = wlaczony ? "✓" : "🛍️";
+    guzik.firstElementChild.src = adresIkony(wlaczony ? "gotowe" : "koszyk");
     guzik.classList.toggle("teraz", wlaczony);
   }
   const p = new T.Vector3();

@@ -10,22 +10,22 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="ikony/ikona-180.png">
 <link rel="icon" href="ikony/ikona-192.png">
-<title>Chomik v1.8</title>
-<link rel="stylesheet" href="style.css?v=18">
+<title>Chomik v1.9</title>
+<link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
 <canvas id="scena"></canvas>
 <h1 id="nazwa">Maluszek</h1>
-<button id="wroc" hidden aria-label="Wróć">✕</button>
-<div id="serca">❤ 0</div>
-<button id="otworz-sklep" aria-label="Sklepik">🛍️</button>
-<button id="glos"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pud" d="M3 9h4l5-4v14l-5-4H3z"/><path class="fala" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="krzyz" d="M15.5 9l6 6M21.5 9l-6 6"/></svg></button>
-<div id="potrzeby"><button id="karma" aria-label="Karma">🥕</button><button id="woda" aria-label="Woda">💧</button><button id="czysto" aria-label="Czysta kuweta">✨</button></div>
-<button id="trociny" hidden>🪵 Nowe trociny</button>
+<button id="wroc" class="plastik" hidden aria-label="Wróć"><img src="ikony/ui/zamknij.svg" alt=""></button>
+<div id="serca"><img class="duze" src="ikony/ui/serce.png" alt=""><b id="ile">0</b><img class="g1" src="ikony/ui/gwiazdka.svg" alt=""><img class="g2" src="ikony/ui/gwiazdka.svg" alt=""><img class="g3" src="ikony/ui/gwiazdka.svg" alt=""></div>
+<button id="otworz-sklep" class="obraz" aria-label="Sklepik"><img src="ikony/ui/koszyk.png" alt=""></button>
+<button id="glos" class="obraz"><img src="ikony/ui/dzwiek.png" alt=""></button>
+<div id="potrzeby"><button id="karma" aria-label="Karma"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="tor" d="M35 3.200A29 29 0 0 1 60.500 39"/><path class="stan" pathLength="100" d="M35 3.200A29 29 0 0 1 60.500 39"/><path class="przerwa" pathLength="100" d="M35 3.200A29 29 0 0 1 60.500 39"/></svg><span><img src="ikony/ui/karma.png" alt=""></span></button><button id="woda" aria-label="Woda"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="tor" d="M35 3.200A29 29 0 0 1 60.500 39"/><path class="stan" pathLength="100" d="M35 3.200A29 29 0 0 1 60.500 39"/><path class="przerwa" pathLength="100" d="M35 3.200A29 29 0 0 1 60.500 39"/></svg><span><img src="ikony/ui/woda.png" alt=""></span></button><button id="czysto" aria-label="Czysta kuweta"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="tor" d="M35 3.200A29 29 0 0 1 60.500 39"/><path class="stan" pathLength="100" d="M35 3.200A29 29 0 0 1 60.500 39"/><path class="przerwa" pathLength="100" d="M35 3.200A29 29 0 0 1 60.500 39"/></svg><span><img src="ikony/ui/czysto.png" alt=""></span></button></div>
+<button id="trociny" class="plastik" hidden><img src="ikony/ui/trociny.svg" alt="">Nowe trociny</button>
 <div id="dymki" hidden></div>
 <div id="stale" hidden></div>
 <section id="wybor" hidden></section>
 <div id="obroc"><div>📱↻</div>Obróć telefon poziomo</div>
-<script type="module" src="js/gra.js?v=18"></script>
+<script type="module" src="js/gra.js?v=19"></script>
 </body>
 </html>

@@ -1,17 +1,17 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=18";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=18";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=18";
-import { zbudujDrobinki } from "./drobinki.js?v=18";
-import { KATALOG } from "./dodatki.js?v=18";
-import { nowaOpieka } from "./opieka.js?v=18";
-import { nowySklep } from "./sklep.js?v=18";
-import { otoczenie } from "./otoczenie.js?v=18";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=18";
-import { pelnyEkran } from "./ekran.js?v=18";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=18";
-import { TROCINY } from "./dodatki/trociny.js?v=18";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=18";
+import { GATUNKI } from "./gatunki.js?v=19";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=19";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=19";
+import { zbudujDrobinki } from "./drobinki.js?v=19";
+import { KATALOG } from "./dodatki.js?v=19";
+import { nowaOpieka } from "./opieka.js?v=19";
+import { nowySklep } from "./sklep.js?v=19";
+import { otoczenie } from "./otoczenie.js?v=19";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=19";
+import { pelnyEkran } from "./ekran.js?v=19";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=19";
+import { TROCINY } from "./dodatki/trociny.js?v=19";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=19";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -151,7 +151,7 @@ function nagroda(ile, x, y, z) {
 }
 function odswiez() {
   const s = opieka.stan;
-  $("#serca").textContent = `❤ ${s.serca}`;
+  $("#ile").textContent = s.serca;
   miska.ustawPoziom(s.karma);
   poidelko.ustawPoziom(s.woda);
   if (toaleta.ile !== s.kupki) toaleta.ustaw(s.kupki);
@@ -172,6 +172,7 @@ function odswiez() {
 const promien = new T.Raycaster(), punkt = new T.Vector2();
 function przybliz(tak) {
   swiat.blisko = tak;
+  document.body.classList.toggle("blisko", tak); // imię widać tylko z bliska
   zoomBlisko = 1;
   if (tak) swiat.przodem = obrotKu;
   pionKu = tak ? PION_BLISKO : PION;
@@ -362,10 +363,10 @@ const uChomika = (ile) => () => [pupil.pozycja.x, pupil.gruntY() + pupil.zw.wyso
 const pomoce = nowePodpowiedzi({
   kamera,
   cele: [
-    { id: "karma", nazwa: "Dosyp karmy", dymek: "🥕", gdy: () => opieka.stan.karma < 0.4, miejsce: () => [miska.x, 13, miska.z], zrob: dosyp },
-    { id: "woda", nazwa: "Dolej wody", dymek: "💧", gdy: () => opieka.stan.woda < 0.4, miejsce: () => [POIDLO.x - 3, poidelko.grupa.position.y + 24, POIDLO.z], zrob: dolej },
-    { id: "kupki", nazwa: "Posprzątaj kuwetę", dymek: "🧹", gdy: () => opieka.stan.kupki >= brudno, miejsce: () => [KUWETA.x, 14, KUWETA.z], zrob: kuweta },
-    { id: "gorka", nazwa: "Zamieć trociny", dymek: "🧹", gdy: () => !!pierwszaGorka(), miejsce: () => { const { x, z } = pierwszaGorka().position; return [x, 8, z]; }, zrob: () => {
+    { id: "karma", nazwa: "Dosyp karmy", dymek: "karma", gdy: () => opieka.stan.karma < 0.4, miejsce: () => [miska.x, 13, miska.z], zrob: dosyp },
+    { id: "woda", nazwa: "Dolej wody", dymek: "woda", gdy: () => opieka.stan.woda < 0.4, miejsce: () => [POIDLO.x - 3, poidelko.grupa.position.y + 24, POIDLO.z], zrob: dolej },
+    { id: "kupki", nazwa: "Posprzątaj kuwetę", dymek: "miotla", gdy: () => opieka.stan.kupki >= brudno, miejsce: () => [KUWETA.x, 14, KUWETA.z], zrob: kuweta },
+    { id: "gorka", nazwa: "Zamieć trociny", dymek: "miotla", gdy: () => !!pierwszaGorka(), miejsce: () => { const { x, z } = pierwszaGorka().position; return [x, 8, z]; }, zrob: () => {
       const g = pierwszaGorka();
       if (!g) return;
       g.visible = false;
@@ -373,7 +374,7 @@ const pomoce = nowePodpowiedzi({
       pomoce.zrobione("gorka");
       nagroda(opieka.zamiec(), g.position.x, 4, g.position.z);
     } },
-    { id: "piasek", nazwa: "Zamieć piasek", dymek: "🧹", gdy: () => !!opieka.stan.piasek && kupka.visible, miejsce: () => [kupka.position.x, kupka.position.y + 8, kupka.position.z], zrob: zmiecPiasek },
+    { id: "piasek", nazwa: "Zamieć piasek", dymek: "miotla", gdy: () => !!opieka.stan.piasek && kupka.visible, miejsce: () => [kupka.position.x, kupka.position.y + 8, kupka.position.z], zrob: zmiecPiasek },
     { id: "sklep", gdy: () => opieka.stan.serca >= 15 && !Object.keys(opieka.stan.kupione).length, miejsce: () => $("#otworz-sklep") },
     { id: "chomik", gdy: () => true, miejsce: uChomika(0.5) },
     { id: "glaskanie", tryb: "blisko", gdy: () => true, miejsce: uChomika(0.4) },

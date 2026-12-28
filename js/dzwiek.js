@@ -1,5 +1,7 @@
 // Dźwięki rysowane w locie (Web Audio, bez plików), lekka wibracja i przycisk wyciszenia.
 // Nowy dźwięk = nowy wpis w DZWIEKI.
+import { adresIkony } from "./ikony.js?v=19";
+
 const KLUCZ = "chomik-cisza";
 let ac = null, wyjscie = null, szum = null, cisza = false;
 try { cisza = localStorage.getItem(KLUCZ) === "1"; } catch {}
@@ -80,6 +82,7 @@ export function drgnij(ms = 20) {
 export function przyciskGlosu(b) {
   const pokaz = () => {
     b.classList.toggle("cisza", cisza);
+    b.firstElementChild.src = adresIkony(cisza ? "cisza" : "dzwiek");
     b.setAttribute("aria-label", cisza ? "Włącz dźwięk" : "Wycisz");
   };
   b.onclick = () => {
