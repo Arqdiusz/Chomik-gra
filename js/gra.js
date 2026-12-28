@@ -1,22 +1,22 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=43";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=43";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=43";
-import { zbudujDrobinki } from "./drobinki.js?v=43";
-import { KATALOG } from "./dodatki.js?v=43";
-import { nowaOpieka } from "./opieka.js?v=43";
-import { nowySklep } from "./sklep.js?v=43";
-import { wczytajSiatke } from "./zapas.js?v=43";
-import { otoczenie } from "./otoczenie.js?v=43";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=43";
-import { noweEfekty } from "./efekty.js?v=43";
-import { noweMysli } from "./mysli.js?v=43";
-import { SMAKOLYKI } from "./smakolyki.js?v=43";
-import { noweOkruszki } from "./okruszki.js?v=43";
-import { pelnyEkran } from "./ekran.js?v=43";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=43";
-import { TROCINY } from "./dodatki/trociny.js?v=43";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=43";
+import { GATUNKI } from "./gatunki.js?v=44";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=44";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=44";
+import { zbudujDrobinki } from "./drobinki.js?v=44";
+import { KATALOG } from "./dodatki.js?v=44";
+import { nowaOpieka } from "./opieka.js?v=44";
+import { nowySklep } from "./sklep.js?v=44";
+import { wczytajSiatke } from "./zapas.js?v=44";
+import { otoczenie } from "./otoczenie.js?v=44";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=44";
+import { noweEfekty } from "./efekty.js?v=44";
+import { noweMysli } from "./mysli.js?v=44";
+import { SMAKOLYKI } from "./smakolyki.js?v=44";
+import { noweOkruszki } from "./okruszki.js?v=44";
+import { pelnyEkran } from "./ekran.js?v=44";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=44";
+import { TROCINY } from "./dodatki/trociny.js?v=44";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=44";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -107,6 +107,7 @@ function pokazPiasek(dt) {
 }
 function zmiecPiasek() {
   const { x, y, z } = kupka.position;
+  porzadki();
   graj("zamiatanie");
   drgnij();
   pomoce.zrobione("piasek");
@@ -120,6 +121,7 @@ let miecie = 0;
 function zmiecOkruszki(x, z, r) {
   const [sx, sz] = okruszki.srodek(), wszystkie = okruszki.ile, n = okruszki.zamiec(x, z, r);
   if (!n) return false;
+  porzadki();
   if (performance.now() > miecie) { graj("zamiatanie"); miecie = performance.now() + 260; }
   drgnij();
   if (okruszki.ile > 3 || wszystkie < 4) return true;
@@ -139,11 +141,12 @@ function zgarnij(e) {
   celuj(e);
   const g = gorki.find((g) => g.visible && trafiony(g.position.x, -2, g.position.z, 12));
   if (!g) {
-    if (!opieka.stan.piasek || !trafiony(kupka.position.x, kupka.position.y + 1.5, kupka.position.z, 8)) return false;
+    if (!opieka.stan.piasek || !trafiony(kupka.position.x, kupka.position.y + 1.5, kupka.position.z, 10)) return false;
     zmiecPiasek();
     return true;
   }
   g.visible = false;
+  porzadki();
   graj("zamiatanie");
   drgnij();
   pomoce.zrobione("gorka");
@@ -189,7 +192,7 @@ function dosypPiasek() {
   sypanie = 2.2;
   nagroda(opieka.dosypPiasek(), WANIENKA.x, 12, WANIENKA.z);
   odswiez();
-  popros("wanienka", true);
+  porzadki();
 }
 // stuknięcie: po piasek do sypania albo wołanie chomika
 function uWanienki() {
@@ -199,8 +202,12 @@ function uWanienki() {
 
 // ── Efekty: obrazki unoszące się nad tym, co się właśnie dzieje ──
 const efekty = noweEfekty(scena), mysli = noweMysli(scena);
+// Sprzątanie i dosypywanie to nie wołanie (życzenie autora): zaraz po nich dotknięcia rzeczy nie przywołują chomika.
+let porzadkiDo = 0;
+const porzadki = () => { porzadkiDo = performance.now() + 3000; };
 // prośba do chomika: gdy jest zadbany, może odmówić, a chmurka pokazuje wtedy, co woli
 function popros(co, musi) {
+  if (!musi && performance.now() < porzadkiDo) return;
   const woli = pupil.popros(co, musi);
   if (!woli) return mysli.ukryj();
   mysli.pokaz(woli);
@@ -426,21 +433,23 @@ function poczestuj() {
 }
 // czynności przy rzeczach: po dotknięciu samej rzeczy albo jej dymka
 function dolej() {
-  const spragniony = opieka.stan.woda < 0.6;
+  const { woda } = opieka.stan;
   graj("woda");
   pomoce.zrobione("woda");
   nagroda(opieka.dolej(), POIDLO.x - 8, 25, POIDLO.z);
   odswiez();
-  popros("poidelko", spragniony);
+  if (woda < 0.4 || woda > 0.9) popros("poidelko", woda < 0.4); // spragniony przybiega sam, przy pełnym to zaproszenie
+  else porzadki();
 }
 function dosyp() {
-  const glodny = opieka.stan.karma < 0.6;
+  const { karma } = opieka.stan;
   graj("karma");
   for (let i = 0; i < 9; i++) ziarno(i * 0.07);
   pomoce.zrobione("karma");
   nagroda(opieka.dosyp(), miska.x, 6, miska.z);
   odswiez();
-  popros("miska", glodny);
+  if (karma < 0.4 || karma > 0.9) popros("miska", karma < 0.4); // głodny przybiega sam, przy pełnej to zaproszenie
+  else porzadki();
 }
 function kuweta() {
   if (!toaleta.brudna) {
@@ -448,6 +457,7 @@ function kuweta() {
     return popros("kuweta", opieka.stan.zapasKupek >= 1);
   }
   graj("sprzatanie");
+  porzadki();
   pomoce.zrobione("kupki");
   toaleta.posprzataj();
   klab(KUWETA.x, 6, KUWETA.z);
@@ -474,7 +484,10 @@ function dotkniecie(e) {
     laskocz();
   } else if (blisko) return;
   else if (trafiony(POIDLO.x, poidelko.grupa.position.y + 11, POIDLO.z, 13)) dolej();
-  else if (trafiony(miska.x, 4, miska.z, 12)) dosyp();
+  else if (trafiony(miska.x, 4, miska.z, 12)) {
+    if (opieka.stan.karma > 0.9 && zmiecOkruszki(miska.x, miska.z, 22)) return; // przy pełnej misce palec celował w okruszki
+    dosyp();
+  }
   else if (trafiony(WANIENKA.x, 8, WANIENKA.z, 16)) uWanienki();
   else if (trafiony(KUWETA.x, 2, KUWETA.z, 12)) kuweta();
   else if (trafiony(KOPIEC.x, 3, KOPIEC.z, KOPIEC.r * 0.75)) zawolaj("kopiec");

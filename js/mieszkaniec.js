@@ -1,10 +1,10 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=43";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=43";
-import { nowySen } from "./sen.js?v=43";
-import { SMAKOLYKI } from "./smakolyki.js?v=43";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=43";
+import { GATUNKI } from "./gatunki.js?v=44";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=44";
+import { nowySen } from "./sen.js?v=44";
+import { SMAKOLYKI } from "./smakolyki.js?v=44";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=44";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -700,11 +700,10 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   const { smoothstep } = T.MathUtils;
   const trwa = () => STANY[stan] - czas;
   const STANY = { smutny: 16, zaglada: 16, cieszy: 1.9, laskotki: 2.8, smakolyk: 5.6, czapka: 2.6, ziewa: 3.4, niechce: 2 };
-  let czekaNa = null, ostatniaNiespodzianka = null;
+  let ostatniaNiespodzianka = null;
   const zacznijStan = (s) => { poCelu = null; nowyStan(s, STANY[s]); };
   function czekaj(dt, ku, doKamery, m, jeszcze) {
-    if (!jeszcze) { // już można: cieszy się i od razu wskakuje
-      czekaNa = m === KUWETA ? "kuweta" : "wanienka";
+    if (!jeszcze) { // posprzątane: cieszy się, ale wejdzie dopiero, gdy sam zechce
       radosc = 1.9;
       zw.ugnij(1);
       return zacznijStan("cieszy");
@@ -790,11 +789,8 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       if (stan === "siusia") toaleta.zalatw(opieka.zalatwil());
       if (stan === "kapie") opieka.wykapal();
       if (stan === "je") opieka.zjadl();
-      if (stan === "cieszy" && czekaNa) {
-        const c = MIEJSCA[czekaNa];
-        czekaNa = null;
-        skocz(c.droga(), c, () => zacznij(c));
-      } else if (stan === "niechce" && poNiechce && !blisko) {
+      if (stan === "cieszy" && !blisko) losujCel();
+      else if (stan === "niechce" && poNiechce && !blisko) {
         const f = poNiechce;
         poNiechce = null;
         f();
