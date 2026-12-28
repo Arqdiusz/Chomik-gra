@@ -677,7 +677,7 @@ export function zbudujZwierzatko(g, etap) {
     if (fikol) { // toczy się: ziemi dotyka ten kawałek ciałka, który jest akurat najniżej, a środek zostaje nad tym samym miejscem
       const ile = smoothstep(1 - cos(fikol), 0, 0.5);
       let dol = 1e9, sr = 0;
-      for (const [m, y, z, r] of [[biodra.matrix, 1, -0.6, 6.7], [M1, 0.3, -3.4, 6.3], [M1, 0.8, 0.8, 6], [M3, 0.8, -0.4, 5.6]]) {
+      for (const [m, y, z, r] of [[biodra.matrix, 1, -0.6, 7], [M1, 0.1, -3.4, 6.5], [M1, 0.8, 0.8, 6], [M3, 0.8, -0.4, 5.6]]) {
         ziemia.set(0, y, z).applyMatrix4(m).applyEuler(cialo.rotation);
         dol = Math.min(dol, ziemia.y - r);
         sr += ziemia.z / 4;
@@ -802,7 +802,7 @@ export function zbudujZwierzatko(g, etap) {
     for (const [o, k] of powieki) o.rotation.x = k > 0 ? lerp(-1.15, 0.78, zamk) : lerp(1.45, 0.8, zamk);
     for (const [oko, luk] of oczy) {
       if (bryla) {
-        oko.children[0].scale.z = g.oczy.r * lerp(0.8, 0.42, zamk);
+        oko.children[0].scale.z = g.oczy.r * lerp(0.8, 0.3, zamk);
         luk.visible = zamk > 0.97;
         luk.position.z = luk.userData.z - 0.25;
         oko.children.forEach((o, i) => (o.visible = !i || zamk < 0.9)); // zamknięte oko to sama powieka i rzęsy
