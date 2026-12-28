@@ -1,25 +1,25 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=53";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=53";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=53";
-import { zbudujDrobinki } from "./drobinki.js?v=53";
-import { KATALOG } from "./dodatki.js?v=53";
-import { nowaOpieka } from "./opieka.js?v=53";
-import { nowySklep } from "./sklep.js?v=53";
-import { wczytajSiatke } from "./zapas.js?v=53";
-import { otoczenie } from "./otoczenie.js?v=53";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=53";
-import { noweEfekty } from "./efekty.js?v=53";
-import { noweMysli } from "./mysli.js?v=53";
-import { SMAKOLYKI } from "./smakolyki.js?v=53";
-import { noweOkruszki } from "./okruszki.js?v=53";
-import { noweZabawki } from "./zabawki.js?v=53";
-import { ZABAWKI } from "./dodatki/zabawki.js?v=53";
-import { ikona } from "./ikony.js?v=53";
-import { pelnyEkran } from "./ekran.js?v=53";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=53";
-import { TROCINY } from "./dodatki/trociny.js?v=53";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=53";
+import { GATUNKI } from "./gatunki.js?v=54";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=54";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=54";
+import { zbudujDrobinki } from "./drobinki.js?v=54";
+import { KATALOG } from "./dodatki.js?v=54";
+import { nowaOpieka } from "./opieka.js?v=54";
+import { nowySklep } from "./sklep.js?v=54";
+import { wczytajSiatke } from "./zapas.js?v=54";
+import { otoczenie } from "./otoczenie.js?v=54";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=54";
+import { noweEfekty } from "./efekty.js?v=54";
+import { noweMysli } from "./mysli.js?v=54";
+import { SMAKOLYKI } from "./smakolyki.js?v=54";
+import { noweOkruszki } from "./okruszki.js?v=54";
+import { noweZabawki } from "./zabawki.js?v=54";
+import { ZABAWKI } from "./dodatki/zabawki.js?v=54";
+import { ikona } from "./ikony.js?v=54";
+import { pelnyEkran } from "./ekran.js?v=54";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=54";
+import { TROCINY } from "./dodatki/trociny.js?v=54";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=54";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -358,7 +358,6 @@ function przybliz(tak) {
   graj(tak ? "pisk" : "klik");
   if (tak) pomoce.zrobione("chomik");
   $("#wroc").hidden = !tak;
-  $("#smakolyk").hidden = !tak;
   $("#otworz-sklep").hidden = tak;
   odswiez();
 }
@@ -368,7 +367,7 @@ let palec = null, szczypta = null;
 const palce = new Map();
 const rozstaw = () => {
   const [a, b] = [...palce.values()];
-  return { d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)) };
+  return { d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 };
 canvas.addEventListener("pointerdown", (e) => {
   palce.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -385,7 +384,8 @@ canvas.addEventListener("pointermove", (e) => {
   palce.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (szczypta && palce.size >= 2) {
     const nowa = rozstaw();
-    przyblizaj(nowa.d / szczypta.d);
+    przyblizaj(nowa.d / szczypta.d, nowa.x, nowa.y);
+    przesun(szczypta, nowa);
     szczypta = nowa;
     return;
   }
@@ -415,7 +415,7 @@ canvas.addEventListener("pointerup", (e) => {
 canvas.addEventListener("pointercancel", (e) => { pusc(e); if (palec?.id === e.pointerId) palec = null; });
 canvas.addEventListener("wheel", (e) => {
   e.preventDefault();
-  przyblizaj(Math.exp(-Math.max(-100, Math.min(100, e.deltaY)) * 0.0022));
+  przyblizaj(Math.exp(-Math.max(-100, Math.min(100, e.deltaY)) * 0.0022), e.clientX, e.clientY);
 }, { passive: false });
 addEventListener("gesturestart", (e) => e.preventDefault()); // Safari nie powiększa samej strony
 // miejsce w klatce pod punktem ekranu (na wysokości trocin)
@@ -424,11 +424,32 @@ function wKlatce(x, y) {
   celuj({ clientX: x, clientY: y });
   return promien.ray.intersectPlane(dno, new T.Vector3());
 }
-// ile > 1 przybliża; kamera zawsze celuje w chomika
-function przyblizaj(ile) {
+// przesunięcie kadru jest możliwe tylko po przybliżeniu, żeby klatka nie uciekła z ekranu
+function ogranicz() {
+  const luz = Math.max(0, 1 - zoom);
+  przesuniecie.x = Math.max(-POL * luz * 1.5, Math.min(POL * luz * 1.5, przesuniecie.x));
+  przesuniecie.z = Math.max(-GLEB * luz * 1.5, Math.min(GLEB * luz * 1.5, przesuniecie.z));
+}
+// ile > 1 przybliża; w widoku klatki przybliża ku miejscu pod palcami (kamera sama nie chodzi za chomikiem)
+function przyblizaj(ile, x, y) {
   if (sklep.wlaczony) return;
-  if (swiat.blisko) zoomBlisko = Math.max(0.6, Math.min(2.2, zoomBlisko / ile));
-  else zoom = Math.max(0.42, Math.min(1.35, zoom / ile));
+  if (swiat.blisko) return void (zoomBlisko = Math.max(0.6, Math.min(2.2, zoomBlisko / ile)));
+  const nowy = Math.max(0.42, Math.min(1.35, zoom / ile)), pod = wKlatce(x, y);
+  if (pod) { // w obie strony tak samo, inaczej palce ruszane na zmianę ściągałyby kadr
+    const udzial = 1 - nowy / zoom;
+    przesuniecie.x += (pod.x - przesuniecie.x) * udzial;
+    przesuniecie.z += (pod.z - przesuniecie.z) * udzial;
+  }
+  zoom = nowy;
+  ogranicz();
+}
+function przesun(skad, dokad) {
+  if (swiat.blisko || sklep.wlaczony) return;
+  const a = wKlatce(skad.x, skad.y), b = wKlatce(dokad.x, dokad.y);
+  if (!a || !b) return;
+  przesuniecie.x += a.x - b.x;
+  przesuniecie.z += a.z - b.z;
+  ogranicz();
 }
 function celuj(e) {
   punkt.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
@@ -460,15 +481,6 @@ function laskocz() {
   pomoce.zrobione("glaskanie");
   serduszko(1);
   serduszko(2);
-}
-// smakołyk z ręki: nadlatuje od strony gracza prosto do łapek
-function poczestuj() {
-  const co = SMAKOLYKI[Math.floor(Math.random() * SMAKOLYKI.length)];
-  const wzial = pupil.smakolyk(co);
-  if (wzial !== true) return void graj(wzial ? "mrr" : "klik");
-  graj("karma");
-  const { zw, pozycja: p } = pupil, k = zw.skala, dx = kamera.position.x - p.x, dz = kamera.position.z - p.z, d = Math.hypot(dx, dz) || 1;
-  efekty.pusc(co, p.x + (dx / d) * 30 * k, pupil.gruntY() + 8 * k, p.z + (dz / d) * 30 * k, { s: 6 * k, vx: (-dx / d) * 30 * k, vz: (-dz / d) * 30 * k, vy: 14 * k, g: 34 * k, ile: 0.75, kolysz: 0, obrot: 4 });
 }
 // czynności przy rzeczach: po dotknięciu samej rzeczy albo jej dymka
 function dolej() {
@@ -554,7 +566,6 @@ $("#magia").onclick = () => {
 };
 canvas.addEventListener("pointerdown", () => wybor(false));
 $("#wroc").onclick = () => przybliz(false);
-$("#smakolyk").onclick = poczestuj;
 $("#trociny").onclick = () => {
   graj("trociny");
   nagroda(opieka.wymienTrociny(), 0, 20, 0);
@@ -623,9 +634,11 @@ for (const [guzik, cel] of [["#karma", "karma"], ["#woda", "woda"], ["#czysto", 
 // ── Kamera i pętla ──
 // Kamera krąży wokół punktu „patrz”: obrot w poziomie, pion w górę, dal to odległość.
 const PION = 0.3, PION_BLISKO = 0.15;
+// w sklepiku: tło oglądamy płasko, a podłogę i naczynia z piaskiem z lotu ptaka
+const PIONY_SKLEPU = { tla: 0.13, trociny: 0.95, kuwety: 0.85, wanienki: 0.85 };
 let zBoku = 0, obrotKu = 0, pionKu = PION, dalKu = 0, obrotK = 0, pion = PION, dal = 0;
 let zoom = 1, zoomBlisko = 1; // mnożniki odległości: poniżej 1 to bliżej
-const patrz = new T.Vector3(), celPatrzenia = new T.Vector3();
+const patrz = new T.Vector3(), celPatrzenia = new T.Vector3(), przesuniecie = new T.Vector3();
 let uniesienie = 0;
 function rozmiar() {
   renderer.setSize(innerWidth, innerHeight, false);
@@ -641,13 +654,13 @@ function ujecie() {
     celPatrzenia.set(p.x, (pupil.wozi ? p.y : pupil.gruntY()) + h * 0.5, p.z);
     dalKu = ((h * 0.36 + 7.4) / pol) * zoomBlisko * (pupil.wozi ? 1.5 : 1); // maluszek także z bliska jest mniejszy niż dorosły
   } else {
-    // cała klatka ma się mieścić na każdym poziomym ekranie
-    // kamera chodzi za chomikiem: przy całej klatce lekko, po przybliżeniu trzyma go na środku.
-    // Przy urządzaniu stoi na środku, żeby dymki sklepiku się nie ruszały.
-    const p = pupil.pozycja, w = sklep?.wlaczony ? 0 : Math.max(0.4, Math.min(1, 0.4 + ((1 - zoom) / 0.4) * 0.6));
-    celPatrzenia.set(p.x * w, 9 + (pupil.gruntY() + pupil.zw.wysokosc * 0.5 - 9) * w, p.z * w * w);
+    // cała klatka ma się mieścić na każdym poziomym ekranie. Kamera stoi w miejscu, żeby dało się spokojnie sprzątać.
+    // Przy urządzaniu widok dopasowuje się do tego, co się wybiera: tło z daleka i płasko.
+    const tlo = sklep?.kategoria === "tla";
+    if (sklep?.wlaczony) celPatrzenia.set(0, tlo ? 24 : 9, 0);
+    else celPatrzenia.set(przesuniecie.x, 9, przesuniecie.z);
     // przy oddaleniu kamera nie wjeżdża w drzewa
-    dalKu = Math.min(320, (Math.max((POL + 9) / (pol * kamera.aspect), 36 / pol) + GLEB) * zoom * (sklep?.wysokoscPaska ? 1.08 : 1));
+    dalKu = Math.min(320, (Math.max((POL + 9) / (pol * kamera.aspect), 36 / pol) + GLEB) * (sklep?.wlaczony ? (tlo ? 1.5 : PIONY_SKLEPU[sklep.kategoria] ? 1.25 : sklep.wysokoscPaska ? 1.08 : 1) : zoom));
   }
 }
 function ustawKamere(dt) {
@@ -658,10 +671,11 @@ function ustawKamere(dt) {
   zBoku += ((swiat.blisko && pupil.stan === "je" ? 0.7 : 0) - zBoku) * (1 - Math.exp(-dt * 2.5)); // przy misce kamera zagląda z boku
   obrotK += (obrotKu + zBoku - obrotK) * kObrot;
   // w zbliżeniu na wanienkę patrzymy bardziej z góry, bo brzeg zasłaniałby małego chomika
-  const pionTu = swiat.blisko && pupil.miejsce === "wanienka" ? Math.max(pionKu, 0.55) : swiat.blisko && pupil.stan === "je" ? Math.max(pionKu, 0.24) : pionKu; // miska nie może zasłaniać maluszka
+  const pionTu = swiat.blisko && pupil.miejsce === "wanienka" ? Math.max(pionKu, 0.55) : swiat.blisko && pupil.stan === "je" ? Math.max(pionKu, 0.24) // miska nie może zasłaniać maluszka
+    : PIONY_SKLEPU[sklep?.kategoria] ?? pionKu;
   pion += (pionTu - pion) * (palec?.ciagnie ? kObrot : k);
   // pasek sklepiku zajmuje dół ekranu: obraz podjeżdża do góry, żeby cała klatka była nad nim
-  uniesienie += ((sklep?.wysokoscPaska ?? 0) * 0.45 - uniesienie) * Math.min(1, dt * 8);
+  uniesienie += ((sklep?.wysokoscPaska ?? 0) * (PIONY_SKLEPU[sklep?.kategoria] > 0.5 ? 0.54 : 0.45) - uniesienie) * Math.min(1, dt * 8);
   if (uniesienie > 0.5) kamera.setViewOffset(innerWidth, innerHeight, 0, uniesienie, innerWidth, innerHeight);
   else if (kamera.view?.enabled) kamera.clearViewOffset();
   kamera.position.set(Math.sin(obrotK) * Math.cos(pion), Math.sin(pion), Math.cos(obrotK) * Math.cos(pion)).multiplyScalar(dal).add(patrz);

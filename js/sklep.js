@@ -1,8 +1,8 @@
 // Sklepik za serduszka jako tryb urządzania: nad rzeczami w klatce pojawiają się dymki,
 // po dotknięciu widać warianty z cenami. Jeszcze niekupiony wariant można najpierw przymierzyć.
 import * as T from "../vendor/three.min.js";
-import { ikona, adresIkony } from "./ikony.js?v=53";
-import { graj, drgnij } from "./dzwiek.js?v=53";
+import { ikona, adresIkony } from "./ikony.js?v=54";
+import { graj, drgnij } from "./dzwiek.js?v=54";
 
 const $ = (s) => document.querySelector(s);
 // ceny kolejnych wariantów (pierwszy jest darmowy), dalsze kosztują tyle co ostatni
@@ -40,7 +40,10 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
     b.onclick = () => { graj("klik"); lista.scrollBy({ left: str * lista.clientWidth * 0.75, behavior: "smooth" }); };
     return b;
   });
-  wybor.append(zamknij, wstecz, lista, dalej);
+  // duży zielony przycisk potwierdza zakup: pojawia się, gdy przymierzamy coś niekupionego
+  const kup = el("button", "", "kup"), kupNapis = el("strong");
+  kup.append(ikona("gotowe"), kupNapis);
+  wybor.append(zamknij, wstecz, lista, dalej, kup);
   // strzałki są tylko wtedy, gdy wszystko się nie mieści; na końcu listy jedna blednie
   function strzalki() {
     const reszta = lista.scrollWidth - lista.clientWidth;
@@ -100,6 +103,7 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
     if (!ktora) return;
     zdjecia(ktora);
     const wybrany = zapisany(ktora);
+    pokazKup();
     lista.replaceChildren(...klucze(ktora).map((k, i) => {
       const w = katalog[ktora].warianty[k], mam = opieka.ma(ktora, k, klucze(ktora)[0]), cena = cenaZa(ktora, i);
       const b = el("button", "", [k === wybrany && "wybrana", k === podglad && "podglad", !mam && opieka.stan.serca < cena && "zadroga"].filter(Boolean).join(" "));
@@ -113,30 +117,22 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
         plama.style.background = "#" + (w.kolor ?? 0xffe3ae).toString(16).padStart(6, "0");
         b.append(plama);
       }
-      const stac = opieka.stan.serca >= cena;
-      b.append(el("span", w.nazwa), el("strong", k === wybrany ? "✓" : mam ? "Wybierz" : k !== podglad ? `❤ ${cena}` : stac ? `Kup ❤ ${cena}` : `Jeszcze ❤ ${cena - opieka.stan.serca}`));
+      b.append(el("span", w.nazwa), el("strong", k === wybrany ? "✓" : mam ? "Wybierz" : `❤ ${cena}`));
       if (!mam) { // pasek: ile już uzbierane
         const pasek = el("i", "", "uzbierane");
         pasek.style.setProperty("--v", Math.min(1, opieka.stan.serca / cena));
         b.append(pasek);
       }
       b.dataset.klucz = k;
-      // niekupione: pierwsze dotknięcie przymierza, drugie kupuje
+      // niekupione: dotknięcie przymierza, a kupuje dopiero duży przycisk
       b.onclick = () => {
         if (mam) {
           podglad = null;
           opieka.wybierz(ktora, k);
           graj("klik");
-        } else if (podglad !== k) {
+        } else {
           podglad = k;
           graj("klik");
-        } else if (opieka.kup(ktora, k, cena)) {
-          podglad = null;
-          graj("zakup");
-          drgnij(60);
-        } else {
-          graj("nie");
-          return void b.animate([{ translate: "-6px" }, { translate: "6px" }, { translate: "0" }], 250);
         }
         ustaw(ktora, k);
         rysuj();
@@ -147,6 +143,31 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
     teraz?.scrollIntoView({ block: "nearest", inline: "nearest" });
     strzalki();
   }
+  // przycisk zakupu: zielony, gdy stać; inaczej szary z tym, ile brakuje
+  function pokazKup() {
+    const i = klucze(ktora).indexOf(podglad);
+    kup.hidden = i < 0 || opieka.ma(ktora, podglad, klucze(ktora)[0]);
+    if (kup.hidden) return;
+    const cena = cenaZa(ktora, i), brak = cena - opieka.stan.serca;
+    kup.classList.toggle("brak", brak > 0);
+    kupNapis.textContent = brak > 0 ? `Jeszcze ❤ ${brak}` : `Kup ❤ ${cena}`;
+    kup.setAttribute("aria-label", kupNapis.textContent);
+  }
+  kup.onclick = () => {
+    const i = klucze(ktora).indexOf(podglad);
+    if (i < 0) return;
+    if (opieka.kup(ktora, podglad, cenaZa(ktora, i))) {
+      graj("zakup");
+      drgnij(60);
+      const co = podglad;
+      podglad = null;
+      ustaw(ktora, co);
+      rysuj();
+    } else {
+      graj("nie");
+      kup.animate([{ translate: "-6px" }, { translate: "6px" }, { translate: "0" }], 250);
+    }
+  };
   function otworz(kat) {
     odloz();
     const nowa = kat !== ktora;
@@ -165,6 +186,7 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
   const p = new T.Vector3();
   return {
     get wlaczony() { return wlaczony; },
+    get kategoria() { return ktora; },
     get wysokoscPaska() { return ktora ? wybor.offsetHeight : 0; }, // tyle dołu ekranu zajmuje wybór rzeczy
     przelacz,
     // co klatkę: dymki trzymają się swoich rzeczy

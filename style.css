@@ -11,7 +11,6 @@ body.blisko #wroc,body.urzadzanie #otworz-sklep{width:108px;height:108px;z-index
 body.blisko #glos{right:calc(max(16px,env(safe-area-inset-right)) + 126px)}
 body.urzadzanie #glos{display:none}
 @keyframes wyjscie{50%{scale:1.1}}
-#smakolyk{right:max(16px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:88px;height:88px;padding:12px;border-radius:50%}
 /* gwiazdka: wyczarowuje zabawkę na chwilę */
 #magia{right:max(16px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:76px;height:76px;padding:9px;border-radius:50%}
 #magia img{transition:rotate .3s}
@@ -132,6 +131,8 @@ body:not(.blisko) #nazwa{display:none}
 #dymki button{position:fixed;left:0;top:0;z-index:1}
 #stale button{position:static}
 #dymki button.teraz,#stale button.teraz{box-shadow:0 0 0 4px #e0486f}
+/* rzecz, którą właśnie wybieramy, ma być widać w całości: jej dymek znika */
+#dymki button.teraz{visibility:hidden}
 .dymek{left:0;top:0;width:60px;height:60px;padding:0;border-radius:50%;animation:wyskocz .25s ease-out,unos 1.6s ease-in-out .25s infinite;z-index:1}
 .dymek::after{content:"";position:absolute;left:50%;bottom:-13px;margin-left:-8px;border:8px solid transparent;border-top-color:#f0c4ae;border-bottom:0}
 #wybor{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:2;display:flex;align-items:center;gap:8px;padding:3px 8px;border:3px solid #fff;border-radius:26px;background:linear-gradient(#ffe4ebf2,#ffc9d6f2);box-shadow:0 0 0 2px #f593ab,0 6px 16px #7a4a5a55}
@@ -142,6 +143,13 @@ body:not(.blisko) #nazwa{display:none}
 #wybor strong{color:#e0486f;font-size:14px}
 #wybor .wybrana{background:linear-gradient(#f4ffee,#d6f5c8);box-shadow:inset 0 -4px 0 #9fd68a88,0 0 0 3px #5fb760,0 5px 10px #7a4a5a33}
 #wybor .podglad{background:linear-gradient(#fff0f4,#ffd5df);box-shadow:inset 0 -4px 0 #f5a3b888,0 0 0 3px #e0486f,0 5px 10px #7a4a5a33}
+/* potwierdzenie zakupu: duże i zielone, żeby nie dało się go przegapić */
+#wybor .kup{position:static;flex:none;width:112px;height:104px;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:24px;color:#fff;background:linear-gradient(#8fdc72,#4fb548);box-shadow:inset 0 -5px 0 #2f8c3488,0 0 0 3px #3f9c42,0 6px 12px #2f5c2a66;animation:kupuj 1s ease-in-out infinite}
+#wybor .kup img{width:54px;height:54px}
+#wybor .kup strong{color:#fff;font-size:16px;text-shadow:0 1px 2px #1f5c24}
+#wybor .kup.brak{background:linear-gradient(#d9d3d6,#b9b0b4);box-shadow:inset 0 -5px 0 #8a7f8488,0 0 0 3px #968a90;animation:none}
+#wybor .kup.brak img{filter:grayscale(1);opacity:.6}
+@keyframes kupuj{50%{scale:1.07}}
 #wybor .zamknij{width:56px;height:56px;padding:0;border-radius:50%}
 /* strzałki przy liście: jest tam coś więcej */
 #wybor .strzalka{width:46px;height:64px;min-width:0;padding:0;border-radius:23px;display:grid;place-items:center;background:linear-gradient(#ff9db4,#f4718f)}

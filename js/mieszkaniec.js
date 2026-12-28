@@ -1,11 +1,11 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=53";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=53";
-import { nowySen } from "./sen.js?v=53";
-import { SMAKOLYKI } from "./smakolyki.js?v=53";
-import { TUNEL, HUSTAWKA, PILKA, WLOT } from "./dodatki/zabawki.js?v=53";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=53";
+import { GATUNKI } from "./gatunki.js?v=54";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=54";
+import { nowySen } from "./sen.js?v=54";
+import { SMAKOLYKI } from "./smakolyki.js?v=54";
+import { TUNEL, HUSTAWKA, PILKA, WLOT } from "./dodatki/zabawki.js?v=54";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=54";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -1187,6 +1187,8 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     },
   };
   const zajety = () => !!skok || !!miejsce || stan === "spi";
+  // nic szczególnego nie robi: siedzi, węszy, łazi bez celu albo jest głaskany
+  const bezczynny = () => (skok ? !skok.nowe : ["siedzi", "wacha", "glaskany"].includes(stan) || (stan === "idzie" && !poCelu));
 
   let przodem = 0;
   // swiat: { kamera: Vector3, blisko, przodem } – skąd patrzymy i czy trwa zbliżenie
@@ -1461,9 +1463,10 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     // kamera przybliża lub oddala: chodzenie się kończy, zabawa trwa dalej
     zatrzymaj(ile) {
       if (poCelu === "zabawka" || stan === "podziwia") return; // zabawka jest tylko na chwilę
+      if (!bezczynny()) return; // zaczęta czynność i droga do niej trwają dalej
       poCelu = null;
-      if (skok) { if (!skok.nowe) nowyStan("siedzi", 2); }
-      else if (!ZABAWY.includes(stan) && stan !== "je" && stan !== "pije") nowyStan("siedzi", ile); // jedzenie i picie warto obejrzeć z bliska
+      if (skok) nowyStan("siedzi", 2);
+      else nowyStan("siedzi", ile);
     },
     // Kliknięcie w kopiec: najpierw wystawia główkę, a gdy już wystaje, za każdym razem jest inna niespodzianka:
     // wyskok z trocinami na głowie, „a kuku” w innym miejscu albo wynurzenie ze znalezionym nasionkiem.
@@ -1487,7 +1490,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     },
     laskotki() {
       radosc = 1.6;
-      if (skok || stan === "laskotki" || ZABAWY.includes(stan)) return false; // zabawy nie przerywa
+      if (!bezczynny() || skok) return false; // zaczętej czynności nie przerywa
       if (miejsce) wyskocz(() => zacznijStan("laskotki"), true);
       else zacznijStan("laskotki");
       return true;
@@ -1506,13 +1509,13 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       return true;
     },
     glaszczPalcem() {
-      if (zajety()) { radosc = 0.6; return; } // w zabawie tylko się uśmiecha
+      if (zajety() || !bezczynny()) { radosc = 0.6; return; } // w trakcie czynności tylko się uśmiecha
       if (stan !== "glaskany") { poCelu = null; zw.ugnij(0.5); }
       nowyStan("glaskany", 0.8);
     },
     poglaszcz() {
       radosc = 1.6;
-      if (skok || stan === "spi") return; // głaskany przez sen tylko się uśmiecha
+      if (skok || !bezczynny()) return; // głaskany przez sen albo w trakcie zajęcia tylko się uśmiecha
       zw.ugnij(0.7);
       nowyStan("siedzi", 3);
     },
