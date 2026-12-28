@@ -198,7 +198,7 @@ export function zbudujZwierzatko(g, etap) {
 
   // ── Głowa ──
   const glowa = new T.Group(), S = v3();
-  const [, gy, gz] = g.glowaPoz;
+  const [, gy, gz] = g.glowaPoz, PYSK = g.pyszczekDl ?? 0; // o tyle dalej z przodu są uśmiech, ząbki, języczek i trzymany smakołyk
   if (!bryla) glowa.scale.setScalar(g.glowaSkala[etap]); // jednej bryle główka rośnie dopiero po przypięciu skóry do stawów
   glowa.position.set(0, gy, gz - SZYJA);
   szyja.add(glowa);
@@ -311,7 +311,7 @@ export function zbudujZwierzatko(g, etap) {
   const linie = []; // uśmiech znika, gdy pyszczek się otwiera
   if (g.usmiech) {
     // kreska od noska w dół i uśmiech biegnący pod poduszeczkami
-    const naPyszczku = (x, y) => naSkorze(glowaSdf, v3(0, -1.9, 2.5), v3(x, y, 3.4), 0.02);
+    const naPyszczku = (x, y) => naSkorze(glowaSdf, v3(0, -1.9, 2.5 + PYSK), v3(x, y, 3.4), PYSK ? 0.05 : 0.02);
     const kreska = new T.MeshStandardMaterial({ color: 0x8c4a3c, roughness: 0.8 });
     const linia = (pkt, r) => {
       const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pkt), 40, r, 8), kreska);
@@ -369,7 +369,7 @@ export function zbudujZwierzatko(g, etap) {
     buzia.zuchwa.add(dno);
     const szkliwo = new T.MeshStandardMaterial({ color: 0xfff7e4, roughness: 0.35 });
     for (const s of [-1, 1]) owal(buzia.zabki, szkliwo, [0.27, 0.46, 0.17], [s * 0.27, -0.3, 0]);
-    buzia.zabki.position.set(0, 10.25, 12.55).sub(sr);
+    buzia.zabki.position.set(0, 10.25, 12.55 + PYSK).sub(sr);
     glowa.add(buzia.zuchwa, buzia.zabki);
   }
 
@@ -475,7 +475,7 @@ export function zbudujZwierzatko(g, etap) {
   const Q = new T.Quaternion(), Qo = new T.Quaternion(), Qz = new T.Quaternion(), pA = v3(), pB = v3(), pC = v3(), kr = v3(), zg = v3();
   const zwroc = (o, spocz, kierunek) => o.quaternion.copy(Q).multiply(Qz.setFromUnitVectors(spocz, kierunek.applyQuaternion(Qo)));
   // Droga łapki po główce (liczona od jej środka): od pyszczka, po policzku, aż pod uszko. Punkty leżą na skórze.
-  const DROGA = bryla && [[1.5, -3.5, 5], [2.9, -3, 5.1], [5, -2, 3.8], [6.4, -0.9, 1.6], [6.2, 0.6, 0.4], [5.8, 1.8, 0.3]].map((q) => {
+  const DROGA = bryla && [[1.5, -3.5, 5 + PYSK * 1.3], [2.9, -3, 5.1 + PYSK * 0.3], [5, -2, 3.8], [6.4, -0.9, 1.6], [6.2, 0.6, 0.4], [5.8, 1.8, 0.3]].map((q) => {
     const n = v3(), kr = v3(...q), p = naSkorze(glowaSdf, S, kr), e = 0.05;
     for (const o of ["x", "y", "z"]) {
       const a = p.clone(), b = p.clone();
@@ -487,7 +487,7 @@ export function zbudujZwierzatko(g, etap) {
   const M3 = new T.Matrix4(), M4 = new T.Matrix4(), naGl = v3(), nGl = v3(), palceKu = v3(), bokiem = v3();
   const Qg = new T.Quaternion();
   const pochylSmaku = new T.Euler(-0.3, 0, 0);
-  const PYSK_Y = -2.6 + (g.glowaSkala[etap] - 1) * 4, PYSK_Z = 6.4; // tu, licząc od środka główki, ząbki spotykają smakołyk
+  const PYSK_Y = -2.6 + (g.glowaSkala[etap] - 1) * 4, PYSK_Z = 6.4 + PYSK; // tu, licząc od środka główki, ząbki spotykają smakołyk
   // Łapka przy główce: `mycie` głaszcze ją z boku (raz jedna, raz druga łapka, od uszka do pyszczka), `je` trzyma chrupkę przed pyszczkiem.
   function lapkaPrzyGlowie(rk, t, mycie, je, przebiera) {
     const { s, stopa } = rk, w = Math.min(1, mycie + je);
@@ -838,7 +838,7 @@ export function zbudujZwierzatko(g, etap) {
       // język: przy lizaniu łapek i piciu wysuwa się i chowa, przy ziewaniu lekko się podwija
       const wysun = Math.max(lize * (0.35 + 0.65 * cmok), chlipie);
       j.scale.set(1, 1, 0.85 + wysun * 0.6);
-      j.position.set(0, -0.32 + wysun * 0.05, 1.6 + wysun * 1.7);
+      j.position.set(0, -0.32 + wysun * 0.05, 1.6 + PYSK * 0.9 + wysun * 1.7);
       j.rotation.x = 0.12 * wysun - ziewa * 0.3;
       j.visible = otw > 0.05;
       zabki.visible = otw > 0.05;

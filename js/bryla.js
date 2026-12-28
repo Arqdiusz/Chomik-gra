@@ -87,11 +87,11 @@ export function zbudujBryle(b, h = 0.3) {
   const czub = razem((b.czub ?? []).map((k) => kielbaska(...k)), 0.35), zCzubem = b.czub ? (x, y, z) => (y > 16 ? zlej(leb(x, y, z), czub(x, y, z), 0.9) : leb(x, y, z)) : leb;
   const gora = (x, y, z) => zlej(zCzubem(x, y, z), mordka(x, y, z), 1.8);
   // Pyszczek modelowany jest otwarty, a zamyka go staw żuchwy: obrót o -kat wokół zawiasu.
-  const { zawias, kat, bryly, jama } = b.zuchwa, cs = Math.cos(kat), sn = Math.sin(kat);
+  const { zawias, kat, bryly, jama, kacik = 0 } = b.zuchwa, cs = Math.cos(kat), sn = Math.sin(kat);
   const brodka = razem(owale(bryly), 0.8);
   const zuchwa = (x, y, z) => { const Y = y - zawias[1], Z = z - zawias[2]; return brodka(x, zawias[1] + Y * cs + Z * sn, zawias[2] - Y * sn + Z * cs); };
   const wnetrze = owal(jama[0], jama[1], obrot(jama[2], 0, 0));
-  const lebek = (x, y, z) => wytnij(zlej(gora(x, y, z), zuchwa(x, y, z), lerp(1.4, 0.35, smoothstep(z, 9, 10.6))), wnetrze(x, y, z), 0.3);
+  const lebek = (x, y, z) => wytnij(zlej(gora(x, y, z), zuchwa(x, y, z), lerp(1.4, 0.35, smoothstep(z, 9 + kacik, 10.6 + kacik))), wnetrze(x, y, z), 0.3);
   const zamkniety = (x, y, z) => zlej(gora(x, y, z), brodka(x, y, z), 0.6);
   // łapka z czterema paluszkami; kat = odchylenie na zewnątrz
   const paluszki = ([px, py, pz], dl, r, kat, rozstaw) => PALCE.map((a, i) => {
@@ -127,7 +127,7 @@ export function zbudujBryle(b, h = 0.3) {
   };
   const gotowa = b.plik && gotowaSiatka(b.plik, kluczBryly(b));
   if (gotowa) return { geo: gotowa, lebek: zamkniety, otwarty: lebek };
-  const { pkt, idx } = siatka(pole, [-9.6, -0.6, -15.6], [9.6, 22.5, 15.6], h), n = pkt.length / 3;
+  const { pkt, idx } = siatka(pole, [-9.6, -0.6, Math.min(-15.6, b.ogon[1][2] - 2)], [9.6, 22.5, 15.6], h), n = pkt.length / 3;
 
   // dociągnięcie do powierzchni i normalne z gradientu
   const nor = new Float32Array(n * 3), e = 0.04;
@@ -163,7 +163,7 @@ export function zbudujBryle(b, h = 0.3) {
     else if (m === dG) {
       const pol = Math.exp(-((Math.max(0, owal(...b.policzek)(...q)) / 0.8) ** 2)) * smoothstep(q[0], 2.5, 5.5);
       const wJamie = Math.abs(wnetrze(x, y, z)) < 0.2, naDole = wJamie ? smoothstep(b.zuchwa.srodek(z) - y, -0.1, 0.1) : +(zuchwa(x, y, z) < gora(x, y, z));
-      const broda = naDole * smoothstep(z, 8.8, 10);
+      const broda = naDole * smoothstep(z, 8.8 + kacik * 0.6, 10 + kacik);
       u(19, broda); u(11 + bok, pol * (1 - broda)); u(3, (1 - pol) * (1 - broda)); czesc = wJamie ? "jama" : "glowa";
       if (z > 10.2 && Math.abs(x) < 2.4 && y < 11) miekko[i] = 0.12;
     } else if (m === dR) {

@@ -210,9 +210,39 @@ const umaszczenie = (b, futro, grzbiet, st) => {
     return c;
   } };
 };
+// Kształt bliższy pierwszemu chomikowi: tułów dłuższy o `o` (tył odsuwa się od piersi razem z tylnymi łapkami),
+// pyszczek dłuższy o `d`. Pyszczek z umiarem: d = 1.2 autor już raz odrzucił.
+const wydluz = (e, o, d) => {
+  const b = e.bryla, dalej = ([x, y, z]) => [x, y, z - o], [bz] = b.stawyZ;
+  const bryla = {
+    ...b,
+    stawyZ: [bz - o, ...b.stawyZ.slice(1)],
+    tulow: b.tulow.map(([[x, y, z], [rx, ry, rz]]) => {
+      const w = 1 - smoothstep(z, bz + 0.9, 3.4);
+      return [[x, y, z - o * w], [rx, ry, rz + o * 1.2 * w * (1 - w)]];
+    }),
+    udo: [dalej(b.udo[0]), b.udo[1]],
+    biodro: dalej(b.biodro), kolano: dalej(b.kolano), kostka: dalej(b.kostka), stopa: dalej(b.stopa),
+    ogon: [dalej(b.ogon[0]), dalej(b.ogon[1]), ...b.ogon.slice(2)],
+    pyszczek: [[[0, 12 + 0.6 * d, 10.8 - 1.2 * d], [2.5 + 0.6 * d, 2 + 0.5 * d, 2.3 + 1.1 * d]], [[0, 12.05, 10.8 + d], [2.35, 1.85, 2.3]]], // klin od czoła do noska
+    zuchwa: { ...b.zuchwa, kat: 0.5 - 0.06 * d, bryly: [[[0, 10, 10.9 + 0.6 * d], [1.65, 0.95, 1.75 + 0.5 * d]]], jama: [[0, 10, 10.9 + 1.1 * d], [1.12, 0.61, 2.35], 0.22], srodek: (z) => 10 - (z - 10.9 - 1.1 * d) * 0.22, kacik: d },
+    poduszeczka: [[1.02, 11.2, 12.1 + d], [1.45, 1.18, 1.32]],
+  };
+  const [x, y, z] = e.glowaPoz, [[z0, r0], [z1, r1]] = e.obrys;
+  return {
+    ...e, bryla, pyszczekDl: d,
+    biodraZ: e.biodraZ - o, szyjaZ: e.szyjaZ + o, piersZ: e.piersZ + o, przesun: e.przesun + o * 0.45,
+    glowaPoz: [x, y, z + o], glowaSiad: [e.glowaSiad[0] - 0.19 * o, e.glowaSiad[1] + 0.88 * o],
+    rece: { ...e.rece, stopa: [e.rece.stopa[0], e.rece.stopa[1] + o] },
+    krok: e.krok + 0.3 * o,
+    obrys: [[z0 - 0.55 * o, r0], [z1 + 0.45 * o + d, r1]],
+  };
+};
 const FUTRA = [[0xffcf9e, 0xf9bf88], [0xffb765, 0xf09c48], [0xf9a54a, 0xe0832f]];
 const pierwszy = {
   ...chomik, bryla: umaszczenie(chomik.bryla, ...FUTRA[2]), powieki: 0xf39a42, roz: 0xffa3b5, brzuch: 0xfffaf0,
   etapy: chomik.etapy.map((e, i) => ({ ...e, bryla: umaszczenie(e.bryla, ...FUTRA[i]), powieki: [0xfdc793, 0xfbad58][i] })),
 };
-export const GATUNKI = { chomik, myszka, szczurek, pierwszy };
+const DLUZEJ = [[1.3, 0.4], [2, 0.6], [2.6, 0.8]]; // [tułów, pyszczek] w kolejnych etapach
+const dluzszy = { ...wydluz(pierwszy, ...DLUZEJ[2]), etapy: pierwszy.etapy.map((e, i) => wydluz(e, ...DLUZEJ[i])) };
+export const GATUNKI = { chomik, myszka, szczurek, pierwszy, dluzszy };
