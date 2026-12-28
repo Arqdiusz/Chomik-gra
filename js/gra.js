@@ -1,22 +1,22 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=45";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=45";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=45";
-import { zbudujDrobinki } from "./drobinki.js?v=45";
-import { KATALOG } from "./dodatki.js?v=45";
-import { nowaOpieka } from "./opieka.js?v=45";
-import { nowySklep } from "./sklep.js?v=45";
-import { wczytajSiatke } from "./zapas.js?v=45";
-import { otoczenie } from "./otoczenie.js?v=45";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=45";
-import { noweEfekty } from "./efekty.js?v=45";
-import { noweMysli } from "./mysli.js?v=45";
-import { SMAKOLYKI } from "./smakolyki.js?v=45";
-import { noweOkruszki } from "./okruszki.js?v=45";
-import { pelnyEkran } from "./ekran.js?v=45";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=45";
-import { TROCINY } from "./dodatki/trociny.js?v=45";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=45";
+import { GATUNKI } from "./gatunki.js?v=46";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=46";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=46";
+import { zbudujDrobinki } from "./drobinki.js?v=46";
+import { KATALOG } from "./dodatki.js?v=46";
+import { nowaOpieka } from "./opieka.js?v=46";
+import { nowySklep } from "./sklep.js?v=46";
+import { wczytajSiatke } from "./zapas.js?v=46";
+import { otoczenie } from "./otoczenie.js?v=46";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=46";
+import { noweEfekty } from "./efekty.js?v=46";
+import { noweMysli } from "./mysli.js?v=46";
+import { SMAKOLYKI } from "./smakolyki.js?v=46";
+import { noweOkruszki } from "./okruszki.js?v=46";
+import { pelnyEkran } from "./ekran.js?v=46";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=46";
+import { TROCINY } from "./dodatki/trociny.js?v=46";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=46";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -215,7 +215,11 @@ function popros(co, musi) {
 }
 function ruchMysli(dt) {
   const { zw, pozycja: p } = pupil;
-  mysli.ruch(dt, p.x, pupil.gruntY() + zw.wysokosc * (pupil.stan === "kopiec" ? 0.75 : 1), p.z, swiat.blisko ? 17 * zw.skala : 30);
+  const y = pupil.gruntY() + zw.wysokosc * (pupil.stan === "kopiec" ? 0.75 : 1);
+  if (!swiat.blisko) return mysli.ruch(dt, p.x, y, p.z, 17);
+  // z bliska chmurka jest obok uszka, bo nad główką dorosłego brakuje już miejsca na ekranie
+  const k = zw.skala, bok = kamera.matrixWorld.elements;
+  mysli.ruch(dt, p.x + bok[0] * 10 * k, y - 6 * k, p.z + bok[2] * 10 * k, 9 * k);
 }
 const rnd = (a, b) => a + Math.random() * (b - a);
 // jedno serduszko: za każdym razem inna wielkość, przechył i tor lotu

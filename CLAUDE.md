@@ -43,7 +43,7 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 - `js/ikony.js`, `ikony/ui/` — ikony interfejsu od autora (WEBP 192 px). `js/efekty.js` puszcza w scenie unoszące się obrazki. `ikony/wytnij.py` tnie arkusz 3×3 z magentowym tłem.
 - `js/smakolyki.js` — 9 smakołyków jako bryły 3D według obrazków autora (`WZORY`; jabłko celowo największe). `nadgryziony(nazwa, n)` odcina `n` kęsów od góry i pokazuje miąższ. Te same bryły są w łapkach, w misce (`karma()` w `pomoc.js`, jedna siatka) i w locie (`efekty.js`).
 - `js/okruszki.js` — okruszki i łupinki po jedzeniu (barwy: `OKRUCHY` w `smakolyki.js`); leżące pamięta `opieka.stan.okruszki`.
-- `js/mysli.js` — chmurka z obrazkiem nad chomikiem: na co ma ochotę, gdy odmawia. W chmurce jest sam rysunek, bez okrągłego przycisku (życzenie autora): `ikony/ui/mysl-*.webp`, wycina je `ikony/mysli.py`.
+- `js/mysli.js` — chmurka z obrazkiem nad chomikiem: na co ma ochotę, gdy odmawia. W chmurce jest sam rysunek, bez okrągłego przycisku (życzenie autora): `ikony/ui/mysl-*.webp`, wycina je `ikony/mysli.py`. Ma być **mała** (większą autor odrzucił), z bliska stoi obok uszka (`ruchMysli()` w `gra.js`).
 - `js/drobinki.js` — lecące trociny i pył z piasku.
 - `vendor/three.min.js` (Three.js 0.188, bez budowania), `fonts/`.
 
@@ -54,7 +54,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.35)
+## Status (v1.36)
 - Dymki (sklepiku i potrzeb) ustawia się przez `style.translate`, nie `transform`: inaczej `scale` przy wciśnięciu uciekało spod palca i kliknięcie ginęło. Testować kliknięciem z przytrzymaniem (mouse down/up), nie `force`.
 - Wanienka, miska i kuweta nie stoją na baczność: są przekręcone i lekko przechylone (`SKOS`, `PRZECHYL` w `dodatki.js`); kierunek wejścia obraca się razem z nimi. Autor chce, żeby rzeczy w klatce wyglądały na ułożone swobodnie, nie sztucznie równo.
 - Pasek wyboru w sklepiku: ✕ stoi w miejscu, przewija się tylko lista; gdy rzeczy się nie mieszczą, po bokach są strzałki (na końcu listy blednieją), przesuwanie palcem zostało.
