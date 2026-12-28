@@ -47,19 +47,20 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.14)
+## Status (v1.15)
+- Nowy chomik według arkuszy autora: puszyste futerko, kremowe policzki i brzuszek, uszy jak miseczki, brązowe oczy. Maluszek (63% wielkości dorosłego, wielka główka), podrostek (82%, duże uszy, rozczochrana grzywka) i dorosły różnią się kształtem, kolorem i wielkością, także w zbliżeniu.
 - 9 rodzajów smakołyków od autora (`ZIARNA` w `efekty.js`): losowo wyskakują z miski przy jedzeniu i dosypywaniu.
 - Kłąb piasku odbija się lustrzanie w stronę lotu; w wannie leci tam, gdzie chomik chlapnął.
 - Efekty z obrazków autora: serduszka (też ze skrzydełkami), iskierki i gwiazdki przy nagrodach, „Zzz” przy spaniu, kłęby piasku przy kąpieli i sprzątaniu, pianka po kąpieli, nasionka przy jedzeniu, korona przy wzroście.
 - Ikony sklepiku, miotła i rączka także od autora; rączka stuka w cel i zostawia kółko.
 - Ikony od autora (serce, dźwięk, koszyk, potrzeby, ✕, ✓).
 - Nowy wygląd interfejsu według makiety; imię chomika widać tylko w zbliżeniu.
-- Poidełko ma niebieskawe szkło, korek i podziałkę, więc widać je także puste. Futerko ma jaśniejszy, miękki brzeg.
-- Jedzenie: sięga do miski, siada z chrupką w łapkach i skubie ją, policzki się wypychają (3 chrupki po 3 s, `KESY`). Mycie: liże łapki i przeciąga nimi od uszu po policzkach. Główka wystaje z kopca wyżej, maluszek jest trochę większy.
-- Płynność: gdy telefon nie nadąża, `pilnujPlynnosci()` w `gra.js` zmniejsza najpierw cienie, potem ostrość obrazu.
+- Poidełko ma niebieskawe szkło, korek i podziałkę, więc widać je także puste.
+- Jedzenie: sięga do miski, siada z chrupką w łapkach i skubie ją, policzki się wypychają (3 chrupki po 3 s, `KESY`). Mycie: liże łapki i przeciąga nimi od uszu po policzkach. Główka wystaje z kopca wyżej.
+- Płynność: gdy telefon nie nadąża, `pilnujPlynnosci()` w `gra.js` zmniejsza najpierw cienie i futerko, potem ostrość obrazu.
 - Kołowrotek (powiększony, `KOLO.skala`): chomik wskakuje, rozpędza się i biegnie, koło kręci się zgodnie z biegiem (`wKolowrotku()`, `klatka.kolowrotek`). Domek: wchodzi tyłem i zasypia z główką na progu, nad nim literki „z” (`js/sen.js`); podglądany i głaskany śpi dalej. Oba miejsca woła też kliknięcie.
 - Światło: ciepłe słońce z boku, słabsze niebo, odbicia z `js/otoczenie.js` i `NeutralToneMapping` (`gra.js`; tła przeliczają swoje światło w `postawTlo`). Miękki cień klatki na trawie i ciemniejsze trociny wokół rzeczy (`klatka.cienPrzyRzeczach()`, wołać po podmianie wyposażenia).
-- Kwiatki i kule drzew rysowane zbiorczo: ok. 260 wywołań i 1,1 mln trójkątów na klatkę obrazu.
+- Kwiatki i kule drzew rysowane zbiorczo: ok. 260 wywołań i 1,2 mln trójkątów na klatkę obrazu (w zbliżeniu z futerkiem ok. 1,6 mln).
 - Przybliżanie i oddalanie: dwa palce (także przesuwanie) lub kółko myszy; w zbliżeniu chomika też.
 - Pełny ekran włącza się po dotknięciu (iPhone: tylko z ikony na ekranie początkowym).
 - Znika cała połowa kratki bliższa kamerze.
@@ -93,6 +94,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Po uwagach autora dostroić ceny, liczbę serduszek i progi wzrostu.
 - Poczekać na uwagi autora po teście na telefonie (wygląd, płynność, wygoda obracania).
 - Sprawdzić dźwięki i wibrację na prawdziwym telefonie (dźwięków nikt jeszcze nie odsłuchał).
+- Sprawdzić na telefonie płynność futerka w zbliżeniu.
 - Kąpiel: po uwagach autora dostroić długość i kolejność ruchów (`KAPIEL`).
 
 ### Przegląd v1.1 (od najważniejszych)

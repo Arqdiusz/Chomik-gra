@@ -2,7 +2,7 @@
 // łapki stawiane na ziemi i drobne ruchy (oddech, uszy, wąsy, rozglądanie się).
 // Wygląd bierze z opisu w gatunki.js. Przód to +z, ziemia to y = 0.
 import * as T from "../vendor/three.min.js";
-import { skoraMat, warstwy } from "./futerko.js?v=24";
+import { skoraMat, warstwy } from "./futerko.js?v=25";
 
 const OKO = 0x2b1a1c;
 const { smoothstep, lerp, clamp } = T.MathUtils;
