@@ -6,7 +6,7 @@ const KLUCZ = "chomik-poznane";
 
 // cele: { id, dymek?: ikona, gdy(): czy warto teraz, miejsce(): [x, y, z] albo element, zrob? }
 export function nowePodpowiedzi({ kamera, cele }) {
-  let poznane = {}, wskazany = null, dokad = 0;
+  let poznane = {}, wskazany = null, dokad = 0, przerwa = 0;
   try { poznane = JSON.parse(localStorage.getItem(KLUCZ)) ?? {}; } catch {}
   const raczka = document.createElement("div"), v = new T.Vector3();
   raczka.id = "raczka";
@@ -37,6 +37,7 @@ export function nowePodpowiedzi({ kamera, cele }) {
   return {
     zrobione(id) {
       if (wskazany === id) wskazany = null;
+      przerwa = performance.now() + 2500; // chwila spokoju przed następnym dymkiem
       if (poznane[id]) return;
       poznane[id] = 1;
       try { localStorage.setItem(KLUCZ, JSON.stringify(poznane)); } catch {}
@@ -47,15 +48,18 @@ export function nowePodpowiedzi({ kamera, cele }) {
     },
     // co klatkę; `tryb`: "klatka", "blisko" albo "sklep"
     ruch(tryb) {
-      if (wskazany && performance.now() > dokad) wskazany = null;
+      const teraz = performance.now();
+      if (wskazany && teraz > dokad) wskazany = null;
+      // zawsze najwyżej jeden dymek: wskazany kółkiem albo najpilniejszy
+      const pilny = cele.find((c) => c.guzik && c.id === wskazany && c.gdy()) ?? (teraz > przerwa ? cele.find((c) => c.guzik && c.gdy()) : null);
       let palec = null;
       for (const c of cele) {
         const tu = (c.tryb ?? "klatka") === tryb, warto = tu && c.gdy();
-        const chce = tu && (wskazany ? wskazany === c.id : warto && !poznane[c.id]);
+        const chce = tu && (wskazany ? wskazany === c.id : warto && !poznane[c.id] && (c.guzik ? c === pilny : !pilny && teraz > przerwa));
         const poz = warto || (chce && !palec) ? naEkranie(c.miejsce()) : null;
         if (c.guzik) {
-          c.guzik.hidden = !(warto && poz);
-          if (warto && poz) c.guzik.style.transform = `translate(${ogranicz(poz[0], 34, innerWidth - 34) - 28}px, ${ogranicz(poz[1], 34, innerHeight - 34) - 28}px)`;
+          c.guzik.hidden = !(c === pilny && warto && poz);
+          if (!c.guzik.hidden) c.guzik.style.transform = `translate(${ogranicz(poz[0], 34, innerWidth - 34) - 28}px, ${ogranicz(poz[1], 34, innerHeight - 34) - 28}px)`;
         }
         if (chce && !palec && poz) palec = poz;
       }

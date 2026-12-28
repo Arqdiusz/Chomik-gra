@@ -13,7 +13,7 @@ button{position:fixed;font:inherit;color:inherit;background:#fffdf8;border:3px s
 #trociny{bottom:max(10px,env(safe-area-inset-bottom));right:max(16px,env(safe-area-inset-right))}
 #potrzeby{position:fixed;bottom:max(10px,env(safe-area-inset-bottom));left:max(16px,env(safe-area-inset-left));display:flex;gap:10px}
 #potrzeby button{position:static;width:56px;height:56px;padding:0;display:grid;place-items:center;border-radius:50%;font-size:24px;background:linear-gradient(to top,#c9efb4 calc(var(--v,1)*100%),#fffdf8 0)}
-#potrzeby button.malo{border-color:#ff7f8e;animation:wolam 1.2s ease-in-out infinite}
+#potrzeby button.malo{border-color:#ff7f8e}
 @keyframes wolam{50%{scale:1.18}}
 #obroc{display:none;position:fixed;inset:0;background:#fbe7b8;z-index:5;flex-direction:column;align-items:center;justify-content:center;font-size:24px;gap:12px}
 #obroc div{font-size:64px}
@@ -56,3 +56,6 @@ button:active{scale:.9}
 #wybor .uzbierane{width:80%;height:6px;border-radius:3px;background:linear-gradient(to right,#ff7f9c calc(var(--v)*100%),#f3dfe4 0)}
 #wybor .podglad strong{animation:wolam 1s ease-in-out infinite}
 #wybor .zadroga strong{opacity:.75}
+#instalacja{position:fixed;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 84px);translate:-50% 0;z-index:4;display:flex;align-items:center;gap:10px;width:max-content;max-width:90vw;background:#fffdf8;border:3px solid #ffc2d1;border-radius:22px;padding:8px 10px 8px 16px;font-size:15px;box-shadow:0 6px 18px #7a4a5a44}
+#instalacja button{position:static;flex:none;width:48px;height:48px;padding:0;font-size:20px}
+#instalacja svg{width:20px;height:20px;vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

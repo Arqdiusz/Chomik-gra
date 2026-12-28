@@ -1,10 +1,10 @@
 // Sceneria: łąka z drzewami i krzakami, kolorowa kuweta, trociny z kopcem,
 // domek (domki.js) i poidełko. Resztę ustawia dodatki.js.
 import * as T from "../vendor/three.min.js";
-import { DOMKI } from "./domki.js?v=14";
-import { zbudujDodatki, KUWETA, MISKA } from "./dodatki.js?v=14";
-import { wiele } from "./dodatki/pomoc.js?v=14";
-import { TROCINY } from "./dodatki/trociny.js?v=14";
+import { DOMKI } from "./domki.js?v=15";
+import { zbudujDodatki, KUWETA, MISKA } from "./dodatki.js?v=15";
+import { wiele } from "./dodatki/pomoc.js?v=15";
+import { TROCINY } from "./dodatki/trociny.js?v=15";
 
 export const POL = 96, GLEB = 56; // połowa szerokości i głębokości wybiegu
 export const POIDLO = { x: POL - 1, z: 4 };
@@ -12,7 +12,7 @@ export const PRZESZKODY = [ // x, z, promień
   [-68, -34, 19], [62, -41, 16], [-6, 43, 10], [-74, 34, 15], [60, 28, 17],
 ];
 export const KOPIEC = { x: -4, z: -26, r: 20, h: 13 }; // górka trocin; wędruje, gdy zwierzątko jest w środku, i rośnie razem z nim
-export { KUWETA, WANIENKA } from "./dodatki.js?v=14";
+export { KUWETA, WANIENKA } from "./dodatki.js?v=15";
 export const BARWY_TROCIN = { ...TROCINY.naturalne[1] }; // kolory aktualnie wsypanych trocin
 // wysokość trocin w danym miejscu
 export function wys(x, z) {
@@ -106,19 +106,18 @@ export function zbudujKlatke(scena) {
     grupa.add(prety);
     for (const [y, r] of [[WYS, 1.3], [WYS * 0.52, 0.6]]) dodaj(new T.TubeGeometry(new T.CatmullRomCurve3(pkt.map((p) => new T.Vector3(p.x, y, p.z))), 20, r, 10), m, 0, 0, 0, grupa);
     scena.add(grupa);
-    // kierunek na zewnątrz: prostopadle do kawałka
-    const a = pkt[0], b = pkt[pkt.length - 1], n = new T.Vector2(b.z - a.z, a.x - b.x).normalize();
     const srodek = pkt[Math.floor(pkt.length / 2)];
-    kraty.push({ grupa, m, n, x: srodek.x, z: srodek.z, widac: 1 });
+    kraty.push({ grupa, m, x: srodek.x, z: srodek.z, widac: 1 });
   }
-  // Kratka między kamerą a wnętrzem klatki jest zawsze wygaszona. Przy obracaniu wygaszenie płynnie przechodzi na kolejne ściany.
+  // Znika cała połowa kratki bliższa kamerze. Przy obracaniu wygaszenie płynnie przechodzi na kolejne ściany.
   const kratka = {
     kraty,
     ruch(dt, kamera) {
       for (const k of kraty) {
-        const dx = kamera.x - k.x, dz = kamera.z - k.z;
-        const zPrzodu = (k.n.x * dx + k.n.y * dz) / (Math.hypot(dx, dz) || 1); // > 0: patrzymy na ten kawałek z zewnątrz
-        const ku = 1 - T.MathUtils.smoothstep(zPrzodu, -0.22, 0.02);
+        // gdzie leży kawałek w stronę kamery: -1 najdalej, 0 w połowie klatki, 1 najbliżej
+        const d = Math.hypot(kamera.x, kamera.z) || 1, cx = kamera.x / d, cz = kamera.z / d;
+        const blizej = (k.x * cx + k.z * cz) / (Math.abs(cx) * X + Math.abs(cz) * Z);
+        const ku = 1 - T.MathUtils.smoothstep(blizej, -0.1, 0.22);
         if (k.widac === ku) continue;
         k.widac += (ku - k.widac) * Math.min(1, dt * 10);
         if (Math.abs(ku - k.widac) < 0.01) k.widac = ku;
