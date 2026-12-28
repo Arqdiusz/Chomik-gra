@@ -1,8 +1,9 @@
 import * as T from "../vendor/three.min.js";
 import { GATUNKI } from "./gatunki.js?v=5";
 import { nowyMieszkaniec } from "./mieszkaniec.js?v=5";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, SLOIK } from "./klatka.js?v=5";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA } from "./klatka.js?v=5";
 import { zbudujDrobinki } from "./drobinki.js?v=5";
+import { zbudujMenu } from "./menu.js?v=5";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -22,6 +23,7 @@ Object.assign(slonce.shadow.camera, { left: -135, right: 135, top: 105, bottom: 
 scena.add(slonce);
 const klatka = zbudujKlatke(scena), { poidelko, zaslony, toaleta, kratka } = klatka;
 const drobinki = zbudujDrobinki(scena);
+zbudujMenu(klatka.dodatki);
 
 // ── Zwierzątko ──
 let etap = 0;
@@ -106,7 +108,7 @@ function dotkniecie(e) {
   else if (trafiony(POIDLO.x, poidelko.grupa.position.y + 11, POIDLO.z, 13)) {
     poidelko.dolej();
     pupil.idzPic();
-  } else if (trafiony(SLOIK.x, SLOIK.y, SLOIK.z, 18)) pupil.idzDo("sloik");
+  } else if (trafiony(WANIENKA.x, 8, WANIENKA.z, 16)) pupil.idzDo("wanienka");
   else if (trafiony(KUWETA.x, 2, KUWETA.z, 12)) {
     if (!toaleta.brudna) return pupil.idzDo("kuweta");
     toaleta.posprzataj();
@@ -166,7 +168,9 @@ function odslon(dt) {
   odcinek.end.set(p.x, pupil.gruntY() + pupil.zw.wysokosc * 0.5, p.z);
   for (const z of zaslony) {
     odcinek.closestPointToPoint(z.srodek, true, najblizej);
-    const ku = najblizej.distanceTo(z.srodek) < z.r && najblizej.distanceTo(odcinek.end) > 1 ? 0.18 : 1;
+    const blokuje = najblizej.distanceTo(z.srodek) < z.r && najblizej.distanceTo(odcinek.end) > 1;
+    // daszek kuwety znika też wtedy, gdy oglądamy chomika schowanego pod nim
+    const ku = blokuje || (z.daszek && swiat.blisko && odcinek.end.distanceTo(z.srodek) < z.r) ? 0.18 : 1;
     if (Math.abs(ku - z.widac) < 0.005) continue;
     z.widac += (ku - z.widac) * Math.min(1, dt * 8);
     if (Math.abs(ku - z.widac) < 0.005) z.widac = ku;
@@ -197,6 +201,7 @@ renderer.setAnimationLoop((ms) => {
   ustawKamere(dt);
   odslon(dt);
   ruchKratki(dt);
+  klatka.dodatki.ruch(dt, t, kamera.position, swiat.blisko);
   for (let i = serca.length - 1; i >= 0; i--) {
     const s = serca[i];
     s.t += dt;

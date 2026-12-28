@@ -1,0 +1,119 @@
+// Wspólne klocki do dodatków. Ziemia to y = 0, przód patrzy w +z.
+import * as T from "../../vendor/three.min.js";
+
+export const PIASEK = 0xf5ead6;
+export const mat = (color, inne = {}) => new T.MeshStandardMaterial({ color, roughness: 0.75, ...inne });
+export const kula = (r = 1) => new T.SphereGeometry(r, 32, 20);
+export const v2 = (l) => l.map(([x, y]) => new T.Vector2(x, y));
+export const v3 = (l) => l.map((p) => new T.Vector3(...p));
+let ziarno = 11;
+export const los = (a, b) => a + ((ziarno = (ziarno * 16807) % 2147483647) / 2147483647) * (b - a);
+
+export function dodaj(rodzic, geo, m, x = 0, y = 0, z = 0) {
+  const o = new T.Mesh(geo, m.isMaterial ? m : mat(m));
+  o.position.set(x, y, z);
+  o.castShadow = o.receiveShadow = true;
+  rodzic.add(o);
+  return o;
+}
+// Wiele takich samych brył jednym poleceniem: [kolor, miejsce, skala, obrót z ewentualną kolejnością osi]
+export function wiele(rodzic, geo, lista, m = mat(0xffffff)) {
+  const w = new T.InstancedMesh(geo, m, lista.length), o = new T.Object3D(), c = new T.Color();
+  lista.forEach(([k, p, s, r = [0, 0, 0, "XYZ"]], i) => {
+    o.position.set(...p);
+    o.scale.set(...(Array.isArray(s) ? s : [s, s, s]));
+    o.rotation.set(...r);
+    o.updateMatrix();
+    w.setMatrixAt(i, o.matrix);
+    w.setColorAt(i, c.set(k));
+  });
+  w.castShadow = w.receiveShadow = true;
+  w.frustumCulled = false;
+  rodzic.add(w);
+  return w;
+}
+export const rura = (pkt, r, zamk = false, ile = 80) => new T.TubeGeometry(new T.CatmullRomCurve3(v3(pkt), zamk), ile, r, 14, zamk);
+export const tarcza = (g, m, z) => dodaj(g, new T.CircleGeometry(1, 48), m, 0, 0, z);
+
+// ── Obrysy naczyń: zamknięta linia w płaszczyźnie x, z; `wygladz` zaokrągla rogi ──
+export function obrys(f, wygladz = 0, N = 200) {
+  let p = new T.CatmullRomCurve3(Array.from({ length: 240 }, (_, i) => { const [x, z] = f((i / 240) * Math.PI * 2); return new T.Vector3(x, 0, z); }), true)
+    .getSpacedPoints(N).slice(0, -1).map((q) => new T.Vector2(q.x, q.z));
+  for (let k = 0; k < wygladz; k++) p = p.map((q, i) => q.clone().multiplyScalar(2).add(p[(i + 1) % N]).add(p[(i + N - 1) % N]).multiplyScalar(0.25));
+  if (T.ShapeUtils.area(p) < 0) p.reverse();
+  return p;
+}
+export const biegunowo = (r, sx = 1, sz = 1) => (a) => [Math.cos(a) * r(a) * sx, Math.sin(a) * r(a) * sz];
+export const wielokat = (rogi) => (a) => {
+  const t = (a / (Math.PI * 2)) * rogi.length, i = Math.floor(t) % rogi.length, f = t - Math.floor(t), [x, z] = rogi[i], [x2, z2] = rogi[(i + 1) % rogi.length];
+  return [x + (x2 - x) * f, z + (z2 - z) * f];
+};
+const normalne = (p) => p.map((_, i) => {
+  const a = p[(i + p.length - 1) % p.length], b = p[(i + 1) % p.length];
+  return new T.Vector2(b.y - a.y, a.x - b.x).normalize();
+});
+export function odsun(p, d) { const n = normalne(p); return p.map((q, i) => q.clone().addScaledVector(n[i], d)); }
+
+// Naczynie z jednego kawałka: profil ścianki [odsunięcie od obrysu, wysokość] ciągnięty wzdłuż obrysu.
+// `podnies(x, z)` mnoży wysokość, np. wyższy tył.
+export function naczynie(rodzic, p, profil, kolor, podnies = () => 1, inne = {}) {
+  const pr = new T.SplineCurve(v2(profil)).getPoints(36), n = normalne(p), N = p.length, pos = [], idx = [];
+  for (const q of pr) for (let i = 0; i <= N; i++) {
+    const j = i % N;
+    pos.push(p[j].x + n[j].x * q.x, q.y * podnies(p[j].x, p[j].y), p[j].y + n[j].y * q.x);
+  }
+  for (let a = 0; a < pr.length - 1; a++) for (let i = 0; i < N; i++) {
+    const k = a * (N + 1) + i;
+    idx.push(k, k + N + 1, k + 1, k + 1, k + N + 1, k + N + 2);
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return dodaj(rodzic, g, mat(kolor, { side: T.DoubleSide, roughness: 0.45, ...inne }));
+}
+export function plaska(rodzic, p, kolor, y) {
+  return dodaj(rodzic, new T.ShapeGeometry(new T.Shape(p.map((q) => new T.Vector2(q.x, -q.y)))).rotateX(-Math.PI / 2), mat(kolor, { roughness: 1 }), 0, y, 0);
+}
+export function wSrodku(p, x, z) {
+  let w = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) if (p[i].y > z !== p[j].y > z && x < ((p[j].x - p[i].x) * (z - p[i].y)) / (p[j].y - p[i].y) + p[i].x) w = !w;
+  return w;
+}
+function rozrzuc(p, ile, f) {
+  const X = p.map((q) => q.x), Z = p.map((q) => q.y), a = Math.min(...X), b = Math.max(...X), c = Math.min(...Z), d = Math.max(...Z);
+  for (let i = 0, proby = 0; i < ile && proby < ile * 20; proby++) { const x = los(a, b), z = los(c, d); if (wSrodku(p, x, z)) f(x, z, i++); }
+}
+export function piasek(rodzic, p, y, ile = 150) {
+  plaska(rodzic, p, PIASEK, y);
+  const l = [];
+  rozrzuc(odsun(p, -0.7), ile, (x, z, i) => l.push([[0xe6d5b4, 0xfffaf0, 0xdcc7a2][i % 3], [x, y, z], 0.28]));
+  wiele(rodzic, new T.SphereGeometry(1, 6, 4), l);
+}
+export function karma(rodzic, p, y, ile = 90) {
+  plaska(rodzic, p, 0xd9a060, y - 0.3);
+  const l = [];
+  rozrzuc(odsun(p, -0.7), ile, (x, z, i) => p.every((q) => Math.hypot(q.x - x, q.y - z) > 1) && l.push([[0xffd97a, 0xc98a55, 0xffb765, 0x9bd68a][i % 4], [x, y + los(0, 0.7), z], [1.25, 0.8, 0.9], [los(-0.4, 0.4), los(0, 6), 0]]));
+  wiele(rodzic, new T.SphereGeometry(1, 12, 8), l);
+}
+// Zaokrąglony listek w płaszczyźnie x, y, z nerwem; wygięty do przodu
+export function liscGeo(dl, szer, wygiecie = 0.15) {
+  const s = new T.SphereGeometry(1, 28, 20), p = s.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const y = (p.getY(i) + 1) / 2, x = p.getX(i);
+    p.setXYZ(i, x * szer * (1 - y * 0.35), y * dl, p.getZ(i) * 0.45 + wygiecie * dl * y * y + Math.abs(x) * szer * 0.22);
+  }
+  s.computeVertexNormals();
+  return s;
+}
+export const lisc = (rodzic, dl, szer, kolor, wygiecie) => dodaj(rodzic, liscGeo(dl, szer, wygiecie), kolor);
+// zwalnia pamięć karty po zdjętym przedmiocie
+export function sprzatnij(grupa) {
+  grupa.traverse((o) => {
+    if (!o.isMesh) return;
+    o.geometry.dispose();
+    o.material.dispose();
+    if (o.isInstancedMesh) o.dispose();
+  });
+  grupa.clear();
+}

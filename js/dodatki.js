@@ -1,0 +1,165 @@
+// Wyposażenie klatki, które można podmieniać: trociny, miska, kołowrotek, kuweta, wanienka, domek i tło.
+// `KATALOG` to spis, `ustawDodatek(kategoria, klucz)` podmienia. Nowa rzecz do wyboru = nowy wpis w odpowiednim pliku w js/dodatki/ (domki są w domki.js).
+import * as T from "../vendor/three.min.js";
+import { DOMKI } from "./domki.js?v=5";
+import { TROCINY } from "./dodatki/trociny.js?v=5";
+import { MISKI, KUWETY, WANIENKI } from "./dodatki/naczynia.js?v=5";
+import { KOLOWROTKI } from "./dodatki/kolowrotki.js?v=5";
+import { TLA, SKALA } from "./dodatki/tla.js?v=5";
+import { dodaj, kula, sprzatnij, wSrodku } from "./dodatki/pomoc.js?v=5";
+
+// Miejsca zabawy. Reszta pól (r, podloga, h, sciana, obrot, wejscie, kryje) zależy od wybranego przedmiotu.
+export const KUWETA = { x: -74, z: 34, r: 15, podloga: 2.1, obrot: 0 };
+export const WANIENKA = { x: 60, z: 28, r: 17, podloga: 4.6, h: 12, sciana: 12.5, obrot: 0 };
+const MISKA = { x: -20, z: 43 }, KOLO = { x: 62, z: -41 };
+
+// Co można wstawić do klatki. Pierwszy wariant w każdej grupie to wygląd na start.
+const warianty = (lista) => Object.fromEntries(Object.entries(lista).map(([k, w]) => [k, { nazwa: w.nazwa ?? w[0] }]));
+export const KATALOG = {
+  domki: { nazwa: "Domek", warianty: warianty(DOMKI) },
+  trociny: { nazwa: "Trociny", warianty: warianty(TROCINY) },
+  miski: { nazwa: "Miska", warianty: warianty(MISKI) },
+  kolowrotki: { nazwa: "Kołowrotek", warianty: warianty(KOLOWROTKI) },
+  kuwety: { nazwa: "Kuweta", warianty: warianty(KUWETY) },
+  wanienki: { nazwa: "Wanienka", warianty: warianty(WANIENKI) },
+  tla: { nazwa: "Tło", warianty: { las: { nazwa: "Las" }, ...warianty(TLA) } },
+};
+
+export function zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, postawDomek }) {
+  const przeszkoda = (m) => PRZESZKODY.find(([x, z]) => x === m.x && z === m.z);
+  const miejsce = (m) => {
+    const g = new T.Group();
+    g.position.set(m.x, 0.3, m.z);
+    scena.add(g);
+    return g;
+  };
+  const miska = miejsce(MISKA), kolo = miejsce(KOLO), kuweta = miejsce(KUWETA), wanienka = miejsce(WANIENKA);
+  const postaw = (grupa, m, [, zbuduj, opis = {}], r) => {
+    sprzatnij(grupa);
+    const nowe = zbuduj();
+    grupa.add(nowe);
+    grupa.rotation.y = opis.obrot ?? 0;
+    przeszkoda(m)[2] = opis.r ?? r;
+    return [nowe, opis];
+  };
+  // po podmianie trzeba na nowo zebrać materiały, które robią się przezroczyste
+  const odswiez = (z) => {
+    z.widac = 1;
+    z.materialy = new Set();
+    z.grupa.traverse((o) => o.isMesh && z.materialy.add(o.material));
+  };
+  const zaslonaKola = { srodek: new T.Vector3(KOLO.x, 16, KOLO.z), r: 16, grupa: kolo };
+  const zaslonaKuwety = { srodek: new T.Vector3(KUWETA.x, 6, KUWETA.z), r: 0, grupa: kuweta, daszek: true };
+  zaslony.push(zaslonaKola, zaslonaKuwety);
+
+  // ── Siusiu i kupki: leżą w kuwecie niezależnie od jej kształtu ──
+  const brud = miejsce(KUWETA);
+  const plama = dodaj(brud, new T.CircleGeometry(3.4, 28).rotateX(-Math.PI / 2), new T.MeshStandardMaterial({ color: 0xe5c878, roughness: 1, transparent: true, opacity: 0 }), 0, 0.06, 0);
+  plama.castShadow = false;
+  const kupki = Array.from({ length: 9 }, (_, i) => {
+    const k = dodaj(brud, kula(1), 0x7a4b34);
+    k.scale.set(0.95, 0.55, 0.6);
+    k.rotation.y = i * 1.7;
+    k.visible = false;
+    return k;
+  });
+  function rozlozKupki(obrys) {
+    kupki.forEach((k, i) => {
+      let x = Math.cos(i * 2.4) * (4 + (i % 3) * 2.2), z = Math.sin(i * 2.4) * (3 + (i % 3) * 1.8);
+      while (!wSrodku(obrys, x * 1.25, z * 1.25) && Math.hypot(x, z) > 1) { x *= 0.9; z *= 0.9; }
+      k.position.set(x, 0.4, z);
+    });
+  }
+  let ileKupek = 0;
+  const toaleta = {
+    get brudna() { return ileKupek > 0; },
+    zalatw() {
+      for (let i = 0; i < 3 && ileKupek < kupki.length; i++) kupki[ileKupek++].visible = true;
+      plama.material.opacity = Math.min(0.9, plama.material.opacity + 0.45);
+    },
+    posprzataj() {
+      ileKupek = 0;
+      kupki.forEach((k) => (k.visible = false));
+      plama.material.opacity = 0;
+    },
+  };
+
+  // ── Tło ──
+  const swiatla = scena.children.filter((o) => o.isLight).map((s) => [s, s.intensity, s.color.clone(), s.groundColor?.clone()]);
+  let tlo = null;
+  function postawTlo(zbuduj, skala) {
+    if (tlo) {
+      tlo.userData.niebo.dispose();
+      sprzatnij(tlo);
+      scena.remove(tlo);
+    }
+    tlo = new T.Group();
+    tlo.scale.setScalar(skala);
+    tlo.position.y = 5 * (skala - 1); // ziemia zostaje na y = -5
+    const nastroj = zbuduj(tlo);
+    scena.add(tlo);
+    scena.background = tlo.userData.niebo;
+    scena.fog = tlo.userData.mgla;
+    for (const [s, moc, barwa, ziemia] of swiatla) {
+      s.intensity = nastroj ? (ziemia ? nastroj.niebo : nastroj.slonce) : moc;
+      s.color.set(nastroj ? (ziemia ? nastroj.barwaNieba : nastroj.barwaSlonca) : barwa);
+      if (ziemia) s.groundColor.set(nastroj ? nastroj.barwaZiemi : ziemia);
+    }
+  }
+
+  // ── Podmiana ──
+  const zamien = {
+    domki: postawDomek,
+    trociny: (k) => kolorTrocin(TROCINY[k][1]),
+    miski: (k) => postaw(miska, MISKA, MISKI[k], 10),
+    kolowrotki(k) {
+      postaw(kolo, KOLO, KOLOWROTKI[k], 16);
+      odswiez(zaslonaKola);
+    },
+    kuwety(k) {
+      const [nowa, o] = postaw(kuweta, KUWETA, KUWETY[k], 15);
+      Object.assign(KUWETA, { r: 15, podloga: 2.1, obrot: 0, wejscie: undefined, kryje: 0 }, o);
+      KUWETA.podloga += kuweta.position.y;
+      brud.position.y = KUWETA.podloga;
+      brud.rotation.y = KUWETA.obrot;
+      rozlozKupki(nowa.userData.pole);
+      zaslonaKuwety.r = KUWETA.kryje;
+      odswiez(zaslonaKuwety);
+    },
+    wanienki(k) {
+      const [, o] = postaw(wanienka, WANIENKA, WANIENKI[k], 17);
+      Object.assign(WANIENKA, { obrot: 0, wejscie: undefined }, o);
+      WANIENKA.podloga += wanienka.position.y;
+    },
+    tla: (k) => (k === "las" ? postawTlo(las, 1) : postawTlo(TLA[k][1], SKALA)),
+  };
+  const wybrane = {};
+  // Podmienia jedną rzecz, np. ustawDodatek("wanienki", "muszla"). Niczego nie zapisuje.
+  function ustawDodatek(kategoria, klucz) {
+    if (!Object.hasOwn(KATALOG[kategoria]?.warianty ?? {}, klucz) || wybrane[kategoria] === klucz) return;
+    zamien[kategoria](klucz);
+    wybrane[kategoria] = klucz;
+  }
+  // wygląd na start albo podgląd z adresu: ?wanienki=muszla&tla=plaza
+  const adres = new URLSearchParams(location.search);
+  for (const k in KATALOG) {
+    ustawDodatek(k, adres.get(k));
+    if (!wybrane[k]) ustawDodatek(k, Object.keys(KATALOG[k].warianty)[0]);
+  }
+
+  const kierunek = new T.Vector2();
+  return {
+    toaleta, wybrane, ustawDodatek,
+    // ożywia tło i chowa jego wysokie ozdoby, gdy kamera przelatuje obok nich
+    ruch(dt, t, kamera, blisko) {
+      tlo.userData.ruch?.(t);
+      kierunek.set(kamera.x, kamera.z).normalize();
+      for (const g of tlo.userData.znikaja ?? []) {
+        const { x, z } = g.position, d = Math.hypot(x, z), zawadza = !blisko && d < 280 && (x * kierunek.x + z * kierunek.y) / d > 0.25;
+        g.userData.widac = (g.userData.widac ?? 1) + (+!zawadza - (g.userData.widac ?? 1)) * Math.min(1, dt * 9);
+        g.scale.setScalar(Math.max(0.001, g.userData.s * g.userData.widac));
+        g.visible = g.userData.widac > 0.02;
+      }
+    },
+  };
+}

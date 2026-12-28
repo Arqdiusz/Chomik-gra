@@ -1,6 +1,6 @@
 // Drobinki w powietrzu: trociny spod łapek i pył z piasku. Jedna pula, żeby telefon miał lekko.
 import * as T from "../vendor/three.min.js";
-import { wys } from "./klatka.js?v=5";
+import { wys, BARWY_TROCIN } from "./klatka.js?v=5";
 
 export function zbudujDrobinki(scena, ile = 140) {
   const m = new T.InstancedMesh(new T.SphereGeometry(1, 6, 5), new T.MeshStandardMaterial({ roughness: 1 }), ile);
@@ -16,7 +16,7 @@ export function zbudujDrobinki(scena, ile = 140) {
       const i = nast, d = p[i], a = kierunek + los(-rozrzut, rozrzut), v = los(0.3, 1) * sila;
       nast = (nast + 1) % ile;
       Object.assign(d, { zycie: 1.1, x, y, z, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: los(0.8, 1.6) * sila, s: piasek ? los(0.22, 0.45) : los(0.7, 1.2), obr: los(0, 6), piasek, dno });
-      m.setColorAt(i, kolor.set(piasek ? 0xf5ead6 : [0xfff2cf, 0xffd391, 0xffc97f][i % 3]));
+      m.setColorAt(i, kolor.set(piasek ? 0xf5ead6 : BARWY_TROCIN.platki[i % BARWY_TROCIN.platki.length]));
       m.instanceColor.needsUpdate = true;
     },
     ruch(dt) {

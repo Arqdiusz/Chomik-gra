@@ -10,3 +10,11 @@ button{position:fixed;font:inherit;color:inherit;background:#fffdf8;border:3px s
 #obroc{display:none;position:fixed;inset:0;background:#fbe7b8;z-index:5;flex-direction:column;align-items:center;justify-content:center;font-size:24px;gap:12px}
 #obroc div{font-size:64px}
 @media (orientation:portrait){#obroc{display:flex}}
+#dodatki{bottom:max(10px,env(safe-area-inset-bottom));left:max(16px,env(safe-area-inset-left));z-index:3}
+#menu{position:fixed;left:0;right:0;bottom:0;z-index:2;display:flex;flex-direction:column;gap:8px;padding:10px max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:#fffdf8e6;border-top:3px solid #ffc2d1}
+#menu[hidden]{display:none}
+#menu .rzad{display:flex;gap:8px;overflow-x:auto;touch-action:pan-x;scrollbar-width:none}
+#menu .opcje{margin-left:112px}
+#menu button{position:static;flex:none;white-space:nowrap}
+#menu .wybrany{background:#ffc2d1}
+.menu #rosnij{display:none}
