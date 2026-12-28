@@ -3,7 +3,7 @@
 import * as T from "../vendor/three.min.js";
 
 const pliki = new Map();
-const ZAKRES = 24; // współrzędne mieszczą się w ±24
+const ZAKRES = 36; // współrzędne mieszczą się w ±36 (myszka ma długi ogonek)
 export const odcisk = (tekst) => {
   let h = 2166136261;
   for (let i = 0; i < tekst.length; i++) h = Math.imul(h ^ tekst.charCodeAt(i), 16777619);

@@ -4,7 +4,7 @@
 import * as T from "../vendor/three.min.js";
 import { skoraMat, warstwy } from "./futerko.js?v=30";
 import { noweZycie } from "./zycie.js?v=30";
-import { zbudujBryle, STAWY } from "./bryla.js?v=30";
+import { zbudujBryle, stawyBryly } from "./bryla.js?v=30";
 
 const OKO = 0x2b1a1c, SUS = 0.75; // o tyle dłuższy jest krok w galopie
 const { smoothstep, lerp, clamp } = T.MathUtils;
@@ -176,13 +176,23 @@ export function zbudujZwierzatko(g, etap) {
     wlos.push(w);
     return m;
   };
-  const ogon = [], dlC = g.ogon.dlugosc / g.ogon.czlony;
+  const ogon = [], ogonek = [], dlC = g.ogon.dlugosc / g.ogon.czlony;
   const nasada = naSkorze(ksztalt(g.tulow, 3), v3(), v3(0, -0.08, -1), -0.5);
   for (let i = 0, rodzic = biodra; i < g.ogon.czlony; i++) {
     const o = new T.Group(), r = g.ogon.grubosc * (1 - (i / g.ogon.czlony) * 0.65);
     if (i) o.position.z = -dlC; else o.position.copy(nasada);
     if (bryla) { // ogonek jest częścią skóry, tu zostaje tylko staw
-      o.position.set(...g.bryla.ogon[0]).sub(biodra.position);
+      const n = g.bryla.czlonyOgona ?? 1, [a, b] = g.bryla.ogon;
+      if (n > 1) { // długi ogonek: łańcuszek stawów, którym rządzi ulozOgonek()
+        for (let k = 0; k < n; k++) {
+          const c = k ? new T.Group() : o;
+          c.position.set(...a).lerp(v3(...b), k / n);
+          cialo.add(c);
+          ogonek.push(c);
+        }
+        break;
+      }
+      o.position.set(...a).sub(biodra.position);
       biodra.add(o);
       ogon.push(o);
       break;
@@ -234,7 +244,7 @@ export function zbudujZwierzatko(g, etap) {
     // oko patrzy w bok i do przodu, jak u gryzonia
     const [ox, oy, oz] = g.oczy.kier, r = g.oczy.r;
     const oko = new T.Group();
-    oko.position.copy(naSkorze(glowaSdf, S, v3(s * ox, oy, oz), -0.2));
+    oko.position.copy(naSkorze(glowaSdf, S, v3(s * ox, oy, oz), -(g.oczy.wglab ?? 0.2)));
     oko.rotation.set(-0.22, s * 0.62, 0, "YXZ");
     if (g.oczy.teczowka) {
       const galka = new T.Mesh(okoGeo(g.oczy.teczowka), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.08 }));
@@ -251,7 +261,7 @@ export function zbudujZwierzatko(g, etap) {
       }
       oko.add(oczodol);
       galki.push(galka);
-      const powieka = new T.Mesh(new T.TorusGeometry(r * 0.97, 0.15, 10, 36), new T.MeshStandardMaterial({ color: 0x5a3424, roughness: 0.9 }));
+      const powieka = new T.Mesh(new T.TorusGeometry(r * 0.97, 0.15, 10, 36), new T.MeshStandardMaterial({ color: g.oczy.obwodka ?? 0x5a3424, roughness: 0.9 }));
       powieka.scale.y = 1.06;
       powieka.position.z = 0.16;
       oko.add(powieka);
@@ -318,7 +328,7 @@ export function zbudujZwierzatko(g, etap) {
       linie.push(m);
     };
     linia([[0, 0.35], [0, -0.3], [0, -0.95]].map((q) => naPyszczku(...q)), 0.055);
-    linia(Array.from({ length: 17 }, (_, i) => { const x = (i / 8 - 1) * 1.75, a = Math.abs(x); return naPyszczku(x, -0.98 - 0.42 * Math.sin(Math.min(1, a / 1.5) * Math.PI / 2) + 0.95 * Math.max(0, a - 0.95) ** 1.5); }), 0.065);
+    linia(Array.from({ length: 17 }, (_, i) => { const x = (i / 8 - 1) * 1.75, a = Math.abs(x); return naPyszczku(x * (g.usmiechSzer ?? 1), -0.98 - 0.42 * Math.sin(Math.min(1, a / 1.5) * Math.PI / 2) + 0.95 * Math.max(0, a - 0.95) ** 1.5); }), 0.065);
   }
   if (g.czub) {
     // kosmyk między uszami: 1 = krótki, 2 = długa, rozczochrana grzywka opadająca na czoło
@@ -368,7 +378,7 @@ export function zbudujZwierzatko(g, etap) {
     buzia.zuchwa.add(dno);
     const szkliwo = new T.MeshStandardMaterial({ color: 0xfff7e4, roughness: 0.35 });
     for (const s of [-1, 1]) owal(buzia.zabki, szkliwo, [0.27, 0.46, 0.17], [s * 0.27, -0.3, 0]);
-    buzia.zabki.position.set(0, 10.25, 12.55).sub(sr);
+    buzia.zabki.position.set(...(g.bryla.zabki ?? [0, 10.25, 12.55])).sub(sr);
     glowa.add(buzia.zuchwa, buzia.zabki);
   }
 
@@ -427,9 +437,9 @@ export function zbudujZwierzatko(g, etap) {
     tylne.push({ stopa: tyl, udo, s });
   }
   if (bryla) {
-    const [rl, rp] = receB, [nl, np] = nogiB, stawy = [biodra, piers, szyja, glowa, ogon[0], rl.ramie, rl.przed, rl.stopa, nl.udo, nl.stopa, uszy[0], policzkiB[0], rp.ramie, rp.przed, rp.stopa, np.udo, np.stopa, uszy[1], policzkiB[1], buzia.zuchwa, nl.golen, np.golen];
-    if (stawy.length !== STAWY.length) throw new Error("bryla: zła lista stawów");
-    const skoraB = new T.SkinnedMesh(bryla.geo, new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.82, sheen: 0.55, sheenRoughness: 0.5, sheenColor: new T.Color(0xffe6c4) }));
+    const [rl, rp] = receB, [nl, np] = nogiB, stawy = [biodra, piers, szyja, glowa, ogon[0] ?? ogonek[0], rl.ramie, rl.przed, rl.stopa, nl.udo, nl.stopa, uszy[0], policzkiB[0], rp.ramie, rp.przed, rp.stopa, np.udo, np.stopa, uszy[1], policzkiB[1], buzia.zuchwa, nl.golen, np.golen, ...ogonek.slice(1)];
+    if (stawy.length !== stawyBryly(g.bryla).length) throw new Error("bryla: zła lista stawów");
+    const skoraB = new T.SkinnedMesh(bryla.geo, new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.82, sheen: 0.55, sheenRoughness: 0.5, sheenColor: new T.Color(g.polysk ?? 0xffe6c4) }));
     skoraB.castShadow = skoraB.receiveShadow = true;
     skoraB.frustumCulled = false;
     cialo.add(skoraB);
@@ -558,6 +568,29 @@ export function zbudujZwierzatko(g, etap) {
       n.golen.position.copy(pB);
       zwroc(n.udo, n.k1, zg.subVectors(pB, pA).normalize());
       zwroc(n.golen, n.k2, zg.subVectors(pC, pB).normalize());
+    }
+  }
+
+  // Długi ogonek: opada łukiem od bioder na ziemię, faluje, w biegu się unosi, a przy siedzeniu i we śnie owija się wokół ciałka.
+  const koniec = v3(), wTyl = v3(0, 0, -1), kierO = v3();
+  function ulozOgonek(t, { siad, krok, spi, wychyl, radosc, lot }) {
+    if (!ogonek.length) return;
+    const n = ogonek.length, dl = v3(...g.bryla.ogon[0]).distanceTo(v3(...g.bryla.ogon[1])) / n, spokoj = Math.max(siad, spi);
+    koniec.set(...g.bryla.ogon[0]).sub(v3(0, H, BIODRA_Z)).applyMatrix4(biodra.matrix);
+    const y0 = koniec.y;
+    let kat = -biodra.rotation.y;
+    for (let i = 0; i < n; i++) {
+      const u = (i + 1) / n;
+      const zakret = 0.05 + spokoj * 0.24 + spi * 0.1 - wychyl * 0.16; // siedząc, owija ogonek na bok
+      kat += zakret * smoothstep(u, 0, 0.35) + Math.sin(t * (1.7 + krok * 6) - i * 0.75) * (0.1 + krok * 0.05 + radosc * 0.08) * (1 - spi * 0.85);
+      const ziemia = lerp(y0, 0.5, smoothstep(u, 0, 0.5 - siad * 0.25)) + (1 - spi) * 2.6 * smoothstep(u, 0.62, 1) * (1 - siad * 0.85);
+      const wGore = y0 + Math.sin(u * 2.6) * 2.2 + Math.sin(t * 7 - i * 0.6) * 0.35;
+      const y = lerp(ziemia, wGore, Math.max(krok * 0.75, Math.min(1, Math.abs(lot))));
+      const dy = clamp((y - koniec.y) / dl, -0.72, 0.72), plasko = Math.sqrt(1 - dy * dy);
+      kierO.set(Math.sin(kat) * plasko, dy, -Math.cos(kat) * plasko);
+      ogonek[i].position.copy(koniec);
+      ogonek[i].quaternion.setFromUnitVectors(wTyl, kierO);
+      koniec.addScaledVector(kierO, dl);
     }
   }
 
@@ -752,6 +785,7 @@ export function zbudujZwierzatko(g, etap) {
     nos.scale.y = nosR[1] * (1 - zy.nos * 0.07);
     nos.position.y = nosY + (bryla ? je * sin(t * 21) * 0.06 : 0) + zy.nos * 0.1 + zy.niuch * 0.06;
     const og = spr.ogon.do(-zk * 0.8, dt);
+    ulozOgonek(t, { siad, krok, spi, wychyl: og, radosc, lot });
     ogon.forEach((o, i) => {
       const n = ogon.length, fala = n > 1 ? 1 / Math.sqrt(n) : 0.6;
       o.rotation.y = (og * 0.8 + sin(t * (2 + krok * 5) - i * 0.7) * 0.28) * fala + (radosc * sin(t * 20) * 0.4) / n;
@@ -781,7 +815,7 @@ export function zbudujZwierzatko(g, etap) {
       const kat = g.bryla.zuchwa.kat, { jezyk: j, zuchwa: zu, zabki } = buzia;
       const skubie = je * (0.5 + 0.5 * sin(t * 21)), lize = mycie * (1 - smoothstep(sin(t * 1.25), -0.5, 0)), chlipie = pije * (0.5 + 0.5 * sin(t * 12));
       const cmok = 0.5 + 0.5 * sin(t * 15);
-      const otw = clamp(Math.max(ziewa * 1.45, skubie * 0.8, lize * (0.6 + 0.15 * cmok), pije * 0.5 + chlipie * 0.15), 0, 1.45);
+      const otw = clamp(Math.max(ziewa * 1.45, skubie * 0.8, lize * (0.6 + 0.15 * cmok), pije * 0.5 + chlipie * 0.15), 0, g.bryla.zuchwa.max ?? 1.45);
       zu.rotation.x = kat * (otw - 1);
       // język: przy lizaniu łapek i piciu wysuwa się i chowa, przy ziewaniu lekko się podwija
       const wysun = Math.max(lize * (0.35 + 0.65 * cmok), chlipie);

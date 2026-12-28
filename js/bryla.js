@@ -78,6 +78,8 @@ const PALCE = [-0.58, -0.2, 0.2, 0.58];
 // opis: { tulow, glowa, zlewanie…, bark, lokiec, dlon, biodro, kostka, ogon, ucho, krem, … } (układ: ziemia y = 0, przód +z)
 // Zwraca geometrię z kolorem i wagami; kolejność stawów w STAWY.
 export const STAWY = ["biodra", "piers", "szyja", "glowa", "ogon", "ramieL", "przedL", "dlonL", "udoL", "stopaL", "uchoL", "policzekL", "ramieP", "przedP", "dlonP", "udoP", "stopaP", "uchoP", "policzekP", "zuchwa", "golenL", "golenP"];
+// długi ogonek (`czlonyOgona`) ma własny łańcuszek stawów, dopisany na końcu listy
+export const stawyBryly = (b) => [...STAWY, ...Array.from({ length: Math.max(0, (b.czlonyOgona ?? 1) - 1) }, (_, i) => `ogon${i + 1}`)];
 // zmienia się razem z opisem i kodem, od których zależy siatka
 export const kluczBryly = (b) => odcisk(JSON.stringify(b, (_, v) => (typeof v === "function" ? String(v) : v)) + zbudujBryle + siatka + zlej + wytnij + owal + kielbaska + obrot + PALCE + STAWY);
 export function zbudujBryle(b, h = 0.3) {
@@ -127,7 +129,7 @@ export function zbudujBryle(b, h = 0.3) {
   };
   const gotowa = b.plik && gotowaSiatka(b.plik, kluczBryly(b));
   if (gotowa) return { geo: gotowa, lebek: zamkniety, otwarty: lebek };
-  const { pkt, idx } = siatka(pole, [-9.6, -0.6, -15.6], [9.6, 22.5, 15.6], h), n = pkt.length / 3;
+  const { pkt, idx } = siatka(pole, ...(b.zakres ?? [[-9.6, -0.6, -15.6], [9.6, 22.5, 15.6]]), h), n = pkt.length / 3;
 
   // dociągnięcie do powierzchni i normalne z gradientu
   const nor = new Float32Array(n * 3), e = 0.04;
@@ -146,7 +148,7 @@ export function zbudujBryle(b, h = 0.3) {
   }
 
   // ── Wagi: każdy punkt dostaje swój staw, a potem wagi rozlewają się po sąsiadach na siatce ──
-  const S = STAWY.length, wagi = new Float32Array(n * S), miekko = new Float32Array(n);
+  const S = stawyBryly(b).length, czlony = b.czlonyOgona ?? 1, wagi = new Float32Array(n * S), miekko = new Float32Array(n);
   const kol = new Float32Array(n * 3), c = new T.Color();
   const [bz, pz, szz] = b.stawyZ;
   const naOdcinku = (p, a, q) => { const d = q.map((v, i) => v - a[i]); return clamp(d.reduce((s, v, i) => s + v * (p[i] - a[i]), 0) / d.reduce((s, v) => s + v * v, 0), 0, 1); };
@@ -159,7 +161,14 @@ export function zbudujBryle(b, h = 0.3) {
     if (m === dE) { u(10 + bok, 1); czesc = "ucho"; miekko[i] = 0.25; }
     else if (m === dD) { u(7 + bok, 1); czesc = "dlon"; miekko[i] = 0.12; }
     else if (m === dS) { u(9 + bok, 1); czesc = "stopa"; miekko[i] = 0.12; }
-    else if (m === dO) { u(4, 1); czesc = "ogon"; }
+    else if (m === dO) {
+      czesc = "ogon";
+      if (czlony > 1) {
+        const f = clamp(naOdcinku([x, y, z], b.ogon[0], b.ogon[1]) * czlony - 0.5, 0, czlony - 1), k = Math.min(czlony - 2, Math.floor(f)), staw = (j) => (j ? STAWY.length + j - 1 : 4);
+        u(staw(k), 1 - f + k); u(staw(k + 1), f - k);
+        miekko[i] = f > 0.6 ? 0.12 : 1;
+      } else u(4, 1);
+    }
     else if (m === dG) {
       const pol = Math.exp(-((Math.max(0, owal(...b.policzek)(...q)) / 0.8) ** 2)) * smoothstep(q[0], 2.5, 5.5);
       const wJamie = Math.abs(wnetrze(x, y, z)) < 0.2, naDole = wJamie ? smoothstep(b.zuchwa.srodek(z) - y, -0.1, 0.1) : +(zuchwa(x, y, z) < gora(x, y, z));
@@ -180,7 +189,7 @@ export function zbudujBryle(b, h = 0.3) {
     b.kolor(c, x, y, z, czesc, glebia, smoothstep(Math.min(dT, dU, dR) - dG, -0.45, 0.45));
     // delikatny, ciepły cień w fałdkach: przy udzie, pod paszką i pod policzkami
     const fald = (p, q, sila) => sila * Math.exp(-(((p - q) / 0.55) ** 2)), pod = 1 - smoothstep(y, 10.5, 12.5);
-    const cien = Math.min(0.75, Math.max(fald(dU, dT, 0.55 * smoothstep(Math.abs(x), 3, 5)), fald(dR, dT, 0.55 * smoothstep(Math.abs(x), 1.5, 3)), fald(dG, Math.min(dT, dR), 0.75 * pod)));
+    const cien = (b.faldy ?? 1) * Math.min(0.75, Math.max(fald(dU, dT, 0.55 * smoothstep(Math.abs(x), 3, 5)), fald(dR, dT, 0.55 * smoothstep(Math.abs(x), 1.5, 3)), fald(dG, Math.min(dT, dR), 0.75 * pod)));
     c.r *= 1 - cien * 0.2; c.g *= 1 - cien * 0.4; c.b *= 1 - cien * 0.55;
     kol.set([c.r, c.g, c.b], i * 3);
   }
