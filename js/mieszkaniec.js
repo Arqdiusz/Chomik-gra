@@ -1,12 +1,13 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=16";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=16";
-import { nowySen } from "./sen.js?v=16";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=16";
+import { GATUNKI } from "./gatunki.js?v=17";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=17";
+import { nowySen } from "./sen.js?v=17";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=17";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+const KESY = 3; // tyle chrupek zjada na raz, każdą przez 3 sekundy
 const ZABAWY = ["kopiec", "kapie", "siusia", "biega", "spi"]; // tego zbliżenie kamery nie przerywa
 // Kąpiel w piasku: od której sekundy co robi
 const KAPIEL = { myje: 0.6, drapie: 4, drugaLapka: 5.9, kreci: 7.8, turla: 9.6, otrzepuje: 14, koniec: 15.2 };
@@ -19,7 +20,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
   let kop = null, gl = 0, vGl = 0; // zabawa w kopcu i głębokość zakopania
   let katPrzed = 0, zakret = 0;
   const cel = new T.Vector2(), D = new T.Vector2(), p = new T.Vector3(0, 0, 8), bokS = new T.Vector3();
-  const poza = { siad: 0, krok: 0, mycie: 0, wech: 0, pije: 0, radosc: 0, kuli: 0, macha: 0, otrzep: 0, lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: 0 };
+  const poza = { siad: 0, krok: 0, mycie: 0, wech: 0, pije: 0, radosc: 0, kuli: 0, macha: 0, otrzep: 0, lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: 0, siega: 0, je: 0, kes: 0, policzki: 0 };
 
   // Miejsca, do których się wskakuje: droga (kolejne punkty skoku) i zabawa na miejscu.
   const MIEJSCA = {
@@ -35,7 +36,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     },
     // do miski podchodzi na siedząco, żeby główka była nad karmą, a nie w ściance
     miska: {
-      stan: "je", ile: 4, przed: () => [miska.x, miska.z - przeszkoda(miska)[2] - 20 * zw.skala],
+      stan: "je", ile: KESY * 3, przed: () => [miska.x, miska.z - przeszkoda(miska)[2] - 20 * zw.skala],
       droga: () => { const z = miska.z - Math.max(11 + 8 * zw.skala, 8 + zw.pyszczek.z); return [{ x: miska.x, y: wys(miska.x, z), z, kat: 0, siad: 1, ile: 0.9 }]; },
       powrot: () => ({ gora: 0, kat: 0, tylem: true, ile: 0.9, wstaje: 0.8 }), // wstaje dopiero za miską,
     },
@@ -257,7 +258,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
       if (d < 3 || k.t > 7) Object.assign(k, { faza: "glowka", t: 0, ile: los(1.6, 2.8), v: 0 });
       obroc(doKamery, dt);
     } else {
-      glKu = 15.2 * s;
+      glKu = 13 * s;
       if (k.t - dt === 0) syp(12, 13);
       obroc(blisko ? przodem + 0.2 : doKamery, dt);
       if (k.t > k.ile) {
@@ -365,8 +366,8 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
       else cosNowego();
     }
     const ku = {
-      siad: +["siedzi", "myje", "pije", "je"].includes(stan), krok: 0, mycie: stan === "myje" ? 1 : stan === "je" ? 0.55 : 0, wech: +(stan === "wacha"), pije: +(stan === "pije"),
-      radosc: +(radosc > 0), kuli: 0, macha: 0, otrzep: +(stan === "otrzep"), lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: +(stan === "spi"),
+      siad: +["siedzi", "myje", "pije", "je"].includes(stan), krok: 0, mycie: +(stan === "myje"), wech: +(stan === "wacha"), pije: +(stan === "pije"),
+      radosc: +(radosc > 0), kuli: 0, macha: 0, otrzep: +(stan === "otrzep"), lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: +(stan === "spi"), siega: 0, je: 0, kes: 0, policzki: 0,
     };
     let ukryte = false;
 
@@ -461,7 +462,13 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
       opieka.wypil(dt * 0.012);
     } else if (stan === "je") {
       obroc(0, dt);
-      ku.wech = 0.5 + 0.5 * Math.sin(t * 9); // chrupie
+      // sięga do miski, siada z chrupką w łapkach i skubie ją do końca; policzki robią się coraz pełniejsze
+      const u = KESY * 3 - czas, f = u % 3, { smoothstep } = T.MathUtils;
+      ku.siega = +(f < 0.55);
+      ku.je = +(f > 0.45 && f < 2.85);
+      poza.kes = ku.kes = f < 0.5 ? 0 : 1 - smoothstep(f, 0.95, 2.75);
+      ku.policzki = Math.min(1, (u + 1) / (KESY * 3)) * (0.85 + 0.15 * Math.sin(t * 21));
+      if (f > 1 && f < 2.7 && Math.random() < dt * 7) drobinki.sypnij(p.x + Math.sin(r.y) * 9 * zw.skala, p.y + 12 * zw.skala, p.z + Math.cos(r.y) * 9 * zw.skala, { sila: 3.5, duze: 0.45 });
     }
     else if (stan === "otrzep") {
       if (Math.random() < dt * 40) drobinki.sypnij(p.x + los(-2, 2), p.y + 8 * zw.skala, p.z + los(-2, 2), { sila: 8 });
@@ -495,6 +502,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     pozycja: p,
     get cel() { return [cel.x, cel.y, poCelu]; },
     get stan() { return stan; }, get czas() { return czas; }, get zw() { return zw; }, get kop() { return kop; },
+    get chrupie() { return stan === "je" && poza.kes > 0.05 && poza.kes < 0.98; },
     get miejsce() { return Object.keys(MIEJSCA).find((k) => MIEJSCA[k] === miejsce) ?? null; },
     // poziom, na którym zwierzątko widać (także gdy jest zakopane)
     gruntY: () => (stan === "kopiec" ? wys(p.x, p.z) - 9 * zw.skala : p.y),

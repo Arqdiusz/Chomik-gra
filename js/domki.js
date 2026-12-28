@@ -29,15 +29,11 @@ function wiele(rodzic, geo, lista) {
   m.castShadow = m.receiveShadow = true;
   rodzic.add(m);
 }
-function luk(w, h, S = T.Shape) {
-  const s = new S();
-  s.moveTo(-w, 0); s.lineTo(-w, h); s.absarc(0, h, w, Math.PI, 0, true); s.lineTo(w, 0); s.closePath();
-  return s;
-}
 // Wejście: miękka rama w kształcie łuku od z0 do z1.
 function wejscie(rodzic, kolor, z0, z1, w = 7, h = 5.4, grubosc = 1.7) {
-  const s = luk(w + grubosc, h);
-  s.holes.push(luk(w, h, T.Path));
+  const s = new T.Shape(), W = w + grubosc;
+  s.moveTo(-W, 0); s.lineTo(-W, h); s.absarc(0, h, W, Math.PI, 0, true); s.lineTo(W, 0);
+  s.lineTo(w, 0); s.lineTo(w, h); s.absarc(0, h, w, 0, Math.PI, false); s.lineTo(-w, 0); s.closePath();
   dodaj(rodzic, new T.ExtrudeGeometry(s, { depth: z1 - z0, bevelSize: 0.5, bevelThickness: 0.6, bevelSegments: 5, curveSegments: 72 }), kolor, 0, 0, z0);
 }
 
@@ -68,7 +64,7 @@ function drewniany() {
   wiele(d, new T.CapsuleGeometry(1.75, 30, 8, 18), bale);
   wiele(d, kula(1), konce);
   // wnętrze: ściany widać tylko od środka, w głębi ciemniejsze
-  const izba = new T.BoxGeometry(W * 2 - 3, 17, G * 2 + 1, 1, 1, 6).translate(0, 8.5, 0), ip = izba.attributes.position, ik = [], c1 = new T.Color(CIEMNO), c2 = new T.Color(0x94603f), c = new T.Color();
+  const izba = new T.BoxGeometry(W * 2 - 4.4, 17, 22.6, 1, 1, 6).translate(0, 8.5, 1.4), ip = izba.attributes.position, ik = [], c1 = new T.Color(CIEMNO), c2 = new T.Color(0x94603f), c = new T.Color();
   for (let i = 0; i < ip.count; i++) {
     c.copy(c1).lerp(c2, smoothstep(ip.getZ(i), -G, G + 4) * (ip.getY(i) < 1 ? 1 : 0.7));
     ik.push(c.r, c.g, c.b);

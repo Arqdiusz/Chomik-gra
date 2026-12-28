@@ -1,22 +1,23 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=16";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=16";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=16";
-import { zbudujDrobinki } from "./drobinki.js?v=16";
-import { KATALOG } from "./dodatki.js?v=16";
-import { nowaOpieka } from "./opieka.js?v=16";
-import { nowySklep } from "./sklep.js?v=16";
-import { otoczenie } from "./otoczenie.js?v=16";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=16";
-import { pelnyEkran } from "./ekran.js?v=16";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=16";
-import { TROCINY } from "./dodatki/trociny.js?v=16";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=16";
+import { GATUNKI } from "./gatunki.js?v=17";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=17";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=17";
+import { zbudujDrobinki } from "./drobinki.js?v=17";
+import { KATALOG } from "./dodatki.js?v=17";
+import { nowaOpieka } from "./opieka.js?v=17";
+import { nowySklep } from "./sklep.js?v=17";
+import { otoczenie } from "./otoczenie.js?v=17";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=17";
+import { pelnyEkran } from "./ekran.js?v=17";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=17";
+import { TROCINY } from "./dodatki/trociny.js?v=17";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=17";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
 const renderer = new T.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+let ostrosc = Math.min(devicePixelRatio, 2);
+renderer.setPixelRatio(ostrosc);
 renderer.shadowMap.enabled = true;
 renderer.toneMapping = T.NeutralToneMapping; // jasne miejsca łagodnie gasną zamiast się wypalać
 renderer.toneMappingExposure = 1.02;
@@ -466,9 +467,29 @@ sklep.przywroc();
 odswiez();
 setInterval(() => { opieka.czas(); opieka.zapisz(); odswiez(); }, 5000);
 addEventListener("pagehide", () => opieka.zapisz());
+// Gdy telefon nie nadąża (poniżej ok. 38 klatek na sekundę), obraz robi się stopniowo oszczędniejszy: najpierw cienie, potem ostrość.
+let klatek = 0, czasKlatek = 0;
+function pilnujPlynnosci(ms) {
+  if (ms > 250) return; // powrót z innej karty
+  czasKlatek += ms;
+  if (++klatek < 90) return;
+  const wolno = czasKlatek / klatek > 26;
+  klatek = czasKlatek = 0;
+  if (!wolno || document.hidden) return;
+  if (slonce.shadow.mapSize.x > 1024) {
+    slonce.shadow.mapSize.set(1024, 1024);
+    slonce.shadow.map?.dispose();
+    slonce.shadow.map = null;
+  } else if (ostrosc > 1) {
+    ostrosc = Math.max(1, ostrosc - 0.25);
+    renderer.setPixelRatio(ostrosc);
+    rozmiar();
+  }
+}
 let ostatni = 0, nastepnyKes = 0;
 renderer.setAnimationLoop((ms) => {
   const dt = Math.min(0.05, (ms - ostatni) / 1000 || 0), t = ms / 1000;
+  pilnujPlynnosci(ms - ostatni);
   ostatni = ms;
   zachowanie(dt, t);
   ustawKamere(dt);
@@ -486,7 +507,7 @@ renderer.setAnimationLoop((ms) => {
   sklep.ruch();
   pomoce.ruch(sklep.wlaczony ? "sklep" : swiat.blisko ? "blisko" : "klatka");
   // chrupanie i łykanie słychać, gdy chomik je albo pije
-  if ((pupil.stan === "je" || pupil.stan === "pije") && t > nastepnyKes) {
+  if ((pupil.chrupie || pupil.stan === "pije") && t > nastepnyKes) {
     graj(pupil.stan === "je" ? "chrup" : "lyk");
     nastepnyKes = t + (pupil.stan === "je" ? 0.24 : 0.36);
   }

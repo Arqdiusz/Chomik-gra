@@ -7,7 +7,7 @@ const lustro = ([x, y, z], r) => [[[-x, y, z], r], [[x, y, z], r]];
 
 const chomik = {
   nazwy: ["Maluszek", "Podrostek", "Dorosły chomik"],
-  skala: [0.58, 0.75, 0.92],
+  skala: [0.66, 0.79, 0.92],
   glowaSkala: [1.32, 1.14, 1.02],
   futro: [0xffcf9e, 0xffb765, 0xf9a54a],
   grzbiet: [0xf9bf88, 0xf09c48, 0xe0832f],

@@ -1,12 +1,12 @@
 // Wyposażenie klatki, które można podmieniać: trociny, miska, kołowrotek, kuweta, wanienka, domek i tło.
 // `KATALOG` to spis, `ustawDodatek(kategoria, klucz)` podmienia. Nowa rzecz do wyboru = nowy wpis w odpowiednim pliku w js/dodatki/ (domki są w domki.js).
 import * as T from "../vendor/three.min.js";
-import { DOMKI } from "./domki.js?v=16";
-import { TROCINY } from "./dodatki/trociny.js?v=16";
-import { MISKI, KUWETY, WANIENKI } from "./dodatki/naczynia.js?v=16";
-import { KOLOWROTKI } from "./dodatki/kolowrotki.js?v=16";
-import { TLA, SKALA } from "./dodatki/tla.js?v=16";
-import { dodaj, kula, kopczyk, sprzatnij, wSrodku } from "./dodatki/pomoc.js?v=16";
+import { DOMKI } from "./domki.js?v=17";
+import { TROCINY } from "./dodatki/trociny.js?v=17";
+import { MISKI, KUWETY, WANIENKI } from "./dodatki/naczynia.js?v=17";
+import { KOLOWROTKI } from "./dodatki/kolowrotki.js?v=17";
+import { TLA, SKALA } from "./dodatki/tla.js?v=17";
+import { dodaj, kula, kopczyk, sprzatnij, wSrodku } from "./dodatki/pomoc.js?v=17";
 
 // Miejsca zabawy. Reszta pól (r, podloga, h, sciana, obrot, wejscie, kryje) zależy od wybranego przedmiotu.
 export const KUWETA = { x: -74, z: 34, r: 15, podloga: 2.1, obrot: 0 };
@@ -60,7 +60,7 @@ export function zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, po
   plama.castShadow = false;
   const kupki = Array.from({ length: 9 }, (_, i) => {
     const k = dodaj(brud, kula(1), 0x7a4b34);
-    k.scale.set(0.95, 0.55, 0.6);
+    k.scale.set(1.35, 0.8, 0.85);
     k.rotation.y = i * 1.7;
     k.visible = false;
     return k;
@@ -69,7 +69,7 @@ export function zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, po
     kupki.forEach((k, i) => {
       let x = Math.cos(i * 2.4) * (4 + (i % 3) * 2.2), z = Math.sin(i * 2.4) * (3 + (i % 3) * 1.8);
       while (!wSrodku(obrys, x * 1.25, z * 1.25) && Math.hypot(x, z) > 1) { x *= 0.9; z *= 0.9; }
-      k.position.set(x, 0.4, z);
+      k.position.set(x, 0.55, z);
     });
   }
   let ileKupek = 0;
