@@ -65,3 +65,22 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Drewniany domek wydrążyć w środku (teraz ma tylko ciemną płaszczyznę), jeśli chomik ma wchodzić do domków.
 - Poczekać na uwagi autora po teście na telefonie (wygląd, płynność, wygoda obracania).
 - Pomysły: spanie w domku, bieg w kołowrotku, dźwięki.
+
+### Przegląd v1.1 (od najważniejszych)
+Etap w nawiasie: I = interfejs, G = grafika i animacje, T = test.
+1. (I, G) Brak dźwięku i wibracji. Dodać ciche dźwięki akcji i duży przycisk wyciszenia.
+2. (I) Brak podpowiedzi na start: nie wiadomo, co dotykać ani skąd są serduszka. Animowana rączka przy pierwszych: karma, woda, kuweta, sklepik.
+3. (I) Kółka 🥕💧✨ wyglądają jak przyciski, a nie reagują (`pointer-events:none`). Dotknięcie ma pokazać, gdzie to zrobić (strzałka, najazd) albo zawołać chomika.
+4. (I) Potrzeby nie są pokazane w klatce (np. dymek nad pustą miską, brudną kuwetą, górką).
+5. (I) Sklepik: tła i trociny to same kolorowe prostokąty; potrzebne obrazki.
+6. (I) Sklepik: przy braku serduszek cena tylko blednie. Pokazać, ile brakuje (pasek), i wyraźniej oznaczyć „dotknij drugi raz, żeby kupić”.
+7. (I) Panel sklepiku zasłania pół klatki, a ucięty ostatni kafelek to jedyny znak przewijania. Niższe kafelki i strzałki.
+8. (I) Cele dotyku 44–52 px: powiększyć do ok. 60 px (✕, sklepik, dymki). Przyciski bez stanu „wciśnięty”, panele pojawiają się skokowo.
+9. (I) Emoji jako ikony wyglądają inaczej na każdym telefonie i odstają od stylu. Zrobić własny spójny zestaw.
+10. (G) Górki trocin za klatką wyglądają jak rozlane plamy, a brud w kuwecie to ledwie widoczne kropki.
+11. (G) Na starcie maluszek jest malutki i ginie w trocinach; rozważyć bliższy kadr lub większy etap 1.
+12. (G) Poidełko u góry prawie niewidoczne; przednia i boczna krata zostawiają półprzezroczyste „duchy” po prawej.
+13. (G) Płaskie światło i pastele zlewają się (klatka, trociny, łąka, na plaży i zimą najbardziej). Więcej kontrastu i cieni kontaktowych.
+14. (T) Ok. 880 wywołań rysowania i 2 mln trójkątów na klatkę (z cieniami): sprawdzić płynność na średnim telefonie, scalić drobne siatki.
+15. (I) Desktop 1366×768: przyciski i napisy bardzo małe względem ekranu; skalować interfejs.
+
