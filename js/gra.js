@@ -70,7 +70,7 @@ function ustawEtap(e) {
 ustawEtap(etap);
 function zachowanie(dt, t) {
   pupil.ruch(dt, t, swiat);
-  zabawki.ruch(dt, swiat.blisko, pupil.wPniu);
+  zabawki.ruch(dt, swiat.blisko, pupil.wPniu, pupil.zajety);
   if ((doZabawki -= dt) < 0 && !swiat.blisko && !sklep?.wlaczony && pupil.nudziSie) wyczaruj();
   drobinki.ruch(dt);
   okruszki.ruch(dt);
@@ -221,13 +221,20 @@ function porzadki(co) {
   }
   doZabawki = Math.max(doZabawki, 30);
 }
+let mruknal = 0;
 // prośba do chomika: gdy jest zadbany, może odmówić, a chmurka pokazuje wtedy, co woli
 function popros(co) {
   if (performance.now() < Math.max(cisza.reszta ?? 0, cisza[co] ?? 0)) return;
-  const woli = pupil.popros(co);
-  if (!woli) return mysli.ukryj();
-  mysli.pokaz(woli);
-  graj("mrr");
+  const odp = pupil.popros(co);
+  if (!odp) return mysli.ukryj();
+  if (odp.robi) { // zajęty: kończy swoje, a chmurka przypomina, co teraz robi
+    if (mysli.widac || performance.now() - mruknal < 3400) return; // dziecko stuka raz za razem: jedna odpowiedź wystarczy
+    mruknal = performance.now();
+    mysli.pokaz(odp.robi);
+    return graj("mrr");
+  }
+  mysli.pokaz(odp.woli);
+  graj("nie");
 }
 function ruchMysli(dt) {
   const { zw, pozycja: p } = pupil;

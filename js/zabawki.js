@@ -121,12 +121,12 @@ export function noweZabawki(scena, { przyPufie, przyKoncu } = {}) {
         for (const o of omijane.splice(0)) PRZESZKODY.splice(PRZESZKODY.indexOf(o), 1);
       }, () => { faza = "nie ma"; model.visible = false; przyKoncu?.(); });
     },
-    // zBliska: kamera jest przy chomiku; kora robi się wtedy trochę przezroczysta, gdy on jest w środku
-    ruch(dt, zBliska, wSrodku) {
+    // zajety: chomik kończy co innego, więc zabawka na niego czeka; zBliska: kamera jest przy chomiku; kora robi się wtedy trochę przezroczysta, gdy on jest w środku
+    ruch(dt, zBliska, wSrodku, zajety) {
       magia.ruch(dt);
       if (faza !== "nie ma" && !policzone) rusz(dt);
       policzone = false;
-      if (faza === "czeka" && (czas -= dt) < 0) this.znikaj();
+      if (faza === "czeka" && !zajety && (czas -= dt) < 0) this.znikaj();
       if (!modele.tunel?.visible) return;
       const ku = zBliska && wSrodku ? 0.4 : 1;
       if (Math.abs(ku - widac) < 0.005) return;

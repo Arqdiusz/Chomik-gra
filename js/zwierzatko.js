@@ -247,7 +247,8 @@ export function zbudujZwierzatko(g, etap) {
           const o = new T.Mesh(new T.SphereGeometry(1.07, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshPhysicalMaterial({ color: g.powieki, side: T.DoubleSide, roughness: 0.9, sheen: 0.5, sheenColor: new T.Color(0xfff0d8) }));
           o.scale.y = k;
           oczodol.add(o);
-          powieki.push([o, k]);
+          o.rotation.order = "ZXY";
+          powieki.push([o, k, s]);
         }
       }
       oko.add(oczodol);
@@ -309,6 +310,7 @@ export function zbudujZwierzatko(g, etap) {
     glowa.add(usmiech);
   }
   const linie = []; // uśmiech znika, gdy pyszczek się otwiera
+  let podkowka = null; // smutna buzia zamiast uśmiechu
   if (g.usmiech) {
     // kreska od noska w dół i uśmiech biegnący pod poduszeczkami
     const naPyszczku = (x, y) => naSkorze(glowaSdf, v3(0, -1.9, 2.5 + PYSK), v3(x, y, 3.4), PYSK ? 0.05 : 0.02);
@@ -317,9 +319,11 @@ export function zbudujZwierzatko(g, etap) {
       const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pkt), 40, r, 8), kreska);
       glowa.add(m);
       linie.push(m);
+      return m;
     };
     linia([[0, 0.35], [0, -0.3], [0, -0.95]].map((q) => naPyszczku(...q)), 0.055);
     linia(Array.from({ length: 17 }, (_, i) => { const x = (i / 8 - 1) * 1.75, a = Math.abs(x); return naPyszczku(x, -0.98 - 0.42 * Math.sin(Math.min(1, a / 1.5) * Math.PI / 2) + 0.95 * Math.max(0, a - 0.95) ** 1.5); }), 0.065);
+    podkowka = linia(Array.from({ length: 13 }, (_, i) => { const x = (i / 6 - 1) * 1.6; return naPyszczku(x, -0.95 - 0.42 * x * x); }), 0.1);
   }
   if (g.czub) {
     // kosmyk między uszami: 1 = krótki, 2 = długa, rozczochrana grzywka opadająca na czoło
@@ -814,7 +818,10 @@ export function zbudujZwierzatko(g, etap) {
     const wesole = Math.max(radosc, mycie, macha, otrzep, drap, bryla ? 0 : je) > 0.5; // żywy chomik je z otwartymi oczami
     const zamkniete = spi > 0.5 || ziewa > 0.45 || bok > 0.6;
     const zamk = wesole || zamkniete ? 1 : Math.max(1 - zy.powieka, smutek * 0.4, ziewa);
-    for (const [o, k] of powieki) o.rotation.x = k > 0 ? lerp(-1.15, 0.78, zamk) : lerp(1.45, 0.8, zamk);
+    for (const [o, k, s] of powieki) {
+      o.rotation.x = k > 0 ? lerp(-1.15, 0.78, zamk) : lerp(1.45, 0.8, zamk);
+      o.rotation.z = k > 0 && !wesole ? -s * smutek * 0.5 * (1 - smoothstep(zamk, 0.6, 0.95)) : 0; // smutne powieki opadają na zewnątrz
+    }
     for (const [oko, luk] of oczy) {
       if (bryla) {
         oko.children[0].scale.z = g.oczy.r * lerp(0.8, 0.3, zamk);
@@ -849,7 +856,7 @@ export function zbudujZwierzatko(g, etap) {
       paszcza.scale.set(0.55 + 0.45 * ziewa, ziewa, 0.4 + 0.6 * ziewa);
       zuchwa.position.y = -3.3 * ziewa; // broda opada razem z pyszczkiem
     }
-    for (const l of linie) l.visible = !!bryla || ziewa < 0.12;
+    linie.forEach((l, i) => { l.visible = (!!bryla || ziewa < 0.12) && (i === 0 || (l === podkowka) === smutek > 0.5); });
     jezyk.visible = !bryla && pije > 0.5;
     jezyk.scale.z = 0.7 + sin(t * 12) * 0.4;
   }

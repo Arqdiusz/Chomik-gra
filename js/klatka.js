@@ -248,7 +248,7 @@ export function zbudujKlatke(scena) {
   }
 
   // ── Domek: jeden z DOMKI, można go podmienić w trakcie gry ──
-  const dom = new T.Group(), zaslonaDomku = { srodek: new T.Vector3(-68, 15, -34), r: 19, grupa: dom, miejsce: "domek" };
+  const dom = new T.Group();
   dom.position.set(-68, 0, -34);
   dom.rotation.y = 0.35;
   scena.add(dom);
@@ -261,10 +261,6 @@ export function zbudujKlatke(scena) {
     });
     dom.clear();
     dom.add((DOMKI[co] ?? DOMKI.drewniany).zbuduj());
-    // nowe materiały do przezroczystości, gdy domek zasłania chomika
-    zaslonaDomku.widac = 1;
-    zaslonaDomku.materialy = new Set();
-    dom.traverse((o) => o.isMesh && zaslonaDomku.materialy.add(o.material));
   };
 
   // ── Poidełko: butelka na płotku, rurka z kulką skierowana do środka ──
@@ -310,8 +306,9 @@ export function zbudujKlatke(scena) {
       });
     },
   };
-  // duże przedmioty, które mogą zasłonić chomika: środek, promień, grupa
-  const zaslony = [zaslonaDomku];
+  // duże przedmioty, które robią się przezroczyste, gdy zasłaniają chomika: środek, promień, grupa.
+  // Domku tu nie ma: autor chce, żeby zawsze był pełny.
+  const zaslony = [];
   const dodatki = zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, postawDomek });
   const miska = { ...MISKA, ustawPoziom: dodatki.ustawKarme };
   return { poidelko, miska, zaslony, toaleta: dodatki.toaleta, kolowrotek: dodatki.kolowrotek, kratka, przesunKopiec, cienPrzyRzeczach, postawDomek, dodatki };
