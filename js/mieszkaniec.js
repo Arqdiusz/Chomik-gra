@@ -12,7 +12,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
   const { poidelko, toaleta, przesunKopiec } = klatka;
   let zw, stan = "siedzi", czas = 2, poCelu = null, radosc = 0, blisko = false;
   let miejsce = null, skok = null; // gdzie teraz jest (kuweta, słoik, kopiec) i ewentualny skok
-  let v = 0, faza = 0, doPrzerwy = 2, przerwa = 0; // chód: prędkość, faza łapek, krótkie przystanki
+  let v = 0, faza = 0, doPrzerwy = 2, przerwa = 0, najblizej = 0, bezPostepu = 0; // chód: prędkość, faza łapek, krótkie przystanki
   let kop = null, gl = 0, vGl = 0; // zabawa w kopcu i głębokość zakopania
   let katPrzed = 0, zakret = 0;
   const cel = new T.Vector2(), D = new T.Vector2(), p = new T.Vector3(0, 0, 8), pq = new T.Vector3(), bokS = new T.Vector3();
@@ -64,6 +64,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     poCelu = potem;
     przerwa = 0;
     doPrzerwy = los(1.2, 3.5);
+    najblizej = 1e9;
     nowyStan("idzie", 28);
   }
   function skocz(droga, nowe, potem) {
@@ -120,8 +121,8 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     const l = Math.random();
     if (miejsce) losujCel(); // najpierw wyskakuje
     else if (stan !== "idzie" && l < 0.36) losujCel();
-    else if (l < 0.5) idzDo("kopiec");
-    else if (l < 0.62) idzDo("sloik");
+    else if (l < 0.47) idzDo("kopiec");
+    else if (l < 0.6) idzDo("sloik");
     else if (l < 0.7) idzDo("kuweta");
     else if (l < 0.79) idzPic();
     else if (l < 0.87) nowyStan("myje", 3.5);
@@ -200,7 +201,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
       vGl += ((glKu - gl) * 130 - vGl * 14) * (dt / 2);
       gl += vGl * (dt / 2);
     }
-    const h = 10 + (k.faza === "jedzie" ? Math.sin(t * 14) * 0.5 * Math.min(1, k.v / 8) : -1);
+    const h = 13 + (k.faza === "jedzie" ? Math.sin(t * 14) * 0.5 * Math.min(1, k.v / 8) : -1);
     przesunKopiec(p.x, p.z, KOPIEC.h + (h - KOPIEC.h) * Math.min(1, dt * 6));
     p.y = wys(p.x, p.z) - gl;
   }
@@ -243,6 +244,9 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
           doPrzerwy = los(1.2, 3.5);
         }
         const stoi = przerwa > 0;
+        // gdyby coś zagrodziło drogę, po chwili wymyśla sobie co innego
+        if (d < najblizej - 0.5) { najblizej = d; bezPostepu = 0; }
+        else if (!stoi && (bezPostepu += dt) > 5) { poCelu = null; czas = 0; bezPostepu = 0; }
         const skret = stoi ? 0 : obroc(Math.atan2(D.x, D.y), dt, 7);
         const vKu = stoi ? 0 : Math.min(zw.predkosc, 5 + d * 2) * Math.max(0.12, Math.cos(Math.min(1.5, skret)));
         v += (vKu - v) * Math.min(1, dt * (stoi ? 10 : 6));

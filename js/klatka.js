@@ -1,13 +1,14 @@
 // Sceneria: łąka z drzewami i krzakami, kolorowa kuweta, trociny z kopcem,
-// domek-grzybek, kołowrotek, miska, poidełko, kuweta i słoik z piaskiem.
+// drewniany domek, kołowrotek, miska, poidełko, kuweta i słoik z piaskiem.
 import * as T from "../vendor/three.min.js";
+import { zbudujDomek } from "./domek.js?v=5";
 
 export const POL = 96, GLEB = 56; // połowa szerokości i głębokości wybiegu
 export const POIDLO = { x: POL - 1, z: 4 };
 export const PRZESZKODY = [ // x, z, promień
   [-68, -34, 19], [62, -41, 16], [-20, 43, 10], [-74, 34, 15], [60, 30, 22],
 ];
-export const KOPIEC = { x: -4, z: -26, r: 21, h: 10 }; // górka trocin; wędruje po klatce, gdy zwierzątko jest w środku
+export const KOPIEC = { x: -4, z: -26, r: 20, h: 13 }; // górka trocin; wędruje po klatce, gdy zwierzątko jest w środku
 export const KUWETA = { x: -74, z: 34, r: 15, podloga: 2.1 };
 // Pękaty słoik po przyprawach, leży na skosie szyjką w stronę środka klatki. x, y, z to środek brzuśca.
 const NACHYL = (28 * Math.PI) / 180, SZYJKA = new T.Vector3(-0.96, 0, 0.28); // kierunek szyjki w poziomie
@@ -138,11 +139,17 @@ export function zbudujKlatke(scena) {
   const KOL = 160, RZ = 96, sciolka = new T.PlaneGeometry(X * 2, Z * 2, KOL, RZ).rotateX(-Math.PI / 2);
   const pp = sciolka.attributes.position, pn = sciolka.attributes.normal, barwy = [];
   const jasny = new T.Color(0xffedc4), ciemny = new T.Color(0xf7cf90), barwa = new T.Color(), nor = new T.Vector3();
-  const uloz = (i) => { // wysokość i nachylenie jednego wierzchołka
+  const kolory = new T.BufferAttribute(new Float32Array(pp.count * 3), 3), DOL = new T.Color(0xe0a45c), GORA = new T.Color(0xfff4d6);
+  const uloz = (i) => { // wysokość, nachylenie i kolor jednego wierzchołka
     const x = pp.getX(i), z = pp.getZ(i), y = wys(x, z);
     pp.setY(i, y);
     nor.set(y - wys(x + 0.5, z), 0.5, y - wys(x, z + 0.5)).normalize();
     pn.setXYZ(i, nor.x, nor.y, nor.z);
+    // kopiec jest ciemniejszy u podnóża i jaśniejszy na czubku, żeby było go widać z daleka
+    const d = Math.hypot(x - KOPIEC.x, (z - KOPIEC.z) * 1.15) / KOPIEC.r;
+    barwa.fromArray(barwy, i * 3);
+    if (d < 1.1) barwa.lerp(DOL, 0.55 * Math.max(0, 1 - Math.abs(d - 0.82) / 0.28)).lerp(GORA, 0.8 * Math.max(0, 1 - d / 0.6));
+    barwa.toArray(kolory.array, i * 3);
   };
   for (let i = 0; i < pp.count; i++) {
     let x = pp.getX(i), z = pp.getZ(i);
@@ -153,12 +160,12 @@ export function zbudujKlatke(scena) {
       z = Math.sign(z) * (Z - R + (rz / rd) * R);
     }
     pp.setXYZ(i, x, 0, z);
-    uloz(i);
     barwa.copy(ciemny).lerp(jasny, 0.5 + 0.3 * Math.sin(x * 0.5 + z * 0.8) + los(-0.2, 0.2));
     barwy.push(barwa.r, barwa.g, barwa.b);
+    uloz(i);
   }
-  sciolka.setAttribute("color", new T.Float32BufferAttribute(barwy, 3));
-  dodaj(sciolka, mat(0xffffff, { vertexColors: true, roughness: 1 }), 0, 0, 0, scena, false).frustumCulled = false;
+  sciolka.setAttribute("color", kolory);
+  dodaj(sciolka, mat(0xffffff, { vertexColors: true, roughness: 1 }), 0, 0, 0, scena).frustumCulled = false;
 
   // pierwsze NA_KOPCU płatków jedzie razem z kopcem, reszta leży i tylko się na nim unosi
   const PLATKI = 1500, NA_KOPCU = 260, platki = new T.InstancedMesh(new T.SphereGeometry(1, 8, 5), mat(0xffffff), PLATKI), o = new T.Object3D(), opis = [];
@@ -196,7 +203,7 @@ export function zbudujKlatke(scena) {
     const c0 = Math.max(0, Math.floor((x0 + X) / dx)), c1 = Math.min(KOL, Math.ceil((x1 + X) / dx));
     const w0 = Math.max(0, Math.floor((z0 + Z) / dz)), w1 = Math.min(RZ, Math.ceil((z1 + Z) / dz));
     for (let w = w0; w <= w1; w++) for (let c = c0; c <= c1; c++) uloz(w * k + c);
-    for (const a of [pp, pn]) {
+    for (const a of [pp, pn, kolory]) {
       a.addUpdateRange(w0 * k * 3, (w1 - w0 + 1) * k * 3);
       a.needsUpdate = true;
     }
@@ -207,32 +214,11 @@ export function zbudujKlatke(scena) {
     platki.instanceMatrix.needsUpdate = true;
   }
 
-  // ── Domek-grzybek ──
-  const dom = new T.Group();
+  // ── Drewniany domek ──
+  const dom = zbudujDomek();
   dom.position.set(-68, 0, -34);
-  scena.add(dom);
-  const profil = [[0, 0], [13, 0], [13.5, 3], [12.2, 9], [11.4, 16], [0, 17]].map(([x, y]) => new T.Vector2(x, y));
-  dodaj(new T.LatheGeometry(new T.SplineCurve(profil.slice(1, 5)).getPoints(20), 40), mat(0xfff6e6, { side: T.DoubleSide }), 0, 0, 0, dom);
-  dodaj(new T.SphereGeometry(19, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), 0xff7f8e, 0, 14.5, 0, dom).scale.y = 0.78;
-  const spod = dodaj(new T.SphereGeometry(19, 40, 12), 0xffe6e0, 0, 14.5, 0, dom);
-  spod.scale.y = 0.1;
-  for (const [a, b, r] of [[0.1, 0.75, 3.6], [0.9, 0.95, 2.7], [-0.75, 0.9, 3], [0.55, 0.3, 2.6], [-0.35, 0.28, 2.3], [2, 0.7, 3.4], [-2, 0.7, 3.4]]) {
-    const n = new T.Vector3(Math.sin(a) * Math.sin(b * 1.4), Math.cos(b * 1.4), Math.cos(a) * Math.sin(b * 1.4));
-    const k = dodaj(kula(r), 0xffffff, n.x * 18.6, 14.5 + n.y * 18.6 * 0.78, n.z * 18.6, dom);
-    k.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), n);
-    k.scale.z = 0.25;
-  }
-  const luk = (w, h) => {
-    const s = new T.Shape();
-    s.moveTo(-w, 0); s.lineTo(-w, h); s.absarc(0, h, w, Math.PI, 0, true); s.lineTo(w, 0);
-    return s;
-  };
-  const drzwi = new T.Group();
-  drzwi.position.set(0, 0, 12.2);
-  dom.add(drzwi);
-  dodaj(new T.ExtrudeGeometry(luk(7.4, 5.4), { depth: 1.2, bevelSize: 0.5, bevelThickness: 0.5 }), 0xffc27a, 0, 0, 0, drzwi);
-  dodaj(new T.ShapeGeometry(luk(5.8, 5)), new T.MeshBasicMaterial({ color: 0x8a5a4a }), 0, 0, 1.9, drzwi, false);
   dom.rotation.y = 0.35;
+  scena.add(dom);
 
   // ── Kołowrotek ──
   const kolo = new T.Group();
@@ -302,7 +288,7 @@ export function zbudujKlatke(scena) {
   };
   // duże przedmioty, które mogą zasłonić chomika: środek, promień, grupa
   const zaslony = [
-    { srodek: new T.Vector3(-68, 13, -34), r: 19, grupa: dom },
+    { srodek: new T.Vector3(-68, 15, -34), r: 19, grupa: dom },
     { srodek: new T.Vector3(62, 16, -41), r: 16, grupa: stojak },
   ];
   // ── Kuweta z drobnym piaskiem: na siusiu i kupki ──
