@@ -1,0 +1,92 @@
+<!doctype html>
+<!-- Szkice dodatków do sklepiku. Adres: ?co=trociny|miski|kolowrotki|kuwety|wanienki|tla&nr=0..5 -->
+<html lang="pl">
+<meta charset="utf-8">
+<title>Szkice dodatków</title>
+<style>html,body{margin:0;height:100%;overflow:hidden}canvas{display:block;width:100%;height:100%}</style>
+<canvas></canvas>
+<script type="module">
+import * as T from "../../vendor/three.min.js";
+import { zbudujKlatke, KUWETA, SLOIK, wys } from "../../js/klatka.js";
+import { zbudujChomika } from "../../js/chomik.js";
+import { MISKI, KUWETY, WANIENKI } from "./naczynia.js";
+import { KOLOWROTKI } from "./kolowrotki.js";
+import { TLA } from "./tla.js";
+import { TROCINY } from "./trociny.js";
+
+const q = new URLSearchParams(location.search), co = q.get("co") ?? "tla", nr = +(q.get("nr") ?? 0);
+const r = new T.WebGLRenderer({ canvas: document.querySelector("canvas"), antialias: true, preserveDrawingBuffer: true });
+r.shadowMap.enabled = true;
+r.setPixelRatio(devicePixelRatio);
+r.setSize(innerWidth, innerHeight, false);
+// światła takie same jak w gra.js
+const scena = new T.Scene(), kamera = new T.PerspectiveCamera(35, innerWidth / innerHeight, 1, 1900);
+const niebo = new T.HemisphereLight(0xffffff, 0xffe4d0, 2.3), slonce = new T.DirectionalLight(0xfff1dc, 1.7);
+slonce.position.set(-35, 90, 70);
+slonce.castShadow = true;
+slonce.shadow.mapSize.set(2048, 2048);
+slonce.shadow.radius = 5;
+slonce.shadow.normalBias = 0.4;
+Object.assign(slonce.shadow.camera, { left: -118, right: 118, top: 90, bottom: -90, far: 300 });
+scena.add(niebo, slonce);
+const { zaslony } = zbudujKlatke(scena);
+const przy = (x, z, d = 1) => scena.children.filter((o) => (o.isMesh || o.isGroup) && !o.isInstancedMesh && Math.hypot(o.position.x - x, o.position.z - z) < d && o.position.lengthSq() > 1);
+
+const wybor = Object.values({ miski: MISKI, kolowrotki: KOLOWROTKI, kuwety: KUWETY, wanienki: WANIENKI, tla: TLA, trociny: TROCINY }[co])[nr];
+let cel = new T.Vector3(0, 9, 0), kat = 0, pion = 0.3, dal = 0;
+const chomik = zbudujChomika(co === "miski" ? 0 : 1), c = chomik.grupa;
+scena.add(c);
+const wstaw = (g, x, z, y = 0) => { g.position.set(x, y, z); scena.add(g); return g; };
+if (co === "miski") {
+  przy(-20, 32, 9).forEach((o) => (o.visible = false));
+  wstaw(wybor[1](), -20, 24, 0.7);
+  c.position.set(-20, wys(-20, 8), 7); chomik.poza({ siad: 1, t: 1 });
+  cel.set(-20, 6, 19); dal = 66; pion = 0.5;
+} else if (co === "kolowrotki") {
+  zaslony[1].grupa.visible = false;
+  const g = wstaw(wybor[1](), 40, -18, 0.6); g.rotation.y = -0.35;
+  przy(SLOIK.x, SLOIK.z).forEach((o) => (o.visible = false));
+  const talerz = wybor[0] === "Latający talerz";
+  // chomik biegnie w kole
+  g.add(c); c.scale.multiplyScalar(0.78); c.rotation.set(0, Math.PI / 2, 0);
+  const osY = g.userData.kolo.position.y;
+  c.position.set(-0.5, talerz ? 7.4 : osY - 12.2, talerz ? 5 : 0.6);
+  if (talerz) c.rotation.set(0.35, Math.PI / 2, 0, "XYZ");
+  chomik.poza({ krok: 1, faza: 1, t: 1 });
+  cel.set(40, 18, -18); dal = 92; kat = -0.12; pion = 0.2;
+} else if (co === "kuwety") {
+  przy(KUWETA.x, KUWETA.z).forEach((o) => (o.visible = false));
+  zaslony[0].grupa.visible = false;
+  const igloo = wybor[0].startsWith("Igloo");
+  wstaw(wybor[1](), -46, 14, 0.6);
+  c.position.set(-46, igloo ? 2.2 : 2.7, igloo ? 21 : 13); c.rotation.y = 0.15;
+  chomik.poza({ siad: igloo ? 0 : 1, t: 1 });
+  cel.set(-46, 8, 13); dal = 82; pion = igloo ? 0.26 : 0.48;
+} else if (co === "wanienki") {
+  przy(SLOIK.x, SLOIK.z).forEach((o) => (o.visible = false));
+  wstaw(wybor[1](), 36, 14, 0.6);
+  c.position.set(36, 4.6, 14); chomik.poza({ siad: 1, radosc: 1, t: 1 });
+  cel.set(36, 11, 13); dal = 84; pion = 0.42;
+} else {
+  c.position.set(-18, wys(-18, 6), 8); c.rotation.y = 0.2; chomik.poza({ siad: 1, t: 1 });
+  cel.y = 21; pion = 0.24;
+  dal = Math.max(89 / (Math.tan((35 * Math.PI) / 360) * kamera.aspect), 36 / Math.tan((35 * Math.PI) / 360)) + 45;
+  if (co === "tla") {
+    // stara okolica znika: łąka, drzewa i kwiatki
+    scena.children.filter((o) => o.geometry?.type === "CircleGeometry" || (o.isInstancedMesh && !o.frustumCulled) || (o.isGroup && Math.abs(o.position.y + 5) < 0.01)).forEach((o) => scena.remove(o));
+    const s = wybor[1](scena);
+    if (s) { niebo.intensity = s.niebo; niebo.color.set(s.barwaNieba); niebo.groundColor.set(s.barwaZiemi); slonce.intensity = s.slonce; slonce.color.set(s.barwaSlonca); }
+  } else {
+    scena.children.find((o) => o.geometry?.type === "ExtrudeGeometry").position.y = -0.6; // dno nie prześwituje w dołkach
+    wybor[1](scena);
+    cel.set(-4, 6, 0); dal = 150; pion = 0.42;
+  }
+}
+kat += +(q.get("obrot") ?? 0);
+kamera.position.set(Math.sin(kat) * Math.cos(pion), Math.sin(pion), Math.cos(kat) * Math.cos(pion)).multiplyScalar(dal).add(cel);
+kamera.lookAt(cel);
+r.render(scena, kamera);
+window.podpis = wybor[0];
+document.title = "gotowe";
+</script>
+</html>

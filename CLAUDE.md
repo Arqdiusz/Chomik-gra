@@ -22,6 +22,7 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 - `js/klatka.js` — sceneria, poidełko, `PRZESZKODY` (omijane przez chomika; dodaj tu każdy nowy duży przedmiot), `zaslony` (przedmioty robiące się przezroczyste, gdy zasłaniają chomika), `przyroda()` (drzewa, krzaki, pagórki dookoła; wysokie rzeczy dalej niż 290 od środka, bo bliżej krąży kamera).
 - `wys(x, z)` w `klatka.js` to wysokość trocin; chomik i nowe przedmioty muszą z niej korzystać. `KOPIEC`, `KUWETA`, `SLOIK` to położenie miejsc zabawy.
 - `js/drobinki.js` — lecące trociny i pył z piasku.
+- `szkice/dodatki/`: szkice rzeczy do sklepiku, jeszcze nie w grze. Podgląd: `szkice/dodatki/?co=trociny|miski|kolowrotki|kuwety|wanienki|tla&nr=0..5&obrot=radiany`. Kształty w `naczynia.js` (miski, kuwety, wanienki), `kolowrotki.js` (`userData.kolo` to część, która się kręci), `tla.js`, `trociny.js`.
 - `vendor/three.min.js` (Three.js 0.188, bez budowania), `fonts/`.
 
 Po zmianie kodu podbij `?v=N` (index.html i importy w gra.js oraz drobinki.js) oraz wersję w `<title>`.
@@ -43,8 +44,13 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Kliknięcie w chomika przybliża, kolejne to głaskanie (serduszka, wesołe oczy), ✕ wraca.
 - Kliknięcie w poidełko dolewa wody i woła chomika. Rurka dopasowuje wysokość do etapu wzrostu.
 - Trzy etapy wzrostu, przełączane przyciskiem testowym. W pionie prośba o obrócenie telefonu.
+- Szkice dodatków do sklepiku (po 6 trocin, misek, kołowrotków, kuwet, wanienek i teł) czekają na wybór autora. Gra jest bez zmian.
 
 ## Do zrobienia
 - Poczekać na uwagi autora po teście na telefonie (wygląd, płynność, wygoda obracania).
 - Ustalić, od czego chomik rośnie (czas, karmienie, zabawa) i usunąć przycisk testowy.
 - Pomysły: jedzenie z miski, spanie w domku, bieg w kołowrotku, dźwięki.
+- Sklepik za serduszka zdobywane za opiekę: dopiero po nowej klatce i animacjach. Najpierw autor wybiera dodatki ze szkiców.
+- Przy wstawianiu dodatków: wejścia i wnętrza wycięte w bryle, nie doklejone. Sprawdzić `PRZESZKODY`, `zaslony` i wysokość dna, na którą wskakuje chomik.
+- Pliki Fredoki nie mają liter ą, ę, ż (przeglądarka bierze je z innej czcionki). Poprawić przed napisami w sklepiku.
+- Przy innych kolorach trocin dno klatki (y = 0) prześwituje w dołkach, bo `wys` schodzi poniżej zera. Obniżyć dno o ok. 0,6.
