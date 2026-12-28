@@ -53,7 +53,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.29)
+## Status (v1.30)
 - Pasek wyboru w sklepiku: ✕ stoi w miejscu, przewija się tylko lista; gdy rzeczy się nie mieszczą, po bokach są strzałki (na końcu listy blednieją), przesuwanie palcem zostało.
 - Sklepik: wybór rzeczy zawsze na dole (niższy pasek), a po otwarciu widok wraca na całą klatkę od przodu; obraz podjeżdża nad pasek (`setViewOffset` w `ustawKamere`). W sklepiku nie da się obracać ani przybliżać.
 - Kuweta ma trzy fazy (`MAX_KUPEK` = 3, jedna kupka = trzy bobki). Do pełnej chomik nie wchodzi: czeka smutny (stan `smutny`), a po sprzątnięciu cieszy się i od razu wskakuje. Dymek 🧹 od 2 kupek.
@@ -63,7 +63,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Kamera chodzi za chomikiem (`ujecie()` w `gra.js`): przy całej klatce lekko, po przybliżeniu trzyma go na środku; przybliżanie dwoma palcami zawsze celuje w chomika (przesuwania kadru dwoma palcami już nie ma). W sklepiku kamera stoi na środku.
 - Serduszka mają różne wielkości, przechyły i tory lotu (`lecSerce()`); serduszko ze skrzydełkami usunięte.
 - Wyjście ze zbliżenia (✕) i ze sklepiku (✓) to duży, pulsujący przycisk 108 px; w sklepiku przycisk dźwięku jest schowany.
-- Wygląd wybrany przez autora (v1.28): umaszczenie jego pierwszego chomika (biała strzałka na czole, biały pyszczek i brzuszek, pomarańczowy grzbiet, różowe kropki na policzkach) na bajkowym kształcie z v1.23 (okrągła główka i pupa, duże oczy, dwa loczki, ogonek-pomponik), z dłuższym tułowiem i trochę dłuższym pyszczkiem. Zmianę wyglądu najpierw pokazać autorowi na porównaniu.
+- Wygląd wybrany przez autora (v1.28): umaszczenie jego pierwszego chomika (biała strzałka na czole, biały pyszczek i brzuszek, pomarańczowy grzbiet, różowe kropki na policzkach) na bajkowym kształcie z v1.23 (okrągła główka i pupa, duże oczy, dwa loczki, ogonek-pomponik), z dłuższym tułowiem i trochę dłuższym pyszczkiem. Pyszczek przechodzi gładko w pierś, bez „brody” (`gardlo`, `faldaGardla` w `cialko()`; v1.30). Zmianę wyglądu najpierw pokazać autorowi na porównaniu.
 - Nowy chomik z jednej gładkiej bryły, bez futerka: ciałko się nie rozłącza, łapki otulają główkę przy myciu i jedzeniu, pyszczek się otwiera, przez brzegi wchodzi na łapkach. Maluszek (63% wielkości dorosłego, wielka główka, małe uszka), podrostek (82%, duże uszy, rozczochrana grzywka) i dorosły różnią się kształtem, kolorem i wielkością.
 - 9 rodzajów smakołyków 3D wpada z góry do miski przy dosypywaniu. Przy jedzeniu nic z niej nie wyskakuje (autorowi się nie podobało).
 - Przy skubaniu z pyszczka lecą okruszki i łupinki w kolorach smakołyka i zostają koło miski (najwyżej 40). Palec zmiata te, po których przejedzie (`zmiecOkruszki()` w `gra.js`), a od 8 sztuk pojawia się miotełka. Za posprzątane do czysta 1 serduszko, nie częściej niż co 5 minut.
@@ -109,7 +109,6 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Chomik nie przenika przez rzeczy: `odsunCialo()` odsuwa biodra i głowę od `PRZESZKODY` i kratki, `srodek()` sadza go w naczyniu. Nowe naczynie wymaga wpisów `r`, `sciana`, `h`, `podloga`, ewentualnie `srodek` (przesunięcie środka) i `wejscie`; sprawdź je z dorosłym chomikiem (najdłuższy, ok. 32).
 
 ## Do zrobienia
-- Gładkie przejście pyszczka w pierś, bez „brody” (życzenie autora): gotowe w `proba` na gałęzi `gardlo` (`gardlo`, `faldaGardla`, cofnięty owal piersi), czeka na zgodę autora. Przy wgrywaniu: przenieść do `chomik`, opróżnić `proba`, zapisać siatki, zrobić `ikony/obroc`, dopisać `gardlo` i `faldaGardla` do tabeli w `AGENTS.md`.
 - Próba dla Google Antigravity: bardziej przyjazny pyszczek (życzenie autora), według `AGENTS.md`, na gałęzi `antigravity/pyszczek`. Po wypchnięciu sprawdzić (zasady odbioru w `AGENTS.md`), pokazać autorowi porównanie i dopiero po jego zgodzie przenieść `proba` do `chomik`.
 - Duże przysmaki za serduszka (pomysł autora): liść sałaty, cała marchewka, większy kawałek jabłka; plan podany w wątku o grafice.
 - Powoli dalej ulepszać chomika (życzenie autora), przy okazji sprawdzać, czy szkielet i budowa modelu nie wymagają zmian.

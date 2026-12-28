@@ -35,6 +35,8 @@ Etapy: 0 maluszek, 1 podrostek, 2 dorosły. Mają osobne wpisy, więc zmiana mus
 | `poduszeczka` | „poduszeczki” po bokach noska, na nich leży uśmiech |
 | `zuchwa` | bródka: `zawias`, `kat` otwarcia, `bryly`, `jama` (wnętrze buzi), `srodek` (granica góra/dół), `kacik` |
 | `czub`, `ucho` | loczki i uszy |
+| `gardlo` | jak miękko bródka i policzki przechodzą w pierś: teraz 3,5; mniej = ostrzejsze odcięcie |
+| `faldaGardla` | ciemniejszy cień w fałdce pod bródką: teraz 0,1; 0 = brak |
 | `kolor(...)` | kolor każdego punktu skóry: strzałka, biel, kropki na policzkach |
 
 ### Wpisy w `opis` (czyli w `chomik`)
@@ -62,7 +64,7 @@ const proba = wariant({
 
 ## Co Arek lubi, a co już odrzucił
 - Lubi: bajkowy, zabawkowy, gładki wygląd miły dla dziecka, okrągłą główkę, duże błyszczące oczy, umaszczenie swojego pierwszego chomika (biała strzałka, pomarańczowy grzbiet, różowe kropki), dłuższy tułów.
-- Odrzucił: futerko i realistyczną teksturę, piksele i klocki, za długi pyszczek, części ciała wyglądające na osobne kulki, błyszczący plastik.
+- Odrzucił: „brodę” pod pyszczkiem i wypiętą pierś (pyszczek ma gładko przechodzić w pierś, jak na zdjęciach prawdziwych chomików), futerko i realistyczną teksturę, piksele i klocki, za długi pyszczek, części ciała wyglądające na osobne kulki, błyszczący plastik.
 
 ## Czego nie wolno zepsuć (tak sprawdzimy próbę)
 - Ciałko to jedna gładka bryła, bez dziur, szwów i odstających kawałków.

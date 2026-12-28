@@ -28,12 +28,13 @@ const cialko = (plik, { t = 0, d = 0.8 }, barwy, inne) => {
     plik, // gotowa siatka w siatki/; po zmianie kształtu lub kolorów uruchom siatki/zapisz.cjs
     barwy: K,
     stawyZ: [-7.6 + t, 2.6, 6.4],
-    tulow: [[[0, 8.3, -8.2 + t], [7.1, 7, 6.9]], [[0, 8.4, -2.33 + t * 0.6], [6.6, 6.7, 6.55]], [[0, 7.9, 3.6], [5.6, 5.9, 5.2]], [[0, 11.8, 3], [4.6, 3.9, 4.4]], [[0, 5.9, -10.2 + t], [5.4, 4.4, 5.2]]],
+    tulow: [[[0, 8.3, -8.2 + t], [7.1, 7, 6.9]], [[0, 8.4, -2.33 + t * 0.6], [6.6, 6.7, 6.55]], [[0, 8.5, 2.9], [5.6, 5.9, 4.9]], [[0, 11.8, 3], [4.6, 3.9, 4.4]], [[0, 5.9, -10.2 + t], [5.4, 4.4, 5.2]]],
     udo: [[4.9, 5.6, -8.2 + t], [3, 4, 4.7]],
     czaszka: [[0, 14.1, 6.7], [5.9, 5.3, 5.2]],
     czub: [[[-0.5, 18.9, 6.4], [0.3, 20.6, 7], 0.8, 0.3], [[0.3, 18.9, 6.8], [1.6, 19.9, 7.8], 0.7, 0.28]],
     policzek: [[3.5, 11.5, 7.3], [3.3, 2.9, 3.4]],
     ...pysk(d),
+    gardlo: 3.5, faldaGardla: 0.1, // pyszczek przechodzi gładko w pierś, bez „brody” (życzenie autora)
     bark: [4.2, 7.6, 4], lokiec: [4.2, 4.4, 3.8], nadgarstek: [3.6, 1.7, 5.1], dlon: [3.5, 0.6, 5.8], grubosc: [2.3, 1.7, 0.95],
     biodro: [4.4, 6.8, -9 + t], kolano: [5.3, 4.3, -4.8 + t], kostka: [5.3, 1.5, -8.6 + t], stopa: [5.4, 0.75, -7 + t],
     ogon: [[0, 7.6, -14.9 + t], [0, 8.3, -16.1 + t], 1.1, 1.05],
@@ -101,7 +102,7 @@ const chomik = {
   etapy: [
     { // maluszek: wielka główka na krótkim ciałku, małe uszka, większe oczy, jaśniejszy
       bryla: cialko("chomik-0", { t: 4.5, d: 0.4 }, { futro: new T.Color(0xffcf9e), grzbiet: new T.Color(0xf9bf88) }, {
-        tulow: [[[0, 7.7, -3.5], [6.3, 6.2, 6]], [[0, 7.7, 3.4], [5.1, 5.4, 4.8]], [[0, 11.2, 3.2], [4.3, 3.9, 4.2]], [[0, 5.2, -4.7], [4.7, 3.9, 4.6]]],
+        tulow: [[[0, 7.7, -3.5], [6.3, 6.2, 6]], [[0, 8.3, 2.7], [5.1, 5.4, 4.5]], [[0, 11.2, 3.2], [4.3, 3.9, 4.2]], [[0, 5.2, -4.7], [4.7, 3.9, 4.6]]],
         udo: [[4.4, 5.2, -3.6], [2.7, 3.6, 4]],
         grubosc: [2.1, 1.6, 0.9],
         czub: null,
@@ -118,7 +119,7 @@ const chomik = {
     },
     { // podrostek: smuklejszy, za duże uszy, rozczochrana grzywka
       bryla: cialko("chomik-1", { t: 2.2, d: 0.6 }, { futro: new T.Color(0xffb765), grzbiet: new T.Color(0xf09c48) }, {
-        tulow: [[[0, 8.3, -5.9], [6.3, 6.4, 6.3]], [[0, 8.4, -0.93], [5.7, 6.1, 5.9]], [[0, 8, 3.6], [5.1, 5.6, 5]], [[0, 11.8, 3], [4.3, 3.8, 4.3]], [[0, 5.6, -7.7], [4.9, 4.2, 4.9]]],
+        tulow: [[[0, 8.3, -5.9], [6.3, 6.4, 6.3]], [[0, 8.4, -0.93], [5.7, 6.1, 5.9]], [[0, 8.6, 2.9], [5.1, 5.6, 4.7]], [[0, 11.8, 3], [4.3, 3.8, 4.3]], [[0, 5.6, -7.7], [4.9, 4.2, 4.9]]],
         udo: [[4.5, 5.6, -6], [2.7, 3.8, 4.4]],
         grubosc: [2.15, 1.6, 0.9],
         czub: [[[-0.9, 18.3, 7], [0.4, 20.6, 7.2], 0.95, 0.26], [[0.1, 18.3, 7.6], [2, 20.1, 8.2], 0.95, 0.26], [[-0.7, 18, 8.4], [0.7, 19.3, 10.2], 0.8, 0.25], [[-1.2, 18.3, 6.2], [-1.5, 19.9, 5.4], 0.8, 0.25]],
@@ -194,15 +195,8 @@ const wariant = ({ bryla = () => ({}), opis = () => ({}) }) => {
   const zmien = (e, i) => ({ ...e, ...opis(i, e), bryla: { ...e.bryla, ...bryla(i, e.bryla), plik: null } });
   return { ...zmien(chomik, 2), etapy: chomik.etapy.map(zmien) };
 };
-// przesuwa owal w górę i do tyłu
-const cofnij = ([[x, y, z], [rx, ry, rz]], wyzej, dalej) => [[x, y + wyzej, z - dalej], [rx, ry, rz - 0.3]];
 const proba = wariant({
-  // punkt wyjścia: pyszczek przechodzi gładko w pierś, bez „brody” i wypiętej klatki
-  bryla: (etap, b) => ({
-    gardlo: 3.5,
-    faldaGardla: 0.1,
-    tulow: b.tulow.map((owal, i) => (i === (etap ? 2 : 1) ? cofnij(owal, 0.6, 0.7) : owal)), // owal piersi; maluszek ma go na miejscu 1
-  }),
+  bryla: (etap, b) => ({}), // np. policzek: [[3.7, 11.4, 7.5], [3.4, 3, 3.5]]
   opis: (etap, e) => ({}), // np. oczy: { ...e.oczy, r: 1.5 }
 });
 export const GATUNKI = { chomik, myszka, szczurek, proba };
