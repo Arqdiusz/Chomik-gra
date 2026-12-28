@@ -1,6 +1,6 @@
 // misek, kuwet i wanienek. Każde naczynie to jedna bryła, z wnętrzem wydrążonym w środku.
 import * as T from "../../vendor/three.min.js";
-import { mat, kula, v2, dodaj, wiele, rura, obrys, biegunowo, wielokat, odsun, naczynie, piasek, karma, lisc, liscGeo, los } from "./pomoc.js?v=9";
+import { mat, kula, v2, dodaj, wiele, rura, obrys, biegunowo, wielokat, odsun, naczynie, piasek, karma, lisc, liscGeo, los } from "./pomoc.js?v=11";
 
 const { sin, cos, PI, abs, hypot, sqrt } = Math;
 const serce = (s) => obrys((a) => [s * 16 * sin(a) ** 3, -s * (13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a) + 2.5)], 60);
@@ -105,7 +105,7 @@ export const KUWETY = {
     kopula(g, 18.75, 1.6, 9, 7.4, 0x9be0d6);
     pole(g, obrys(biegunowo(() => 17)), 1.9);
     return g;
-  }, { r: 19, podloga: 1.9, wejscie: [0.97, 0.24], obrot: 1.328, kryje: 19 }],
+  }, { r: 19, podloga: 1.9, wejscie: [0.999, 0.05], obrot: 1.521, kryje: 19 }],
 };
 // Kopuła, w której wejście jest dziurą w samej bryle: siatka biegnie od łuku wejścia, przez czubek, do podstawy z tyłu.
 function kopula(rodzic, R, grub, w, h, kolor) {
@@ -162,8 +162,9 @@ export const WANIENKI = {
     for (let i = 0; i < 9; i++) { const a = (i / 9) * 2 * PI; kr.push([0xffffff, [cos(a) * 12.75, 8.6, sin(a) * 12.75], [1.5, 1.5, 0.35], [0, PI / 2 - a, 0]]); }
     wiele(g, kula(), kr);
     piasek(g, obrys(biegunowo(() => 10.9)), 5.6);
+    g.scale.setScalar(1.1);
     return g;
-  }, { r: 18, podloga: 5.6, sciana: 11, h: 18 }],
+  }, { r: 20, podloga: 6.2, sciana: 12, h: 19 }],
   muszla: ["Muszla", () => {
     const g = new T.Group(), AM = 1.25, D = 28;
     // połówka: żebra zbiegają się w zawiasie z tyłu
@@ -201,8 +202,9 @@ export const WANIENKI = {
     gora.position.set(0, 7.6, -13.5); gora.rotation.x = -1.6;
     gora.children.forEach((o) => (o.position.z = 13.5));
     dodaj(g, new T.CapsuleGeometry(1.7, 7, 8, 16), 0xffc0c4, 0, 7.4, -13.7).rotation.z = PI / 2;
+    g.scale.setScalar(1.1);
     return g;
-  }, { r: 18, podloga: 4.4, sciana: 9.5, h: 9, srodek: [0, 1], obrot: -0.6, wejscie: [-0.9, 0.43] }],
+  }, { r: 20, podloga: 4.85, sciana: 10.5, h: 11, srodek: [0, 1], obrot: -0.6, wejscie: [-0.9, 0.43] }],
   kokos: ["Połówka kokosa", () => {
     const g = new T.Group();
     dodaj(g, new T.LatheGeometry(new T.SplineCurve(v2([[4, 0], [9, 0.8], [13.4, 4.4], [15, 9.4], [15.1, 12]])).getPoints(40), 64), mat(0x9a6240, { side: T.DoubleSide, roughness: 1 }));
@@ -233,6 +235,7 @@ export const WANIENKI = {
     }));
     dodaj(g, new T.CylinderGeometry(11.4, 10, 3, 48), 0xffb3cc, 0, 1.5, 0);
     piasek(g, obrys(biegunowo(() => 11.3)), 3.05);
+    g.scale.setScalar(1.1);
     return g;
-  }, { r: 18, podloga: 3.05, sciana: 11.5, h: 14.5 }],
+  }, { r: 20, podloga: 3.4, sciana: 12.5, h: 16 }],
 };

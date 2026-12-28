@@ -26,7 +26,8 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 - `js/domki.js` — domki do wyboru (`DOMKI`: drewniany, jabłko, kokos, pieniek). `skorupa()` robi wydrążoną bryłę z wejściem wyciętym w niej samej; w owocach nie doklejać osobnych ram. W `klatka.js` domek podmienia `postawDomek(nazwa)`. Podgląd w grze: `?domki=jablko`.
 - `js/dodatki.js` — wyposażenie do podmieniania: `KATALOG` (domki, trociny, miski, kolowrotki, kuwety, wanienki, tla; pierwszy wariant = wygląd na start) i `klatka.dodatki.ustawDodatek(kategoria, klucz)`. Zmienia też `PRZESZKODY`, `KUWETA`, `WANIENKA`, światło i mgłę. Niczego nie zapisuje. `ustawKarme(0..1)` to ilość karmy w misce. Podgląd: `?wanienki=muszla&tla=plaza`.
 - `js/dodatki/` — modele: `naczynia.js` (miski, kuwety, wanienki), `kolowrotki.js` (`userData.kolo` to część, która się kręci), `tla.js`, `trociny.js`, `pomoc.js`. Nowa rzecz = nowy wpis w liście. Wnętrza i wejścia wycięte w bryle, nie doklejone. W tłach wysokie ozdoby bliżej niż 280 tworzyć przez `w.grupa()`, wtedy chowają się od strony kamery.
-- `js/menu.js` — tymczasowe menu „Dodatki (test)”, do usunięcia, gdy wejdzie sklepik.
+- `js/opieka.js` — potrzeby (karma, woda, kupki, górki trocin), serduszka, zakupy, wzrost (`PROGI`) i zapis w `localStorage` („chomik-opieka”). Bez grafiki; zasady zarabiania zmienia się tutaj.
+- `js/sklep.js` — tryb urządzania: dymki nad rzeczami (`DYMKI`), pasek wariantów, przymierzanie, ceny (`CENY`).
 - `js/drobinki.js` — lecące trociny i pył z piasku.
 - `vendor/three.min.js` (Three.js 0.188, bez budowania), `fonts/`.
 
@@ -37,12 +38,12 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v0.9)
+## Status (v1.1)
 - Kliknięcie w kopiec, gdy chomik jest w środku: wystawia główkę, a drugie kliknięcie (główka wystaje) kończy zabawę i chomik wyskakuje.
 - Klatka 192×112, trociny i wędrujący kopiec: chomik wskakuje, kopiec jeździ z nim po klatce, co jakiś czas wystaje główka, na końcu chomik wyskakuje i się otrzepuje. Kopiec rośnie razem z chomikiem (`rKopca`, `wysKopca` w `mieszkaniec.js`).
 - Ruch: giętki kręgosłup, kroki zgrane z drogą, przysiad przed skokiem, rozglądanie się, bieganie zrywami.
 - Kuweta z piaskiem: chomik robi siusiu i kupki, kliknięcie w brudną sprząta, w czystą woła chomika.
-- Wanienka z piaskiem (zamiast słoika, mniejsza): chomik wskakuje i ociera się od ścianki do ścianki. Kliknięcie w wanienkę lub kopiec woła chomika.
+- Wanienka z piaskiem (zamiast słoika, mniejsza): chomik przeskakuje nad brzegiem, siada, ociera się o ścianki i myje piaskiem. Kliknięcie w wanienkę lub kopiec woła chomika.
 - Zbliżenie nie przerywa zabawy w trocinach i piasku, głaskanie tak.
 - Przeciągnięcie palcem lub myszką obraca widok wokół klatki, w zbliżeniu wokół chomika. Krótkie dotknięcie to nadal kliknięcie.
 - Domek i kołowrotek robią się przezroczyste, gdy zasłaniają chomika.
@@ -50,13 +51,17 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Chomik sam chodzi, omija przedmioty, węszy, siada słupka, myje pyszczek, pije z poidełka.
 - Kliknięcie w chomika przybliża, kolejne to głaskanie (serduszka, wesołe oczy), ✕ wraca.
 - Kliknięcie w poidełko dolewa wody i woła chomika. Rurka dopasowuje wysokość do etapu wzrostu.
-- Trzy etapy wzrostu, przełączane przyciskiem testowym. W pionie prośba o obrócenie telefonu.
-- Do podmieniania przyciskiem „Dodatki (test)”: 4 domki, po 7 trocin, misek, kołowrotków, kuwet i teł, 6 wanienek. Wybór znika po odświeżeniu strony, zapis należy do sklepiku.
+- W pionie prośba o obrócenie telefonu.
+- Serduszka (tylko gdy coś jest do zrobienia): karma i woda po 2 (gdy poniżej 40%), kupka 1, górka trocin za klatką 1 (zgarnia się palcem), głaskanie 1 (max 5 dziennie, co minutę), wymiana trocin 10 (co 3 dni). Karma i woda kończą się po 4 h, także przy zamkniętej grze. Chomikowi nic złego się nie dzieje, serduszka nie przepadają.
+- Miska: karmy ubywa, chomik z niej je, kliknięcie dosypuje.
+- Trzy etapy wzrostu zależą od zarobionych serduszek (30 i 120).
+- Sklepik: przycisk 🛍️ włącza urządzanie, nad rzeczami dymki, tło i trociny na dole. Pierwsze dotknięcie wariantu przymierza, drugie kupuje. Wybór zapamiętany.
+- Chomik nie przenika przez rzeczy: `odsunCialo()` odsuwa biodra i głowę od `PRZESZKODY` i kratki, `srodek()` sadza go w naczyniu. Nowe naczynie wymaga wpisów `r`, `sciana`, `h`, `podloga`, ewentualnie `srodek` (przesunięcie środka) i `wejscie`; sprawdź je z dorosłym chomikiem (najdłuższy, ok. 29).
 
 ## Do zrobienia
 - Myszka i szczurek: dopracować wygląd i dodać wybór zwierzątka.
-- Serduszka za opiekę nad chomikiem: zdobywanie, licznik, sklepik. Wydaje się je m.in. na domki (`DOMKI`); wybrany domek zapamiętać.
+- Po uwagach autora dostroić ceny, liczbę serduszek i progi wzrostu.
+- Obrazki teł i trocin w sklepiku to na razie same kolory.
 - Drewniany domek wydrążyć w środku (teraz ma tylko ciemną płaszczyznę), jeśli chomik ma wchodzić do domków.
 - Poczekać na uwagi autora po teście na telefonie (wygląd, płynność, wygoda obracania).
-- Ustalić, od czego chomik rośnie (czas, karmienie, zabawa) i usunąć przycisk testowy.
-- Pomysły: jedzenie z miski, spanie w domku, bieg w kołowrotku, dźwięki.
+- Pomysły: spanie w domku, bieg w kołowrotku, dźwięki.

@@ -1,0 +1,100 @@
+// Opieka nad chomikiem: potrzeby, serduszka, zakupy i zapis. Bez grafiki, sam stan.
+// Serduszka wpadają tylko wtedy, gdy coś naprawdę jest do zrobienia.
+const KLUCZ = "chomik-opieka", GODZINA = 3600e3;
+export const MAX_KUPEK = 9, MAX_GOREK = 4, GLASKI_DZIENNIE = 5, TROCINY_CO = 72 * GODZINA;
+export const PROGI = [0, 30, 120]; // od tylu zarobionych serduszek chomik jest większy
+const PELNE_NA = 4 * GODZINA; // po takim czasie miska i poidełko są puste
+const NISKO = 0.4; // dosypanie i dolanie poniżej tego poziomu daje serduszka
+const CO_KUPKE = GODZINA / 6, CO_GORKE = GODZINA / 12;
+
+const nowy = (teraz) => ({
+  serca: 0, razem: 0, karma: 0.2, woda: 0.3, kupki: 3, gorki: 2,
+  zapasKupek: 0, gorkaOd: teraz, trocinyOd: teraz - TROCINY_CO + 24 * GODZINA,
+  glaski: { dzien: "", ile: 0, od: 0 }, kupione: {}, wybrane: {}, czas: teraz,
+});
+const licz = (x, a, b, zamiast) => (Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : zamiast);
+
+export function nowaOpieka(pamiec = globalThis.localStorage, zegar = Date.now) {
+  let s = nowy(zegar());
+  try { Object.assign(s, JSON.parse(pamiec.getItem(KLUCZ)) ?? {}); } catch {}
+  const zapisz = () => { try { pamiec.setItem(KLUCZ, JSON.stringify(s)); } catch {} };
+
+  // Upływ czasu, także przy zamkniętej grze. Nic złego się nie dzieje, a serduszka nie przepadają.
+  let resztaKupek = 0, resztaGorek = 0;
+  function czas() {
+    const teraz = zegar(), dt = licz(teraz - s.czas, 0, 1e12, 0);
+    s.czas = teraz;
+    s.karma = licz(s.karma - dt / PELNE_NA, 0, 1, 0);
+    s.woda = licz(s.woda - dt / PELNE_NA, 0, 1, 0);
+    s.zapasKupek = licz(s.zapasKupek + dt / CO_KUPKE, 0, 3, 0);
+    if (dt > GODZINA / 2) { // dłuższa nieobecność: trochę się nabrudziło
+      resztaKupek += dt / GODZINA;
+      resztaGorek += dt / (2 * GODZINA);
+      s.kupki = Math.min(MAX_KUPEK, s.kupki + Math.floor(resztaKupek));
+      s.gorki = Math.min(MAX_GOREK, s.gorki + Math.floor(resztaGorek));
+      resztaKupek %= 1;
+      resztaGorek %= 1;
+    }
+  }
+  czas();
+
+  function dodaj(ile) {
+    s.serca += ile;
+    s.razem += ile;
+    zapisz();
+    return ile;
+  }
+  return {
+    get stan() { return s; },
+    get etap() { return s.razem >= PROGI[2] ? 2 : s.razem >= PROGI[1] ? 1 : 0; },
+    czas, zapisz,
+    // ── Czynności; każda zwraca liczbę zdobytych serduszek ──
+    dosyp() { const bylo = s.karma; s.karma = 1; return dodaj(bylo < NISKO ? 2 : 0); },
+    dolej() { const bylo = s.woda; s.woda = 1; return dodaj(bylo < NISKO ? 2 : 0); },
+    posprzataj() { const ile = s.kupki; s.kupki = 0; return dodaj(ile); },
+    zamiec() { if (!s.gorki) return 0; s.gorki--; return dodaj(1); },
+    poglaszcz() {
+      const teraz = zegar(), dzien = new Date(teraz).toDateString(), g = s.glaski;
+      if (g.dzien !== dzien) Object.assign(g, { dzien, ile: 0, od: 0 });
+      if (g.ile >= GLASKI_DZIENNIE || teraz - g.od < 60e3) return 0;
+      g.ile++;
+      g.od = teraz;
+      return dodaj(1);
+    },
+    trocinyGotowe: () => zegar() - s.trocinyOd >= TROCINY_CO,
+    wymienTrociny() {
+      if (!this.trocinyGotowe()) return 0;
+      s.trocinyOd = zegar();
+      return dodaj(10);
+    },
+    // ── To, co robi sam chomik ──
+    zjadl() { s.karma = Math.max(0, s.karma - 0.12); zapisz(); },
+    wypil(ile) { s.woda = Math.max(0, s.woda - ile); },
+    zalatwil() { // zwraca liczbę nowych kupek (czasem tylko siusiu)
+      const ile = Math.min(Math.floor(s.zapasKupek), MAX_KUPEK - s.kupki);
+      s.zapasKupek -= ile;
+      s.kupki += ile;
+      zapisz();
+      return ile;
+    },
+    kopal() { // wysypał trociny za klatkę?
+      if (s.gorki >= MAX_GOREK || zegar() - s.gorkaOd < CO_GORKE) return false;
+      s.gorkaOd = zegar();
+      s.gorki++;
+      zapisz();
+      return true;
+    },
+    // ── Sklepik ──
+    ma(kat, klucz, pierwszy) { return klucz === pierwszy || !!s.kupione[kat]?.includes(klucz); },
+    wybrane(kat, pierwszy) { return s.wybrane[kat] ?? pierwszy; },
+    kup(kat, klucz, cena) {
+      if (s.serca < cena || s.kupione[kat]?.includes(klucz)) return false;
+      s.serca -= cena;
+      (s.kupione[kat] ??= []).push(klucz);
+      s.wybrane[kat] = klucz;
+      zapisz();
+      return true;
+    },
+    wybierz(kat, klucz) { s.wybrane[kat] = klucz; zapisz(); },
+  };
+}
