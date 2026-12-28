@@ -22,6 +22,7 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 - `js/gatunki.js` — opisy zwierzątek (kształt, kolory, uszy, ogonek, krok, prędkość). **Nowe zwierzątko = nowy wpis tutaj.** Myszka i szczurek to na razie szkice, podgląd: `?zwierze=myszka`, `?zwierze=szczurek`.
 - Etapy wzrostu w `gatunki.js`: tablice trzech wartości oraz `etapy` (wpisy nadpisujące kształt maluszka i podrostka). Wzór: trzy arkusze autora.
 - `js/zwierzatko.js` — wspólny model: giętka skóra na kościach (biodra, pierś, szyja), łapki stawiane na ziemi, sprężynki. Ruchy w `poza({siad, krok, mycie, wech, pije, macha, lot, przechyl, drapie, zwin, spi, siega, je, kes, policzki, …}, dt)`.
+- `js/zycie.js` — drobne życie: niuchanie, oddech i zadyszka, mruganie, wzrok (zerka na gracza, oczy wyprzedzają głowę), każde ucho osobno. Działa samo w `poza()`, u każdego gatunku.
 - `js/futerko.js` — puszyste futerko: warstwy włosków nad skórą (`warstwy()`), rysowane tylko z bliska (`zw.puszek()`), na wolnym telefonie połowa. Geometria musi mieć atrybuty `color` i `dlugosc`.
 - `js/mieszkaniec.js` — wspólne zachowania: chodzenie, skoki, zabawy (`MIEJSCA`: kuweta, wanienka, miska, domek, kołowrotek, kopiec).
 - `js/klatka.js` — sceneria, poidełko, `PRZESZKODY` (omijane przez chomika; dodaj tu każdy nowy duży przedmiot), `zaslony` (przedmioty robiące się przezroczyste, gdy zasłaniają chomika), `kratka` (16 kawałków, te między kamerą a wnętrzem są zawsze wygaszone), `przyroda()` (drzewa, krzaki, pagórki dookoła; wysokie rzeczy dalej niż 340 od środka, bo bliżej krąży kamera).
@@ -47,7 +48,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.16)
+## Status (v1.17)
 - Kamera chodzi za chomikiem (`ujecie()` w `gra.js`): przy całej klatce lekko, po przybliżeniu trzyma go na środku; przybliżanie dwoma palcami zawsze celuje w chomika (przesuwania kadru dwoma palcami już nie ma). W sklepiku kamera stoi na środku.
 - Serduszka mają różne wielkości, przechyły i tory lotu (`lecSerce()`); serduszko ze skrzydełkami usunięte.
 - Wyjście ze zbliżenia (✕) i ze sklepiku (✓) to duży, pulsujący przycisk 108 px; w sklepiku przycisk dźwięku jest schowany.
@@ -74,6 +75,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Górki trocin za klatką to kopce płatków (`kopczyk()` w `js/dodatki/pomoc.js`).
 - Kliknięcie w kopiec, gdy chomik jest w środku: wystawia główkę, a drugie kliknięcie (główka wystaje) kończy zabawę i chomik wyskakuje.
 - Klatka 192×112, trociny i wędrujący kopiec: chomik wskakuje, kopiec jeździ z nim po klatce, co jakiś czas wystaje główka, na końcu chomik wyskakuje i się otrzepuje. Kopiec rośnie razem z chomikiem (`rKopca`, `wysKopca` w `mieszkaniec.js`).
+- Zachowanie jak u żywego chomika: biega zrywami (raz drepcze, raz pędzi), nagle zastyga z uniesioną łapką i nasłuchuje (`czujny`), w słupku się wyciąga, przy hamowaniu się pochyla (`ped`).
 - Ruch: giętki kręgosłup, kroki zgrane z drogą, przysiad przed skokiem, rozglądanie się, bieganie zrywami.
 - Kuweta z piaskiem: chomik robi siusiu i kupki, kliknięcie w brudną sprząta, w czystą woła chomika.
 - Kąpiel w wanience (`kapiel()` i czasy `KAPIEL` w `mieszkaniec.js`, ok. 15 s, bez bujania od ścianki do ścianki): chomik wskakuje, myje łebek łapkami, drapie się tylną łapką pod jedną i drugą paszką, kręci się w kółko, tarza na pleckach i otrzepuje, a piasek lata na lewo i prawo. Kliknięcie w wanienkę lub kopiec woła chomika. W zbliżeniu kamera patrzy wtedy bardziej z góry.
@@ -98,6 +100,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Poczekać na uwagi autora po teście na telefonie (wygląd, płynność, wygoda obracania).
 - Sprawdzić dźwięki i wibrację na prawdziwym telefonie (dźwięków nikt jeszcze nie odsłuchał).
 - Sprawdzić na telefonie płynność futerka w zbliżeniu.
+- Ruchy chomika: autor podeśle filmiki żywego chomika jako wzór; dostroić do nich.
 - Kąpiel: po uwagach autora dostroić długość i kolejność ruchów (`KAPIEL`).
 
 ### Przegląd v1.1 (od najważniejszych)

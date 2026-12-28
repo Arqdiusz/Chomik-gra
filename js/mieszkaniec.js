@@ -1,9 +1,9 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=26";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=26";
-import { nowySen } from "./sen.js?v=26";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=26";
+import { GATUNKI } from "./gatunki.js?v=27";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=27";
+import { nowySen } from "./sen.js?v=27";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=27";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -22,7 +22,8 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
   let kop = null, gl = 0, vGl = 0; // zabawa w kopcu i głębokość zakopania
   let katPrzed = 0, zakret = 0;
   const cel = new T.Vector2(), D = new T.Vector2(), p = new T.Vector3(0, 0, 8), bokS = new T.Vector3();
-  const poza = { siad: 0, krok: 0, mycie: 0, wech: 0, pije: 0, radosc: 0, kuli: 0, macha: 0, otrzep: 0, lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: 0, siega: 0, je: 0, kes: 0, policzki: 0, smutek: 0, czapka: 0 };
+  const poza = { siad: 0, krok: 0, mycie: 0, wech: 0, pije: 0, radosc: 0, kuli: 0, macha: 0, otrzep: 0, lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: 0, siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0 };
+  let zastyga = false, zryw = 1, postawa = null; // przystanek: nieruchomieje albo węszy; tempo bieżącego zrywu; postawa w słupku
 
   // Miejsca, do których się wskakuje: droga (kolejne punkty skoku) i zabawa na miejscu.
   const MIEJSCA = {
@@ -186,7 +187,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     else if (l < 0.76) idzPic();
     else if (l < 0.82 && opieka.stan.karma > 0) idzJesc();
     else if (l < 0.87) nowyStan("myje", 3.5);
-    else if (l < 0.94) nowyStan("siedzi", los(1.5, 3.5));
+    else if (l < 0.94) nowyStan("siedzi", los(2, 5));
     else nowyStan("wacha", los(1.5, 3));
   }
 
@@ -444,7 +445,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     }
     const ku = {
       siad: +["siedzi", "myje", "pije", "je"].includes(stan), krok: 0, mycie: +(stan === "myje"), wech: +(stan === "wacha"), pije: +(stan === "pije"),
-      radosc: +(radosc > 0), kuli: 0, macha: 0, otrzep: +(stan === "otrzep"), lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: +(stan === "spi"), siega: 0, je: 0, kes: 0, policzki: 0, smutek: 0, czapka: 0,
+      radosc: +(radosc > 0), kuli: 0, macha: 0, otrzep: +(stan === "otrzep"), lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: +(stan === "spi"), siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0,
     };
     let ukryte = false;
     // przerwane fikołki wracają na łapki najkrótszą drogą
@@ -460,19 +461,23 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
         else if (co === "pije") nowyStan("pije", 5);
         else czas = 0;
       } else {
-        // biegnie zrywami: co jakiś czas przystaje i węszy
+        // biegnie zrywami: nagle staje jak wryty i nasłuchuje albo węszy, potem znów rusza pędem
         if (przerwa > 0) przerwa -= dt;
         else if ((doPrzerwy -= dt) < 0 && d > 12) {
-          przerwa = los(0.45, 1.1);
-          doPrzerwy = los(1.2, 3.5);
+          zastyga = Math.random() < 0.55;
+          przerwa = zastyga ? los(0.6, 1.7) : los(0.45, 1.1);
+          doPrzerwy = los(0.7, 2.6);
+          zryw = Math.random() < 0.4 ? los(0.55, 0.8) : los(1.05, 1.5); // raz drepcze, raz pędzi
         }
         const stoi = przerwa > 0;
         // gdyby coś zagrodziło drogę, po chwili wymyśla sobie co innego
         if (d < najblizej - 0.5) { najblizej = d; bezPostepu = 0; }
         else if (!stoi && (bezPostepu += dt) > 5) { poCelu = null; czas = 0; bezPostepu = 0; }
         const skret = stoi ? 0 : obroc(Math.atan2(D.x, D.y), dt, 7);
-        const vKu = stoi ? 0 : Math.min(zw.predkosc, 5 + d * 2) * Math.max(0.12, Math.cos(Math.min(1.5, skret)));
-        v += (vKu - v) * Math.min(1, dt * (stoi ? 10 : 6));
+        const vKu = stoi ? 0 : Math.min(zw.predkosc * zryw, 5 + d * 2) * Math.max(0.12, Math.cos(Math.min(1.5, skret)));
+        const vByla = v;
+        v += (vKu - v) * Math.min(1, dt * (stoi ? 17 : 9));
+        ku.ped = Math.max(-1, Math.min(1, (v - vByla) / Math.max(dt, 0.001) / (zw.predkosc * 5)));
         // idzie tam, gdzie patrzy; tuż przed celem prosto na cel
         const prosto = Math.max(0, 1 - d / 7), kx = Math.sin(r.y) * (1 - prosto) + D.x * prosto, kz = Math.cos(r.y) * (1 - prosto) + D.y * prosto;
         const droga = Math.min(d, v * dt);
@@ -480,7 +485,8 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
         p.z += kz * droga;
         faza += zw.krokZaDroge(droga);
         ku.krok = Math.min(1, v / (zw.predkosc * 0.6));
-        ku.wech = +stoi;
+        ku.wech = +(stoi && !zastyga);
+        ku.czujny = +(stoi && zastyga);
       }
     } else v = 0;
 
@@ -568,9 +574,16 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     zakret += (roznica(r.y, katPrzed) / Math.max(dt, 0.001) - zakret) * Math.min(1, dt * 10);
     katPrzed = r.y;
     radosc = Math.max(0, radosc - dt);
-    if (stan === "siedzi") ku.skret = blisko ? -0.22 : -0.3;
-    for (const k in ku) poza[k] += (ku[k] - poza[k]) * Math.min(1, dt * (k === "lot" || k === "kuli" ? 18 : k === "krok" ? 11 : 7));
-    zw.poza({ ...poza, faza, zakret, t }, dt);
+    if (stan === "siedzi") {
+      ku.skret = blisko ? -0.22 : -0.3;
+      // co kilka sekund wyciąga się w słupku i nasłuchuje albo węszy w powietrzu
+      if (!postawa || (postawa.za -= dt) < 0) postawa = postawa?.co ? { co: null, za: los(1.5, 5) } : { co: Math.random() < 0.6 ? "czujny" : "wech", za: los(0.7, 1.8) };
+      if (postawa.co && !radosc) ku[postawa.co] = 1;
+    } else postawa = { co: null, za: los(0.8, 2.5) };
+    for (const k in ku) poza[k] += (ku[k] - poza[k]) * Math.min(1, dt * (["lot", "kuli", "ped", "czujny"].includes(k) ? 18 : k === "krok" ? 11 : 7));
+    // zerka na gracza, z bliska częściej
+    const gracz = { bok: roznica(doKamery, r.y) - poza.skret, gora: Math.atan2(swiat.kamera.y - p.y - 15 * zw.skala, Math.hypot(swiat.kamera.x - p.x, swiat.kamera.z - p.z)), chec: blisko ? 0.55 : 0.25 };
+    zw.poza({ ...poza, faza, zakret, t, gracz }, dt);
     zw.grupa.position.copy(p);
     zw.grupa.visible = !ukryte;
     zw.puszek(swiat.wlos - swiat.wlos * T.MathUtils.smoothstep(swiat.kamera.distanceTo(p) / zw.skala, 130, 300)); // włoski tylko z bliska
