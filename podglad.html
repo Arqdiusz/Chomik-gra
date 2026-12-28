@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pl">
+<meta charset="utf-8">
+<title>Podgląd chomika: teraz i próba</title>
+<style>
+  body { margin: 0; padding: 16px 20px; background: #f3e2c0; color: #6b4a5c; font: 600 20px Fredoka, system-ui, sans-serif; }
+  h2 { margin: 12px 0 0; font-size: 24px; }
+  canvas { display: block; width: 100%; max-width: 1800px; }
+  label { font-size: 17px; }
+  #blad { color: #c0274a; white-space: pre-wrap; }
+</style>
+<label>Obrót: <input id="obrot" type="range" min="-180" max="180" value="0"></label>
+<div id="blad">Liczę kształt…</div>
+<main></main>
+<!-- Porównanie dwóch wpisów z js/gatunki.js w tych samych pozach i świetle. Domyślnie obecny chomik i `proba`;
+     inne: podglad.html?a=chomik&b=myszka. Wymaga serwera: python3 -m http.server 8794 -->
+<script type="module">
+  const blad = document.querySelector("#blad");
+  addEventListener("error", (e) => (blad.textContent = "BŁĄD: " + e.message));
+  addEventListener("unhandledrejection", (e) => (blad.textContent = "BŁĄD: " + e.reason));
+  const v = (await (await fetch("index.html", { cache: "no-store" })).text()).match(/gra\.js(\?v=\d+)/)[1];
+  const T = await import("./vendor/three.min.js"), { zbudujZwierzatko } = await import(`./js/zwierzatko.js${v}`);
+  const { GATUNKI } = await import(`./js/gatunki.js${v}`), { otoczenie } = await import(`./js/otoczenie.js${v}`);
+  const q = new URLSearchParams(location.search), kto = [q.get("a") ?? "chomik", q.get("b") ?? "proba"];
+  const SZER = 1800, WYS = 430;
+  const R = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  R.setSize(SZER, WYS, false);
+  R.shadowMap.enabled = true;
+  R.toneMapping = T.NeutralToneMapping;
+  const srodowisko = otoczenie(R);
+  const nowaScena = () => {
+    const s = new T.Scene(), slonce = new T.DirectionalLight(0xffedd0, 2.7), ziemia = new T.Mesh(new T.PlaneGeometry(900, 900), new T.ShadowMaterial({ opacity: 0.16 }));
+    s.background = new T.Color(0xf3e2c0);
+    slonce.position.set(30, 92, 80);
+    slonce.castShadow = true;
+    slonce.shadow.mapSize.set(2048, 2048);
+    Object.assign(slonce.shadow.camera, { left: -70, right: 70, top: 50, bottom: -50, far: 300 });
+    ziemia.rotation.x = -Math.PI / 2;
+    ziemia.receiveShadow = true;
+    s.add(new T.HemisphereLight(0xe9f2ff, 0xffdfc4, 1.08), slonce, ziemia);
+    s.environment = srodowisko;
+    s.environmentIntensity = 0.46;
+    return s;
+  };
+  // [etap, miejsce, obrót, poza]; pozy opisuje poza() w js/zwierzatko.js
+  const CALE = [[0, -44, -0.55, {}], [1, -25, -0.55, {}], [2, -3, -0.5, {}], [2, 19, -0.12, { siad: 1 }], [2, 42, -Math.PI / 2, {}]];
+  const BUZIE = [[0, -48, 0, {}], [1, -32, 0, {}], [2, -12, 0, {}], [2, 10, -0.6, { ziewa: 1 }], [2, 43, -Math.PI / 2, { ziewa: 1 }]];
+  const zdjecia = [];
+  Math.random = () => 0.5; // bez mrugania i zerkania, żeby oba rzędy miały tę samą minę
+  for (const klucz of kto) for (const [opis, uklad, wysoko, kat] of [["całe ciałko", CALE, 10.5, 10], ["buzia z bliska", BUZIE, 10, 7.4]]) {
+    const g = GATUNKI[klucz];
+    if (!g) throw new Error(`Nie ma wpisu „${klucz}” w GATUNKI`);
+    const s = nowaScena(), kamera = new T.PerspectiveCamera(kat, SZER / WYS, 1, 900), c = document.createElement("canvas"), h = document.createElement("h2");
+    kamera.position.set(0, wysoko + 14, 165);
+    kamera.lookAt(0, wysoko, 0);
+    const zwierzatka = uklad.map(([etap, x, obrot, poza]) => {
+      const z = zbudujZwierzatko(g, etap);
+      z.grupa.position.x = kat < 9 ? x * 0.82 : x;
+      s.add(z.grupa);
+      for (let i = 0; i < 60; i++) z.poza({ t: 1, ...poza }, 0.03);
+      return [z.grupa, obrot];
+    });
+    c.width = SZER; c.height = WYS;
+    h.textContent = `${klucz === "chomik" ? "Teraz w grze" : klucz === "proba" ? "Próba" : klucz}: ${opis}`;
+    document.querySelector("main").append(h, c);
+    zdjecia.push((o) => {
+      for (const [gr, obrot] of zwierzatka) gr.rotation.y = obrot + o;
+      R.render(s, kamera);
+      c.getContext("2d").drawImage(R.domElement, 0, 0);
+    });
+    await new Promise((ok) => setTimeout(ok));
+  }
+  const suwak = document.querySelector("#obrot"), rysuj = () => zdjecia.forEach((f) => f((suwak.value * Math.PI) / 180));
+  suwak.oninput = rysuj;
+  rysuj();
+  blad.textContent = "";
+  document.body.dataset.gotowe = 1;
+</script>

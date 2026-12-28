@@ -11,7 +11,7 @@ const { chromium } = require("playwright"), fs = require("fs"), path = require("
     const wynik = [];
     for (const g of Object.values(GATUNKI)) for (const e of [0, 1, 2]) {
       const opis = g.etapy?.[e]?.bryla ?? g.bryla;
-      if (!opis) continue;
+      if (!opis?.plik) continue;
       const bajty = pakuj(zbudujBryle(opis).geo, kluczBryly(opis));
       let s = "";
       for (let i = 0; i < bajty.length; i += 8192) s += String.fromCharCode(...bajty.subarray(i, i + 8192));
