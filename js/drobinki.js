@@ -1,6 +1,6 @@
 // Drobinki w powietrzu: trociny spod łapek i pył z piasku. Jedna pula, żeby telefon miał lekko.
 import * as T from "../vendor/three.min.js";
-import { wys } from "./klatka.js?v=7";
+import { wys } from "./klatka.js?v=8";
 
 export function zbudujDrobinki(scena, ile = 140) {
   const m = new T.InstancedMesh(new T.SphereGeometry(1, 6, 5), new T.MeshStandardMaterial({ roughness: 1 }), ile);

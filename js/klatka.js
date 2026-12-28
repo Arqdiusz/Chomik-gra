@@ -1,7 +1,7 @@
 // Sceneria: łąka z drzewami i krzakami, kolorowa kuweta, trociny z kopcem,
 // domek (domki.js), kołowrotek, miska, poidełko, kuweta i słoik z piaskiem.
 import * as T from "../vendor/three.min.js";
-import { DOMKI } from "./domki.js?v=7";
+import { DOMKI } from "./domki.js?v=8";
 
 export const POL = 96, GLEB = 56; // połowa szerokości i głębokości wybiegu
 export const POIDLO = { x: POL - 1, z: 4 };
@@ -116,16 +116,19 @@ export function zbudujKlatke(scena) {
     scena.add(grupa);
     // kierunek na zewnątrz: prostopadle do kawałka
     const a = pkt[0], b = pkt[pkt.length - 1], n = new T.Vector2(b.z - a.z, a.x - b.x).normalize();
-    kraty.push({ grupa, m, n, widac: 1 });
+    const srodek = pkt[Math.floor(pkt.length / 2)];
+    kraty.push({ grupa, m, n, x: srodek.x, z: srodek.z, widac: 1 });
   }
-  // Kratka od strony patrzącego znika, gdy `ukryj` (obracanie albo zbliżenie), potem łagodnie wraca.
+  // Kratka między kamerą a wnętrzem klatki jest zawsze wygaszona. Przy obracaniu wygaszenie płynnie przechodzi na kolejne ściany.
   const kratka = {
     kraty,
-    ruch(dt, kat, ukryj) {
+    ruch(dt, kamera) {
       for (const k of kraty) {
-        const zPrzodu = k.n.x * Math.sin(kat) + k.n.y * Math.cos(kat) > -0.12, ku = ukryj && zPrzodu ? 0 : 1;
+        const dx = kamera.x - k.x, dz = kamera.z - k.z;
+        const zPrzodu = (k.n.x * dx + k.n.y * dz) / (Math.hypot(dx, dz) || 1); // > 0: patrzymy na ten kawałek z zewnątrz
+        const ku = 1 - T.MathUtils.smoothstep(zPrzodu, -0.22, 0.02);
         if (k.widac === ku) continue;
-        k.widac += (ku - k.widac) * Math.min(1, dt * (ku ? 4 : 11));
+        k.widac += (ku - k.widac) * Math.min(1, dt * 10);
         if (Math.abs(ku - k.widac) < 0.01) k.widac = ku;
         const szklane = k.widac < 1;
         if (k.m.transparent !== szklane) { k.m.transparent = szklane; k.m.needsUpdate = true; }
@@ -134,6 +137,7 @@ export function zbudujKlatke(scena) {
       }
     },
   };
+  kratka.ruch(1, { x: 0, z: 200 }); // na starcie patrzymy z przodu
 
   // ── Trociny: miękka, pofalowana warstwa z wędrującym kopcem, a na niej płatki ──
   const KOL = 160, RZ = 96, sciolka = new T.PlaneGeometry(X * 2, Z * 2, KOL, RZ).rotateX(-Math.PI / 2);
