@@ -78,14 +78,14 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       droga: () => { const z = miska.z - Math.max(11 + 8 * zw.skala, 8 + zw.pyszczek.z); return [{ x: miska.x, y: wys(miska.x, z), z, kat: 0, siad: 1, ile: 0.9 }]; },
       powrot: () => ({ gora: 0, kat: 0, tylem: true, ile: 0.9, wstaje: 0.8 }), // wstaje dopiero za miską,
     },
-    // do domku wchodzi tyłem i zasypia z główką na progu
+    // do domku wchodzi cały, robi w środku kółeczko, wystawia pyszczek i zasypia z główką na progu
     domek: {
       stan: "spi", ile: 15, przed: () => przed(DOMEK), get podloga() { return DOMEK.podloga; },
       droga: () => {
         const d = DOMEK.prog - 8.5 * zw.skala;
-        return [{ x: DOMEK.x + DOMEK.wejscie[0] * d, y: DOMEK.podloga, z: DOMEK.z + DOMEK.wejscie[1] * d, kat: DOMEK.obrot, tylem: true, postoj: 0.7, ile: 2 }];
+        return [{ x: DOMEK.x + DOMEK.wejscie[0] * d, y: DOMEK.podloga, z: DOMEK.z + DOMEK.wejscie[1] * d, kat: DOMEK.obrot + Math.PI, kolko: true, postoj: 0.35 }];
       },
-      powrot: () => ({ gora: 0, ile: 1.6 }),
+      powrot: () => ({ gora: 0, ile: 1.6, schyla: true }),
     },
     kolowrotek: {
       stan: "biega", get ile() { return planBiegu(); }, przed: () => przed(KOLO), get podloga() { return KOLO.bieg.y; },
@@ -396,6 +396,44 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       const c = w - N.wpadl;
       przesunKopiec(KOPIEC.x, KOPIEC.z, N.h * (1 - 0.2 * Math.exp(-5 * c) * Math.cos(c * 15) + 0.1 * g));
     }
+  }
+
+  // ── Wchodzenie do domku ──
+  // Wchodzi cały główką naprzód, w środku drepcze w kółeczko, a potem wystawia pyszczek i rozgląda się, zanim zaśnie.
+  function zaplanujKolko(a, c) {
+    const wx = DOMEK.wejscie[0], wz = DOMEK.wejscie[1], k = zw.skala, d0 = (a.x - DOMEK.x) * wx + (a.z - DOMEK.z) * wz, d2 = (c.x - DOMEK.x) * wx + (c.z - DOMEK.z) * wz;
+    const wchodzi = Math.max(1, (d0 - 1) / (zw.predkosc * 0.62)), kolko = 2.5, wyglada = 2.3;
+    return { k, wx, wz, d0, d2, bok0: (a.x - DOMEK.x) * wz - (a.z - DOMEK.z) * wx, wchodzi, kolko, wyglada, ile: wchodzi + kolko + wyglada, strona: Math.random() < 0.5 ? 1 : -1 };
+  }
+  function wDomku(s, u, dt, t, ku) {
+    const { smoothstep } = T.MathUtils, N = s.kolko, { k, wx, wz } = N, r = zw.grupa.rotation, w = u * N.ile, px = p.x, pz = p.z, SR = 1; // SR: środek izby przed środkiem domku
+    const a = Math.min(1, w / N.wchodzi), b = Math.max(0, Math.min(1, (w - N.wchodzi) / N.kolko)), c = w - N.wchodzi - N.kolko;
+    let d, bok = 0;
+    if (a < 1) {
+      d = N.d0 + (SR - N.d0) * a;
+      bok = N.bok0 * (1 - smoothstep(a, 0, 0.45));
+      r.y = DOMEK.obrot + Math.PI;
+      ku.krok = 0.8;
+    } else {
+      // półtora obrotu: kółeczko i odwrócenie się pyszczkiem do wejścia
+      const obrot = smoothstep(b, 0, 1) * 0.5 + b * 0.5, kr = Math.sin(b * Math.PI), kat = N.strona * obrot * 3 * Math.PI, wys1 = smoothstep(c, 0, 0.75), wroc = smoothstep(c, 1.7, 2.3);
+      r.y = DOMEK.obrot + Math.PI + kat;
+      d = SR - Math.sin(kat) * N.strona * 2 * k * kr + (N.d2 + 2.5 * k - SR) * wys1 - 2.5 * k * wroc;
+      bok = (1 - Math.cos(kat)) * 1.2 * k * kr;
+      ku.krok = c < 0 ? 0.6 : 0.5 * (1 - smoothstep(c, 0.5, 0.8));
+      ku.wygiecie = N.strona * 0.5 * smoothstep(b, 0, 0.12) * (1 - smoothstep(b, 0.86, 1));
+      if (c < 0) faza += zw.krokZaDroge(dt * 9 * k);
+      if (c > 0.7) { ku.wech = +(c < 1.2); ku.skret = Math.sin((c - 0.7) * 4.2) * 0.55 * (1 - wroc); }
+    }
+    p.x = DOMEK.x + wx * d + wz * bok;
+    p.z = DOMEK.z + wz * d - wx * bok;
+    const prog = smoothstep(d, DOMEK.prog - 2, DOMEK.prog + 6);
+    p.y = DOMEK.podloga * (1 - prog) + wys(p.x, p.z) * prog;
+    // w środku jest ciasno: robi się odrobinę mniejszy, żeby nie wystawał przez ścianki
+    zw.grupa.scale.setScalar(zw.skala * (1 - 0.15 * smoothstep(a, 0.6, 1) * (1 - smoothstep(c, 0, 0.7))));
+    ku.kuli = a < 1 ? +(d < DOMEK.prog + 13 * k + 6) : +(c < 0.55); // schyla się, żeby główka zmieściła się w wejściu
+    ku.siega = (ku.kuli * 0.45 + 0.3 * +(d < DOMEK.prog + 13 * k + 6)) * smoothstep(k, 0.45, 0.8);
+    if (a < 1 || c > 0) faza += zw.krokZaDroge(Math.hypot(p.x - px, p.z - pz));
   }
 
   // ── Wchodzenie przez brzeg ──
@@ -909,19 +947,21 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
         s.ile = s.brzeg.ile;
       }
       if (c.nurek) s.nurek ??= zaplanujNurka(a, c);
-      s.ile ??= s.nurek ? s.nurek.ile : c.ile ? c.ile : c.brzeg !== undefined ? 0.85 : !c.gora ? 1.5 : 0.36 + Math.hypot(c.x - a.x, c.z - a.z) * 0.007;
+      if (c.kolko) s.kolko ??= zaplanujKolko(a, c);
+      s.ile ??= s.kolko ? s.kolko.ile : s.nurek ? s.nurek.ile : c.ile ? c.ile : c.brzeg !== undefined ? 0.85 : !c.gora ? 1.5 : 0.36 + Math.hypot(c.x - a.x, c.z - a.z) * 0.007;
       // kat: np. pod daszek wchodzi tyłem; do kołowrotka obraca się już schodząc z obręczy
       const bokiem = przezBrzeg && c.przezRant && s.nowe && s.t * s.ile > s.brzeg.tw + s.brzeg.tc * 0.74;
-      const krzywo = s.nurek && s.t >= 0 ? 0 : obroc(bokiem ? Math.PI / 2 : c.kat ?? Math.atan2(c.x - a.x, c.z - a.z), dt, przezBrzeg ? (bokiem ? 5 : 7) : 12);
+      const krzywo = (s.nurek || s.kolko) && s.t >= 0 ? 0 : obroc(bokiem ? Math.PI / 2 : c.kat ?? Math.atan2(c.x - a.x, c.z - a.z), dt, przezBrzeg ? (bokiem ? 5 : 7) : 12);
       s.t += dt / (s.t < 0 ? 1 : s.ile);
       if (przezBrzeg && krzywo > 0.12 && !bokiem && s.t > -0.02 && s.t < 0.04) s.t = -0.01; // najpierw staje przodem do brzegu
       if (s.nurek && s.t < 0) { // celuje: przysiada i kręci kuperkiem
         ku.kuli = 1;
         r.z = Math.sin(t * 27) * 0.075 * T.MathUtils.smoothstep(s.t, -0.42, -0.3);
-      } else if (s.t < 0) { ku.kuli = +!przezBrzeg; ku.siad = +(!!c.siad || !!c.wstaje || (przezBrzeg && !s.nowe && !c.przezRant)); }
+      } else if (s.t < 0) { ku.kuli = +!(przezBrzeg || s.kolko); ku.siad = +(!!c.siad || !!c.wstaje || (przezBrzeg && !s.nowe && !c.przezRant)); }
       else {
         const u = Math.min(1, s.t);
         if (s.nurek) nurkuj(s, u, dt, t, ku);
+        else if (s.kolko) wDomku(s, u, dt, t, ku);
         else if (przezBrzeg) wspinaj(s, c, a, u, ku);
         else if (c.brzeg !== undefined) {
           // nad brzegiem: najpierw w górę, potem na drugą stronę i w dół
@@ -935,6 +975,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
           faza += zw.krokZaDroge(Math.hypot(c.x - a.x, c.z - a.z) * dt / s.ile) * (c.tylem ? -1 : 1);
           ku.krok = 0.7;
           ku.siad = c.siad ?? +(u < (c.wstaje ?? 0));
+          if (c.schyla && u < 0.55) { ku.kuli = 1; ku.siega = 0.75 * T.MathUtils.smoothstep(zw.skala, 0.45, 0.8); }
         } else {
           p.set(a.x + (c.x - a.x) * u, a.y + (c.y - a.y) * u + 4 * u * (1 - u) * c.gora, a.z + (c.z - a.z) * u);
           ku.lot = Math.max(-1, Math.min(1, (c.y - a.y) / 25 + (1 - 2 * u) * 0.9));
@@ -945,7 +986,8 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
           else {
             miejsce = s.nowe;
             skok = null;
-            if (s.nurek) r.x = r.z = 0;
+            if (s.kolko) zw.grupa.scale.setScalar(zw.skala);
+            else if (s.nurek) r.x = r.z = 0;
             else if (c.gora !== 0 && !c.siad) for (let i = 0; i < 12; i++) drobinki.sypnij(p.x, p.y + 0.5, p.z, { piasek: miejsce?.podloga !== undefined, sila: 7, dno: miejsce?.podloga });
             s.potem();
           }
