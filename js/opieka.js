@@ -5,11 +5,11 @@ export const MAX_KUPEK = 9, MAX_GOREK = 4, GLASKI_DZIENNIE = 5, TROCINY_CO = 72 
 export const PROGI = [0, 30, 120]; // od tylu zarobionych serduszek chomik jest większy
 const PELNE_NA = 4 * GODZINA; // po takim czasie miska i poidełko są puste
 const NISKO = 0.4; // dosypanie i dolanie poniżej tego poziomu daje serduszka
-const CO_KUPKE = GODZINA / 6, CO_GORKE = GODZINA / 12;
+const CO_KUPKE = GODZINA / 6, CO_GORKE = GODZINA / 12, CO_PIASEK = GODZINA / 12;
 
 const nowy = (teraz) => ({
-  serca: 0, razem: 0, karma: 0.2, woda: 0.3, kupki: 3, gorki: 2,
-  zapasKupek: 0, gorkaOd: teraz, trocinyOd: teraz - TROCINY_CO + 24 * GODZINA,
+  serca: 0, razem: 0, karma: 0.2, woda: 0.3, kupki: 3, gorki: 2, piasek: 0,
+  zapasKupek: 0, gorkaOd: teraz, piasekOd: 0, trocinyOd: teraz - TROCINY_CO + 24 * GODZINA,
   glaski: { dzien: "", ile: 0, od: 0 }, kupione: {}, wybrane: {}, czas: teraz,
 });
 const licz = (x, a, b, zamiast) => (Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : zamiast);
@@ -53,6 +53,7 @@ export function nowaOpieka(pamiec = globalThis.localStorage, zegar = Date.now) {
     dolej() { const bylo = s.woda; s.woda = 1; return dodaj(bylo < NISKO ? 2 : 0); },
     posprzataj() { const ile = s.kupki; s.kupki = 0; return dodaj(ile); },
     zamiec() { if (!s.gorki) return 0; s.gorki--; return dodaj(1); },
+    zamiecPiasek() { if (!s.piasek) return 0; s.piasek = 0; s.piasekOd = zegar(); return dodaj(1); },
     poglaszcz() {
       const teraz = zegar(), dzien = new Date(teraz).toDateString(), g = s.glaski;
       if (g.dzien !== dzien) Object.assign(g, { dzien, ile: 0, od: 0 });
@@ -81,6 +82,12 @@ export function nowaOpieka(pamiec = globalThis.localStorage, zegar = Date.now) {
       if (s.gorki >= MAX_GOREK || zegar() - s.gorkaOd < CO_GORKE) return false;
       s.gorkaOd = zegar();
       s.gorki++;
+      zapisz();
+      return true;
+    },
+    wykapal() { // po kąpieli przed wanienką zostaje kupka piasku, nie częściej niż co kilka minut
+      if (s.piasek || zegar() - s.piasekOd < CO_PIASEK) return false;
+      s.piasek = 1;
       zapisz();
       return true;
     },

@@ -1,16 +1,16 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=13";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=13";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA } from "./klatka.js?v=13";
-import { zbudujDrobinki } from "./drobinki.js?v=13";
-import { KATALOG } from "./dodatki.js?v=13";
-import { nowaOpieka } from "./opieka.js?v=13";
-import { nowySklep } from "./sklep.js?v=13";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=13";
-import { pelnyEkran } from "./ekran.js?v=13";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=13";
-import { TROCINY } from "./dodatki/trociny.js?v=13";
-import { kopczyk } from "./dodatki/pomoc.js?v=13";
+import { GATUNKI } from "./gatunki.js?v=14";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=14";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, PRZESZKODY } from "./klatka.js?v=14";
+import { zbudujDrobinki } from "./drobinki.js?v=14";
+import { KATALOG } from "./dodatki.js?v=14";
+import { nowaOpieka } from "./opieka.js?v=14";
+import { nowySklep } from "./sklep.js?v=14";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=14";
+import { pelnyEkran } from "./ekran.js?v=14";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=14";
+import { TROCINY } from "./dodatki/trociny.js?v=14";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=14";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -50,6 +50,7 @@ ustawEtap(etap);
 function zachowanie(dt, t) {
   pupil.ruch(dt, t, swiat);
   drobinki.ruch(dt);
+  pokazPiasek(dt);
 }
 
 // ── Trociny wysypane za klatkę: górki na trawie, zgarnia się je palcem ──
@@ -68,11 +69,41 @@ function pokazGorki() {
     else if (brak < 0 && g.visible) { g.visible = false; brak++; }
   }
 }
-// zwraca true, gdy pod palcem była górka
+// ── Kupka piasku przed wanienką: zostaje po kąpieli, zmiata się ją tak samo ──
+const kupka = kupkaPiasku(), omijana = [0, 0, 6.5]; // chomik ją omija, dopóki leży
+kupka.visible = false;
+scena.add(kupka);
+function pokazPiasek(dt) {
+  const jest = !!opieka.stan.piasek;
+  if (jest !== kupka.visible) {
+    kupka.visible = jest;
+    kupka.scale.setScalar(0.01);
+    if (jest) PRZESZKODY.push(omijana);
+    else PRZESZKODY.splice(PRZESZKODY.indexOf(omijana), 1);
+  }
+  if (!jest) return;
+  const d = WANIENKA.r + 8, x = WANIENKA.x - d * 0.62, z = Math.min(GLEB - 8.5, WANIENKA.z + d * 0.78); // inna wanienka, inna odległość
+  [omijana[0], omijana[1]] = [x, z];
+  kupka.position.set(x, wys(x, z), z);
+  kupka.scale.setScalar(kupka.scale.x + (1.25 - kupka.scale.x) * Math.min(1, dt * 5));
+}
+function zmiecPiasek() {
+  const { x, y, z } = kupka.position;
+  graj("zamiatanie");
+  drgnij();
+  pomoce.zrobione("piasek");
+  nagroda(opieka.zamiecPiasek(), x, y + 3, z);
+  for (let i = 0; i < 22; i++) drobinki.sypnij(x + (Math.random() - 0.5) * 7, y + 1, z + (Math.random() - 0.5) * 6, { piasek: true, sila: 11 });
+}
+// zwraca true, gdy pod palcem była górka albo kupka piasku
 function zgarnij(e) {
   celuj(e);
   const g = gorki.find((g) => g.visible && trafiony(g.position.x, -2, g.position.z, 12));
-  if (!g) return false;
+  if (!g) {
+    if (!opieka.stan.piasek || !trafiony(kupka.position.x, kupka.position.y + 1.5, kupka.position.z, 8)) return false;
+    zmiecPiasek();
+    return true;
+  }
   g.visible = false;
   graj("zamiatanie");
   drgnij();
@@ -332,6 +363,7 @@ const pomoce = nowePodpowiedzi({
       pomoce.zrobione("gorka");
       nagroda(opieka.zamiec(), g.position.x, 4, g.position.z);
     } },
+    { id: "piasek", nazwa: "Zamieć piasek", dymek: "🧹", gdy: () => !!opieka.stan.piasek && kupka.visible, miejsce: () => [kupka.position.x, kupka.position.y + 8, kupka.position.z], zrob: zmiecPiasek },
     { id: "sklep", gdy: () => opieka.stan.serca >= 15 && !Object.keys(opieka.stan.kupione).length, miejsce: () => $("#otworz-sklep") },
     { id: "chomik", gdy: () => true, miejsce: uChomika(0.5) },
     { id: "glaskanie", tryb: "blisko", gdy: () => true, miejsce: uChomika(0.4) },
@@ -379,7 +411,9 @@ function ustawKamere(dt) {
   patrz.lerp(celPatrzenia, k);
   dal += (dalKu - dal) * k;
   obrotK += (obrotKu - obrotK) * kObrot;
-  pion += (pionKu - pion) * (palec?.ciagnie ? kObrot : k);
+  // w zbliżeniu na wanienkę patrzymy bardziej z góry, bo brzeg zasłaniałby małego chomika
+  const pionTu = swiat.blisko && pupil.miejsce === "wanienka" ? Math.max(pionKu, 0.55) : pionKu;
+  pion += (pionTu - pion) * (palec?.ciagnie ? kObrot : k);
   kamera.position.set(Math.sin(obrotK) * Math.cos(pion), Math.sin(pion), Math.cos(obrotK) * Math.cos(pion)).multiplyScalar(dal).add(patrz);
   // nie wjeżdżamy kamerą pod trociny ani w kopiec
   const { x, y, z } = kamera.position;
