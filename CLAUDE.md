@@ -47,11 +47,14 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.15)
+## Status (v1.16)
+- Kamera chodzi za chomikiem (`ujecie()` w `gra.js`): przy całej klatce lekko, po przybliżeniu trzyma go na środku; przybliżanie dwoma palcami zawsze celuje w chomika (przesuwania kadru dwoma palcami już nie ma). W sklepiku kamera stoi na środku.
+- Serduszka mają różne wielkości, przechyły i tory lotu (`lecSerce()`); serduszko ze skrzydełkami usunięte.
+- Wyjście ze zbliżenia (✕) i ze sklepiku (✓) to duży, pulsujący przycisk 108 px; w sklepiku przycisk dźwięku jest schowany.
 - Nowy chomik według arkuszy autora: puszyste futerko, kremowe policzki i brzuszek, uszy jak miseczki, brązowe oczy. Maluszek (63% wielkości dorosłego, wielka główka), podrostek (82%, duże uszy, rozczochrana grzywka) i dorosły różnią się kształtem, kolorem i wielkością, także w zbliżeniu.
 - 9 rodzajów smakołyków od autora (`ZIARNA` w `efekty.js`): losowo wyskakują z miski przy jedzeniu i dosypywaniu.
 - Kłąb piasku odbija się lustrzanie w stronę lotu; w wannie leci tam, gdzie chomik chlapnął.
-- Efekty z obrazków autora: serduszka (też ze skrzydełkami), iskierki i gwiazdki przy nagrodach, „Zzz” przy spaniu, kłęby piasku przy kąpieli i sprzątaniu, pianka po kąpieli, nasionka przy jedzeniu, korona przy wzroście.
+- Efekty z obrazków autora: serduszka, iskierki i gwiazdki przy nagrodach, „Zzz” przy spaniu, kłęby piasku przy kąpieli i sprzątaniu, pianka po kąpieli, nasionka przy jedzeniu, korona przy wzroście.
 - Ikony sklepiku, miotła i rączka także od autora; rączka stuka w cel i zostawia kółko.
 - Ikony od autora (serce, dźwięk, koszyk, potrzeby, ✕, ✓).
 - Nowy wygląd interfejsu według makiety; imię chomika widać tylko w zbliżeniu.
@@ -61,7 +64,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Kołowrotek (powiększony, `KOLO.skala`): chomik wskakuje, rozpędza się i biegnie, koło kręci się zgodnie z biegiem (`wKolowrotku()`, `klatka.kolowrotek`). Domek: wchodzi tyłem i zasypia z główką na progu, nad nim literki „z” (`js/sen.js`); podglądany i głaskany śpi dalej. Oba miejsca woła też kliknięcie.
 - Światło: ciepłe słońce z boku, słabsze niebo, odbicia z `js/otoczenie.js` i `NeutralToneMapping` (`gra.js`; tła przeliczają swoje światło w `postawTlo`). Miękki cień klatki na trawie i ciemniejsze trociny wokół rzeczy (`klatka.cienPrzyRzeczach()`, wołać po podmianie wyposażenia).
 - Kwiatki i kule drzew rysowane zbiorczo: ok. 260 wywołań i 1,2 mln trójkątów na klatkę obrazu (w zbliżeniu z futerkiem ok. 1,6 mln).
-- Przybliżanie i oddalanie: dwa palce (także przesuwanie) lub kółko myszy; w zbliżeniu chomika też.
+- Przybliżanie i oddalanie: dwa palce lub kółko myszy; w zbliżeniu chomika też.
 - Pełny ekran włącza się po dotknięciu (iPhone: tylko z ikony na ekranie początkowym).
 - Znika cała połowa kratki bliższa kamerze.
 - Najwyżej jeden dymek naraz, najpilniejszy; po czynności 2,5 s przerwy.

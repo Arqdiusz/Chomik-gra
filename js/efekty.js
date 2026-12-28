@@ -1,9 +1,9 @@
 // Unoszące się obrazki z arkusza autora: serduszka, gwiazdki, iskierki, kłęby piasku, bąbelki, nasionka, korona.
 import * as T from "../vendor/three.min.js";
-import { adresIkony } from "./ikony.js?v=25";
+import { adresIkony } from "./ikony.js?v=26";
 
 export const ZIARNA = ["slonecznik", "dynia", "kukurydza", "owies", "orzeszek", "laskowy", "marchew", "groszek", "jablko"];
-const NAZWY = ["serduszko", "skrzydlate", "gwiazdka", "iskierka", "piasek", "babelki", "korona", ...ZIARNA];
+const NAZWY = ["serduszko", "gwiazdka", "iskierka", "piasek", "babelki", "korona", ...ZIARNA];
 const KIERUNKOWE = ["piasek"];
 const los = (a, b) => a + Math.random() * (b - a);
 
@@ -22,15 +22,16 @@ export function noweEfekty(scena) {
     lustra[n].offset.x = 1;
   }
   return {
+    // kat: przechył, bujaj: kołysanie przechyłu,
     // s: wielkość, vx/vy/vz: lot, g: opadanie, ile: czas życia, po: opóźnienie, kolysz: chwianie, obrot: kręcenie, rosnie: puchnięcie
-    pusc(nazwa, x, y, z, { s = 6, vx = 0, vy = 8, vz = 0, g = 0, ile = 1.5, po = 0, kolysz = 1, obrot = 0, rosnie = 0 } = {}) {
+    pusc(nazwa, x, y, z, { s = 6, vx = 0, vy = 8, vz = 0, g = 0, ile = 1.5, po = 0, kolysz = 1, obrot = 0, rosnie = 0, kat = 0, bujaj = 0 } = {}) {
       if (lecace.length > 60) return;
       const o = new T.Sprite(new T.SpriteMaterial({ map: tekstury[nazwa], transparent: true, depthWrite: false, toneMapped: false, fog: false }));
       o.position.set(x, y, z);
       o.visible = false;
-      o.material.rotation = obrot ? los(-0.5, 0.5) : 0;
+      o.material.rotation = obrot ? los(-0.5, 0.5) : kat;
       scena.add(o);
-      lecace.push({ o, nazwa, s, x, vx, vy, vz, g, ile, t: -po, kolysz, obrot: obrot * (Math.random() < 0.5 ? -1 : 1), rosnie, faza: los(0, 6) });
+      lecace.push({ o, nazwa, s, x, vx, vy, vz, g, ile, t: -po, kolysz, obrot: obrot * (Math.random() < 0.5 ? -1 : 1), rosnie, kat, bujaj, faza: los(0, 6) });
     },
     ruch(dt, kamera) {
       prawo.setFromMatrixColumn(kamera.matrixWorld, 0); // gdzie na ekranie jest „w prawo”
@@ -52,6 +53,7 @@ export function noweEfekty(scena) {
         e.o.position.z += e.vz * dt;
         if (lustra[e.nazwa]) e.o.material.map = (e.vx * prawo.x + e.vz * prawo.z < 0 ? lustra : tekstury)[e.nazwa];
         e.o.material.rotation += e.obrot * dt;
+        if (e.bujaj) e.o.material.rotation = e.kat + Math.sin(e.t * 4 + e.faza) * e.bujaj; // przechyla się w lewo i w prawo
         // wyskakuje z lekkim przerośnięciem i gaśnie pod koniec
         const wejscie = Math.min(1, e.t / 0.22), skok = wejscie * (1 + Math.sin(wejscie * Math.PI) * 0.35);
         e.o.scale.setScalar(Math.max(0.01, e.s * skok * (1 + e.rosnie * e.t)));

@@ -6,12 +6,17 @@ canvas{display:block;width:100%;height:100%}
 #wroc[hidden]{display:none}
 [hidden]{display:none!important}
 @keyframes wolam{50%{scale:1.18}}
+/* wyjście ze zbliżenia i ze sklepiku: duży, pulsujący przycisk */
+body.blisko #wroc,body.urzadzanie #otworz-sklep{width:108px;height:108px;z-index:3;animation:wyjscie 1.3s ease-in-out infinite;filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 3px #fff) drop-shadow(0 4px 8px #3a4a2a88)}
+body.blisko #glos{right:calc(max(16px,env(safe-area-inset-right)) + 126px)}
+body.urzadzanie #glos{display:none}
+@keyframes wyjscie{50%{scale:1.1}}
 #obroc{display:none;position:fixed;inset:0;background:#fbe7b8;z-index:5;flex-direction:column;align-items:center;justify-content:center;font-size:24px;gap:12px}
 #obroc div{font-size:64px}
 @media (orientation:portrait){#obroc{display:flex}}
 .urzadzanie #potrzeby,.urzadzanie .dymek,.urzadzanie #trociny,.urzadzanie #nazwa{display:none}
 #stale{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:8px;z-index:1}
-#wybor.gora{bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) + 90px);animation-name:zgory}
+#wybor.gora{bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) + 126px);animation-name:zgory}
 #wybor img,.plama{width:76px;height:60px;object-fit:contain}
 .plama{display:block;border-radius:14px}
 body:has(#wybor:not([hidden])) #stale{display:none}

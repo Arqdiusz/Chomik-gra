@@ -1,18 +1,18 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=25";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=25";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=25";
-import { zbudujDrobinki } from "./drobinki.js?v=25";
-import { KATALOG } from "./dodatki.js?v=25";
-import { nowaOpieka } from "./opieka.js?v=25";
-import { nowySklep } from "./sklep.js?v=25";
-import { otoczenie } from "./otoczenie.js?v=25";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=25";
-import { noweEfekty, ZIARNA } from "./efekty.js?v=25";
-import { pelnyEkran } from "./ekran.js?v=25";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=25";
-import { TROCINY } from "./dodatki/trociny.js?v=25";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=25";
+import { GATUNKI } from "./gatunki.js?v=26";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=26";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=26";
+import { zbudujDrobinki } from "./drobinki.js?v=26";
+import { KATALOG } from "./dodatki.js?v=26";
+import { nowaOpieka } from "./opieka.js?v=26";
+import { nowySklep } from "./sklep.js?v=26";
+import { otoczenie } from "./otoczenie.js?v=26";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=26";
+import { noweEfekty, ZIARNA } from "./efekty.js?v=26";
+import { pelnyEkran } from "./ekran.js?v=26";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=26";
+import { TROCINY } from "./dodatki/trociny.js?v=26";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=26";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -127,10 +127,16 @@ function zgarnij(e) {
 // ── Efekty: obrazki unoszące się nad tym, co się właśnie dzieje ──
 const efekty = noweEfekty(scena);
 const rnd = (a, b) => a + Math.random() * (b - a);
+// jedno serduszko: za każdym razem inna wielkość, przechył i tor lotu
+function lecSerce(x, y, z, k, po) {
+  efekty.pusc("serduszko", x + rnd(-3, 3) * k, y + rnd(-2, 3) * k, z, {
+    s: rnd(2.8, 6.8) * k, po, vx: rnd(-8, 8) * k, vz: rnd(-3, 3) * k, vy: rnd(4, 12) * k, g: rnd(-1, 3) * k,
+    ile: rnd(1.2, 2), kolysz: rnd(0.2, 2.6) * k, kat: rnd(-0.6, 0.6), bujaj: rnd(0.1, 0.4),
+  });
+}
 function serduszko(i) {
   const { zw, pozycja: p } = pupil, k = zw.skala;
-  const y = pupil.gruntY() + zw.wysokosc * rnd(0.55, 0.75);
-  efekty.pusc(i === 1 ? "skrzydlate" : "serduszko", p.x + (i - 1.5) * 9 * k, y, p.z + 8, { s: (i === 1 ? 7 : rnd(3.5, 5)) * k, vy: rnd(3, 5) * k, po: i * 0.12, kolysz: k });
+  lecSerce(p.x + (i - 1.5) * 8 * k, pupil.gruntY() + zw.wysokosc * rnd(0.65, 0.85), p.z + 8, k, i * 0.12 + rnd(0, 0.08));
 }
 function iskry(x, y, z, ile = 4, s = 4, co = "iskierka") {
   for (let i = 0; i < ile; i++) efekty.pusc(co, x + rnd(-7, 7), y + rnd(-2, 5), z + rnd(-3, 5), { s: s * rnd(0.6, 1.2), vy: rnd(3, 9), ile: rnd(0.8, 1.3), po: i * 0.07, obrot: 1.5 });
@@ -144,7 +150,7 @@ function nagroda(ile, x, y, z) {
   graj("serce");
   drgnij(30);
   const n = Math.min(ile, 5);
-  for (let i = 0; i < n; i++) efekty.pusc("serduszko", x + (i - (n - 1) / 2) * 5, y + 8, z, { s: 7, vy: 9, po: i * 0.12 });
+  for (let i = 0; i < n + 2; i++) lecSerce(x + (i - (n + 1) / 2) * 4, y + 8, z, 1, i * 0.1);
   iskry(x, y + 10, z, 3);
   if (ile >= 5) iskry(x, y + 12, z, 4, 6, "gwiazdka");
   $("#serca").animate([{ scale: 1 }, { scale: 1.35 }, { scale: 1 }], 500);
@@ -199,6 +205,7 @@ function odswiez() {
 }
 
 // ── Dotyk ──
+let sklep = null; // powstaje niżej, a kamera pyta o niego już wcześniej
 const promien = new T.Raycaster(), punkt = new T.Vector2();
 function przybliz(tak) {
   swiat.blisko = tak;
@@ -219,7 +226,7 @@ let palec = null, szczypta = null;
 const palce = new Map();
 const rozstaw = () => {
   const [a, b] = [...palce.values()];
-  return { d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  return { d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)) };
 };
 canvas.addEventListener("pointerdown", (e) => {
   palce.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -236,8 +243,7 @@ canvas.addEventListener("pointermove", (e) => {
   palce.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (szczypta && palce.size >= 2) {
     const nowa = rozstaw();
-    przyblizaj(nowa.d / szczypta.d, nowa.x, nowa.y);
-    przesun(szczypta, nowa);
+    przyblizaj(nowa.d / szczypta.d);
     szczypta = nowa;
     return;
   }
@@ -265,7 +271,7 @@ canvas.addEventListener("pointerup", (e) => {
 canvas.addEventListener("pointercancel", (e) => { pusc(e); if (palec?.id === e.pointerId) palec = null; });
 canvas.addEventListener("wheel", (e) => {
   e.preventDefault();
-  przyblizaj(Math.exp(-Math.max(-100, Math.min(100, e.deltaY)) * 0.0022), e.clientX, e.clientY);
+  przyblizaj(Math.exp(-Math.max(-100, Math.min(100, e.deltaY)) * 0.0022));
 }, { passive: false });
 addEventListener("gesturestart", (e) => e.preventDefault()); // Safari nie powiększa samej strony
 // miejsce w klatce pod punktem ekranu (na wysokości trocin)
@@ -274,31 +280,10 @@ function wKlatce(x, y) {
   celuj({ clientX: x, clientY: y });
   return promien.ray.intersectPlane(dno, new T.Vector3());
 }
-// przesunięcie kadru jest możliwe tylko po przybliżeniu, żeby klatka nie uciekła z ekranu
-function ogranicz() {
-  const luz = Math.max(0, 1 - zoom);
-  przesuniecie.x = Math.max(-POL * luz * 1.5, Math.min(POL * luz * 1.5, przesuniecie.x));
-  przesuniecie.z = Math.max(-GLEB * luz * 1.5, Math.min(GLEB * luz * 1.5, przesuniecie.z));
-}
-// ile > 1 przybliża; w widoku klatki przybliża ku miejscu pod palcami
-function przyblizaj(ile, x, y) {
-  if (swiat.blisko) return void (zoomBlisko = Math.max(0.6, Math.min(2.2, zoomBlisko / ile)));
-  const nowy = Math.max(0.42, Math.min(1.35, zoom / ile)), pod = wKlatce(x, y);
-  if (pod && nowy < zoom) {
-    const udzial = 1 - nowy / zoom;
-    przesuniecie.x += (pod.x - przesuniecie.x) * udzial;
-    przesuniecie.z += (pod.z - przesuniecie.z) * udzial;
-  }
-  zoom = nowy;
-  ogranicz();
-}
-function przesun(skad, dokad) {
-  if (swiat.blisko) return;
-  const a = wKlatce(skad.x, skad.y), b = wKlatce(dokad.x, dokad.y);
-  if (!a || !b) return;
-  przesuniecie.x += a.x - b.x;
-  przesuniecie.z += a.z - b.z;
-  ogranicz();
+// ile > 1 przybliża; kamera zawsze celuje w chomika
+function przyblizaj(ile) {
+  if (swiat.blisko) zoomBlisko = Math.max(0.6, Math.min(2.2, zoomBlisko / ile));
+  else zoom = Math.max(0.42, Math.min(1.35, zoom / ile));
 }
 function celuj(e) {
   punkt.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
@@ -376,7 +361,7 @@ $("#trociny").onclick = () => {
 };
 
 // ── Sklepik: tryb urządzania ──
-const sklep = nowySklep({
+sklep = nowySklep({
   katalog: KATALOG, dodatki: klatka.dodatki, opieka, kamera,
   odswiez: () => { przygotujZaslony(); klatka.cienPrzyRzeczach(); odswiez(); },
 });
@@ -417,6 +402,7 @@ const pomoce = nowePodpowiedzi({
 for (const [guzik, cel] of [["#karma", "karma"], ["#woda", "woda"], ["#czysto", "kupki"]]) {
   $(guzik).onclick = () => {
     if (swiat.blisko) przybliz(false);
+    zoom = 1; // cała klatka, żeby było widać, co pokazuje rączka
     graj("klik");
     pomoce.wskaz(cel);
   };
@@ -427,7 +413,6 @@ for (const [guzik, cel] of [["#karma", "karma"], ["#woda", "woda"], ["#czysto", 
 const PION = 0.3, PION_BLISKO = 0.15;
 let obrotKu = 0, pionKu = PION, dalKu = 0, obrotK = 0, pion = PION, dal = 0;
 let zoom = 1, zoomBlisko = 1; // mnożniki odległości: poniżej 1 to bliżej
-const przesuniecie = new T.Vector3();
 const patrz = new T.Vector3(), celPatrzenia = new T.Vector3();
 function rozmiar() {
   renderer.setSize(innerWidth, innerHeight, false);
@@ -444,7 +429,10 @@ function ujecie() {
     dalKu = ((h * 0.36 + 7.4) / pol) * zoomBlisko; // maluszek także z bliska jest mniejszy niż dorosły
   } else {
     // cała klatka ma się mieścić na każdym poziomym ekranie
-    celPatrzenia.set(przesuniecie.x, 9, przesuniecie.z);
+    // kamera chodzi za chomikiem: przy całej klatce lekko, po przybliżeniu trzyma go na środku.
+    // Przy urządzaniu stoi na środku, żeby dymki sklepiku się nie ruszały.
+    const p = pupil.pozycja, w = sklep?.wlaczony ? 0 : Math.max(0.4, Math.min(1, 0.4 + ((1 - zoom) / 0.4) * 0.6));
+    celPatrzenia.set(p.x * w, 9 + (pupil.gruntY() + pupil.zw.wysokosc * 0.5 - 9) * w, p.z * w * w);
     // przy oddaleniu kamera nie wjeżdża w drzewa
     dalKu = Math.min(320, (Math.max((POL + 9) / (pol * kamera.aspect), 36 / pol) + GLEB) * zoom);
   }
