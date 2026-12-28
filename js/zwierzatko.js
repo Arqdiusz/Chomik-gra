@@ -2,9 +2,9 @@
 // łapki stawiane na ziemi i drobne ruchy (oddech, uszy, wąsy, rozglądanie się).
 // Wygląd bierze z opisu w gatunki.js. Przód to +z, ziemia to y = 0.
 import * as T from "../vendor/three.min.js";
-import { skoraMat, warstwy } from "./futerko.js?v=29";
-import { noweZycie } from "./zycie.js?v=29";
-import { zbudujBryle, STAWY } from "./bryla.js?v=29";
+import { skoraMat, warstwy } from "./futerko.js?v=30";
+import { noweZycie } from "./zycie.js?v=30";
+import { zbudujBryle, STAWY } from "./bryla.js?v=30";
 
 const OKO = 0x2b1a1c, SUS = 0.75; // o tyle dłuższy jest krok w galopie
 const { smoothstep, lerp, clamp } = T.MathUtils;
@@ -259,7 +259,7 @@ export function zbudujZwierzatko(g, etap) {
     owal(oko, blik, [r * 0.27, r * 0.28, 0.15], [-0.28 * r, 0.42 * r, 0.72 * r]);
     owal(oko, blik, [r * 0.11, r * 0.11, 0.08], [0.32 * r, -0.36 * r, 0.7 * r]);
     const luk = new T.Mesh(new T.TorusGeometry(0.95, bryla ? 0.15 : 0.2, 10, 20, Math.PI), okoMat); // wesołe, zamknięte oko
-    luk.position.copy(oko.position).add(v3(s * (g.kremGlowy ? 0.5 : 0.25), -0.2, bryla ? 1.05 : g.kremGlowy ? 0.8 : 0.55));
+    luk.position.copy(oko.position).add(v3(s * (bryla ? 0.5 : 0.25), -0.2, bryla ? 1.05 : 0.55));
     luk.rotation.copy(oko.rotation);
     luk.userData.z = luk.position.z;
     glowa.add(oko, luk);

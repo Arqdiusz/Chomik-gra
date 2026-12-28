@@ -2,6 +2,7 @@
 // więc przy ruchu nic się nie rozłącza. Kształt powstaje z miękko zlanych brył (opis w gatunki.js, wpis `bryla`),
 // a wagi stawów rozpływają się po powierzchni siatki, dlatego zgięcia są łagodne.
 import * as T from "../vendor/three.min.js";
+import { gotowaSiatka, odcisk } from "./zapas.js?v=30";
 
 const { smoothstep, lerp, clamp } = T.MathUtils;
 
@@ -77,6 +78,8 @@ const PALCE = [-0.58, -0.2, 0.2, 0.58];
 // opis: { tulow, glowa, zlewanie…, bark, lokiec, dlon, biodro, kostka, ogon, ucho, krem, … } (układ: ziemia y = 0, przód +z)
 // Zwraca geometrię z kolorem i wagami; kolejność stawów w STAWY.
 export const STAWY = ["biodra", "piers", "szyja", "glowa", "ogon", "ramieL", "przedL", "dlonL", "udoL", "stopaL", "uchoL", "policzekL", "ramieP", "przedP", "dlonP", "udoP", "stopaP", "uchoP", "policzekP", "zuchwa", "golenL", "golenP"];
+// zmienia się razem z opisem i kodem, od których zależy siatka
+export const kluczBryly = (b) => odcisk(JSON.stringify(b, (_, v) => (typeof v === "function" ? String(v) : v)) + zbudujBryle + siatka + zlej + wytnij + owal + kielbaska + obrot + PALCE + STAWY);
 export function zbudujBryle(b, h = 0.3) {
   const owale = (l) => l.map(([s, r]) => owal(s, r));
   const bezUd = razem(owale(b.tulow), b.zlewanieTulowia ?? 3.4), uda = lustro(owal(...b.udo));
@@ -122,6 +125,8 @@ export function zbudujBryle(b, h = 0.3) {
     if (y < 3.5) d = zlej(zlej(zlej(d, goraDloni(x, y, z), 0.5), dlon(x, y, z), 0.45), stopa(x, y, z), 0.6);
     return d;
   };
+  const gotowa = b.plik && gotowaSiatka(b.plik, kluczBryly(b));
+  if (gotowa) return { geo: gotowa, lebek: zamkniety, otwarty: lebek };
   const { pkt, idx } = siatka(pole, [-9.6, -0.6, -15.6], [9.6, 22.5, 15.6], h), n = pkt.length / 3;
 
   // dociągnięcie do powierzchni i normalne z gradientu

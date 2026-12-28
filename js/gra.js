@@ -1,18 +1,19 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=29";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=29";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=29";
-import { zbudujDrobinki } from "./drobinki.js?v=29";
-import { KATALOG } from "./dodatki.js?v=29";
-import { nowaOpieka } from "./opieka.js?v=29";
-import { nowySklep } from "./sklep.js?v=29";
-import { otoczenie } from "./otoczenie.js?v=29";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=29";
-import { noweEfekty, ZIARNA } from "./efekty.js?v=29";
-import { pelnyEkran } from "./ekran.js?v=29";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=29";
-import { TROCINY } from "./dodatki/trociny.js?v=29";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=29";
+import { GATUNKI } from "./gatunki.js?v=30";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=30";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=30";
+import { zbudujDrobinki } from "./drobinki.js?v=30";
+import { KATALOG } from "./dodatki.js?v=30";
+import { nowaOpieka } from "./opieka.js?v=30";
+import { nowySklep } from "./sklep.js?v=30";
+import { wczytajSiatke } from "./zapas.js?v=30";
+import { otoczenie } from "./otoczenie.js?v=30";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=30";
+import { noweEfekty, ZIARNA } from "./efekty.js?v=30";
+import { pelnyEkran } from "./ekran.js?v=30";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=30";
+import { TROCINY } from "./dodatki/trociny.js?v=30";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=30";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -47,6 +48,8 @@ try { etap = Math.min(2, Math.max(0, +localStorage.getItem("chomik-etap") || 0))
 etap = Math.max(etap, opieka.etap); // nigdy nie maleje
 const chciany = new URLSearchParams(location.search).get("zwierze"); // podgląd szkiców: ?zwierze=myszka
 const gatunek = Object.hasOwn(GATUNKI, chciany ?? "") ? chciany : "chomik";
+const plikSiatki = (e) => (GATUNKI[gatunek].etapy?.[e]?.bryla ?? GATUNKI[gatunek].bryla)?.plik;
+await wczytajSiatke(plikSiatki(etap));
 const pupil = nowyMieszkaniec({ scena, klatka, drobinki, gatunek, etap, opieka });
 const swiat = { kamera: kamera.position, blisko: false, przodem: 0, wlos: 1 }; // przodem: w zbliżeniu siedzi zwrócony w tę stronę, żeby dało się go obejrzeć dookoła
 function ustawEtap(e) {
@@ -616,4 +619,5 @@ renderer.setAnimationLoop((ms) => {
 // krok bez rysowania i samo rysowanie: testy przewijają nimi czas
 const krok = (dt, t) => { zachowanie(dt, t); ustawKamere(dt); kratka.ruch(dt, kamera.position); efektyZachowan(t); efekty.ruch(dt, kamera); };
 const rysuj = () => { odslon(0.2); renderer.render(scena, kamera); sklep.ruch(); pomoce.ruch(sklep.wlaczony ? "sklep" : swiat.blisko ? "blisko" : "klatka"); };
+for (let e = etap + 1; e < 3; e++) wczytajSiatke(plikSiatki(e)); // następne etapy w tle, żeby wzrost nie zacinał gry
 window.CH = { krok, rysuj, renderer, opieka, odswiez, sklep, gorki, pupil, klatka, KOPIEC, toaleta, przybliz, zachowanie, ustawEtap, obroc: (o, p = pionKu) => { obrotKu = o; pionKu = p; }, get kamera() { return { obrot: obrotKu, pion: pionKu, blisko: swiat.blisko, zoom, zoomBlisko, dal }; } };
