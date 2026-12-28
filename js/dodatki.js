@@ -1,12 +1,12 @@
 // Wyposażenie klatki, które można podmieniać: trociny, miska, kołowrotek, kuweta, wanienka, domek i tło.
 // `KATALOG` to spis, `ustawDodatek(kategoria, klucz)` podmienia. Nowa rzecz do wyboru = nowy wpis w odpowiednim pliku w js/dodatki/ (domki są w domki.js).
 import * as T from "../vendor/three.min.js";
-import { DOMKI } from "./domki.js?v=11";
-import { TROCINY } from "./dodatki/trociny.js?v=11";
-import { MISKI, KUWETY, WANIENKI } from "./dodatki/naczynia.js?v=11";
-import { KOLOWROTKI } from "./dodatki/kolowrotki.js?v=11";
-import { TLA, SKALA } from "./dodatki/tla.js?v=11";
-import { dodaj, kula, sprzatnij, wSrodku } from "./dodatki/pomoc.js?v=11";
+import { DOMKI } from "./domki.js?v=12";
+import { TROCINY } from "./dodatki/trociny.js?v=12";
+import { MISKI, KUWETY, WANIENKI } from "./dodatki/naczynia.js?v=12";
+import { KOLOWROTKI } from "./dodatki/kolowrotki.js?v=12";
+import { TLA, SKALA } from "./dodatki/tla.js?v=12";
+import { dodaj, kula, kopczyk, sprzatnij, wSrodku } from "./dodatki/pomoc.js?v=12";
 
 // Miejsca zabawy. Reszta pól (r, podloga, h, sciana, obrot, wejscie, kryje) zależy od wybranego przedmiotu.
 export const KUWETA = { x: -74, z: 34, r: 15, podloga: 2.1, obrot: 0 };
@@ -149,6 +149,35 @@ export function zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, po
     },
     tla: (k) => (k === "las" ? postawTlo(las, 1) : postawTlo(TLA[k][1], SKALA)),
   };
+  // obrazki do sklepiku dla rzeczy, które nie są pojedynczym modelem
+  function scenka(niebo, ziemia, slonce, fov) {
+    const s = new T.Scene(), kam = new T.PerspectiveCamera(fov, 152 / 120, 1, 4000), k = new T.DirectionalLight(slonce, 1.7);
+    k.position.set(-35, 90, 70);
+    s.add(new T.HemisphereLight(niebo, ziemia, 2.3), k);
+    return { s, kam };
+  }
+  for (const [k, w] of Object.entries(KATALOG.trociny.warianty)) {
+    w.widok = () => {
+      const { s, kam } = scenka(0xffffff, 0xffe4d0, 0xfff1dc, 30);
+      s.add(kopczyk(TROCINY[k][1]));
+      kam.position.set(0, 24, 40);
+      kam.lookAt(0, 2, 0);
+      return { s, kam };
+    };
+  }
+  for (const [k, w] of Object.entries(KATALOG.tla.warianty)) {
+    w.widok = () => {
+      const g = new T.Group(), n = (k === "las" ? las : TLA[k][1])(g);
+      const { s, kam } = n ? scenka(n.barwaNieba, n.barwaZiemi, n.barwaSlonca, 50) : scenka(0xffffff, 0xffe4d0, 0xfff1dc, 50);
+      s.add(g);
+      s.background = g.userData.niebo;
+      s.fog = g.userData.mgla;
+      kam.position.set(0, 80, 230);
+      kam.lookAt(0, 22, -200);
+      return { s, kam };
+    };
+  }
+
   const wybrane = {};
   // Podmienia jedną rzecz, np. ustawDodatek("wanienki", "muszla"). Niczego nie zapisuje.
   function ustawDodatek(kategoria, klucz) {

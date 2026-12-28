@@ -1,11 +1,15 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=11";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=11";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA } from "./klatka.js?v=11";
-import { zbudujDrobinki } from "./drobinki.js?v=11";
-import { KATALOG } from "./dodatki.js?v=11";
-import { nowaOpieka } from "./opieka.js?v=11";
-import { nowySklep } from "./sklep.js?v=11";
+import { GATUNKI } from "./gatunki.js?v=12";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=12";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA } from "./klatka.js?v=12";
+import { zbudujDrobinki } from "./drobinki.js?v=12";
+import { KATALOG } from "./dodatki.js?v=12";
+import { nowaOpieka } from "./opieka.js?v=12";
+import { nowySklep } from "./sklep.js?v=12";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=12";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=12";
+import { TROCINY } from "./dodatki/trociny.js?v=12";
+import { kopczyk } from "./dodatki/pomoc.js?v=12";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -49,20 +53,9 @@ function zachowanie(dt, t) {
 
 // ── Trociny wysypane za klatkę: górki na trawie, zgarnia się je palcem ──
 const MIEJSCA_GOREK = [[-40, 74], [34, 76], [-4, 80], [72, 73]];
-const trocinaMat = new T.MeshStandardMaterial({ color: 0xffd391, roughness: 1 }), kulkaGeo = new T.SphereGeometry(1, 12, 8);
-const gorki = MIEJSCA_GOREK.map(([x, z]) => {
-  const g = new T.Group();
+const gorki = MIEJSCA_GOREK.map(([x, z], i) => {
+  const g = kopczyk(TROCINY.naturalne[1], i);
   g.position.set(x, -5, z);
-  const kopczyk = new T.Mesh(kulkaGeo, trocinaMat);
-  kopczyk.scale.set(7, 4.2, 5.5);
-  g.add(kopczyk);
-  for (let i = 0; i < 26; i++) {
-    const a = i * 2.4, r = 3 + (i / 26) * 7, platek = new T.Mesh(kulkaGeo, trocinaMat);
-    platek.position.set(Math.cos(a) * r, Math.max(0.3, 4 - r * 0.45), Math.sin(a) * r * 0.75);
-    platek.scale.set(1.8, 0.35, 0.9);
-    platek.rotation.set(Math.sin(i) * 0.4, a, Math.cos(i) * 0.4);
-    g.add(platek);
-  }
   g.visible = false;
   scena.add(g);
   return g;
@@ -80,6 +73,9 @@ function zgarnij(e) {
   const g = gorki.find((g) => g.visible && trafiony(g.position.x, -2, g.position.z, 12));
   if (!g) return false;
   g.visible = false;
+  graj("zamiatanie");
+  drgnij();
+  pomoce.zrobione("gorka");
   nagroda(opieka.zamiec(), g.position.x, 4, g.position.z);
   for (let i = 0; i < 18; i++) drobinki.sypnij(g.position.x + (Math.random() - 0.5) * 8, -1, g.position.z + (Math.random() - 0.5) * 6, { sila: 12, dno: -5 });
   return true;
@@ -107,6 +103,8 @@ function serduszko(i) {
 // zdobyte serduszka: wylatują z miejsca, w którym coś zrobiono, a licznik podskakuje
 function nagroda(ile, x, y, z) {
   if (!ile) return;
+  graj("serce");
+  drgnij(30);
   for (let i = 0; i < Math.min(ile, 5); i++) serce(x + (i - (Math.min(ile, 5) - 1) / 2) * 5, y + 8, z, 1, i * 0.12);
   $("#serca").animate([{ scale: 1 }, { scale: 1.35 }, { scale: 1 }], 500);
   odswiez();
@@ -124,6 +122,7 @@ function odswiez() {
   }
   $("#trociny").hidden = !opieka.trocinyGotowe() || swiat.blisko;
   if (opieka.etap > etap) {
+    graj("wzrost");
     ustawEtap(opieka.etap);
     for (let i = 0; i < 4; i++) serduszko(i);
   }
@@ -136,6 +135,8 @@ function przybliz(tak) {
   if (tak) swiat.przodem = obrotKu;
   pionKu = tak ? PION_BLISKO : PION;
   pupil.zatrzymaj(tak ? 4 : 1.5);
+  graj(tak ? "pisk" : "klik");
+  if (tak) pomoce.zrobione("chomik");
   $("#wroc").hidden = !tak;
   $("#otworz-sklep").hidden = tak;
   odswiez();
@@ -170,40 +171,69 @@ function celuj(e) {
   punkt.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   promien.setFromCamera(punkt, kamera);
 }
+function poglaszcz() {
+  const { zw, pozycja: p } = pupil;
+  pupil.poglaszcz();
+  graj("pisk");
+  drgnij(30);
+  pomoce.zrobione("glaskanie");
+  for (let i = 0; i < 4; i++) serduszko(i);
+  nagroda(opieka.poglaszcz(), p.x, pupil.gruntY() + zw.wysokosc, p.z);
+}
+// czynności przy rzeczach: po dotknięciu samej rzeczy albo jej dymka
+function dolej() {
+  graj("woda");
+  pomoce.zrobione("woda");
+  nagroda(opieka.dolej(), POIDLO.x - 8, 25, POIDLO.z);
+  odswiez();
+  pupil.idzPic();
+}
+function dosyp() {
+  graj("karma");
+  pomoce.zrobione("karma");
+  nagroda(opieka.dosyp(), miska.x, 6, miska.z);
+  odswiez();
+  pupil.idzJesc();
+}
+function kuweta() {
+  if (!toaleta.brudna) {
+    graj("klik");
+    return pupil.idzDo("kuweta");
+  }
+  graj("sprzatanie");
+  pomoce.zrobione("kupki");
+  toaleta.posprzataj();
+  nagroda(opieka.posprzataj(), KUWETA.x, 4, KUWETA.z);
+  for (let i = 0; i < 24; i++) drobinki.sypnij(KUWETA.x + (Math.random() - 0.5) * 20, 3, KUWETA.z + (Math.random() - 0.5) * 16, { piasek: true, sila: 10 });
+}
+function zawolaj(gdzie) {
+  graj("klik");
+  pupil.idzDo(gdzie);
+}
 function dotkniecie(e) {
   if (sklep.wlaczony) return; // przy urządzaniu klatki dotknięcia nie karmią ani nie wołają
   celuj(e);
   const { zw, pozycja: p } = pupil, { blisko } = swiat;
   // gdy chomik siedzi w kopcu, kliknięcie w kopiec go zaczepia
   if (pupil.kop && trafiony(p.x, pupil.gruntY() + zw.wysokosc * 0.3, p.z, KOPIEC.r * 0.75)) {
+    graj("pisk");
     if (pupil.zaczepWKopcu() === "wyskok") for (let i = 0; i < 4; i++) serduszko(i);
     return;
   }
   // hojny obszar trafienia, żeby dziecko łatwo kliknęło także maluszka
   if (trafiony(p.x, pupil.gruntY() + zw.wysokosc * 0.45, p.z, Math.max(10, zw.wysokosc * 0.6))) {
     if (!blisko) return przybliz(true);
-    pupil.poglaszcz();
-    for (let i = 0; i < 4; i++) serduszko(i);
-    nagroda(opieka.poglaszcz(), p.x, pupil.gruntY() + zw.wysokosc, p.z);
+    poglaszcz();
   } else if (blisko) return;
-  else if (trafiony(POIDLO.x, poidelko.grupa.position.y + 11, POIDLO.z, 13)) {
-    nagroda(opieka.dolej(), POIDLO.x - 8, 25, POIDLO.z);
-    odswiez();
-    pupil.idzPic();
-  } else if (trafiony(miska.x, 4, miska.z, 12)) {
-    nagroda(opieka.dosyp(), miska.x, 6, miska.z);
-    odswiez();
-    pupil.idzJesc();
-  } else if (trafiony(WANIENKA.x, 8, WANIENKA.z, 16)) pupil.idzDo("wanienka");
-  else if (trafiony(KUWETA.x, 2, KUWETA.z, 12)) {
-    if (!toaleta.brudna) return pupil.idzDo("kuweta");
-    toaleta.posprzataj();
-    nagroda(opieka.posprzataj(), KUWETA.x, 4, KUWETA.z);
-    for (let i = 0; i < 24; i++) drobinki.sypnij(KUWETA.x + (Math.random() - 0.5) * 20, 3, KUWETA.z + (Math.random() - 0.5) * 16, { piasek: true, sila: 10 });
-  } else if (trafiony(KOPIEC.x, 3, KOPIEC.z, KOPIEC.r * 0.75)) pupil.idzDo("kopiec");
+  else if (trafiony(POIDLO.x, poidelko.grupa.position.y + 11, POIDLO.z, 13)) dolej();
+  else if (trafiony(miska.x, 4, miska.z, 12)) dosyp();
+  else if (trafiony(WANIENKA.x, 8, WANIENKA.z, 16)) zawolaj("wanienka");
+  else if (trafiony(KUWETA.x, 2, KUWETA.z, 12)) kuweta();
+  else if (trafiony(KOPIEC.x, 3, KOPIEC.z, KOPIEC.r * 0.75)) zawolaj("kopiec");
 }
 $("#wroc").onclick = () => przybliz(false);
 $("#trociny").onclick = () => {
+  graj("trociny");
   nagroda(opieka.wymienTrociny(), 0, 20, 0);
   for (let i = 0; i < 140; i++) drobinki.sypnij((Math.random() - 0.5) * 170, 12 + Math.random() * 14, (Math.random() - 0.5) * 100, { sila: 10 });
 };
@@ -213,7 +243,44 @@ const sklep = nowySklep({
   katalog: KATALOG, dodatki: klatka.dodatki, opieka, kamera,
   odswiez: () => { przygotujZaslony(); odswiez(); },
 });
-$("#otworz-sklep").onclick = () => sklep.przelacz();
+$("#otworz-sklep").onclick = () => {
+  graj("klik");
+  pomoce.zrobione("sklep");
+  sklep.przelacz();
+};
+przyciskGlosu($("#glos"));
+
+// ── Podpowiedzi: dymki potrzeb i rączka ──
+const brudno = 3; // od tylu kupek kuweta woła o sprzątanie
+const pierwszaGorka = () => gorki.find((g) => g.visible);
+const uChomika = (ile) => () => [pupil.pozycja.x, pupil.gruntY() + pupil.zw.wysokosc * ile, pupil.pozycja.z];
+const pomoce = nowePodpowiedzi({
+  kamera,
+  cele: [
+    { id: "karma", nazwa: "Dosyp karmy", dymek: "🥕", gdy: () => opieka.stan.karma < 0.4, miejsce: () => [miska.x, 13, miska.z], zrob: dosyp },
+    { id: "woda", nazwa: "Dolej wody", dymek: "💧", gdy: () => opieka.stan.woda < 0.4, miejsce: () => [POIDLO.x - 3, poidelko.grupa.position.y + 24, POIDLO.z], zrob: dolej },
+    { id: "kupki", nazwa: "Posprzątaj kuwetę", dymek: "🧹", gdy: () => opieka.stan.kupki >= brudno, miejsce: () => [KUWETA.x, 14, KUWETA.z], zrob: kuweta },
+    { id: "gorka", nazwa: "Zamieć trociny", dymek: "🧹", gdy: () => !!pierwszaGorka(), miejsce: () => { const { x, z } = pierwszaGorka().position; return [x, 8, z]; }, zrob: () => {
+      const g = pierwszaGorka();
+      if (!g) return;
+      g.visible = false;
+      graj("zamiatanie");
+      pomoce.zrobione("gorka");
+      nagroda(opieka.zamiec(), g.position.x, 4, g.position.z);
+    } },
+    { id: "sklep", gdy: () => opieka.stan.serca >= 15 && !Object.keys(opieka.stan.kupione).length, miejsce: () => $("#otworz-sklep") },
+    { id: "chomik", gdy: () => true, miejsce: uChomika(0.5) },
+    { id: "glaskanie", tryb: "blisko", gdy: () => true, miejsce: uChomika(0.4) },
+  ],
+});
+// kółka potrzeb pokazują rączką, gdzie się to robi
+for (const [guzik, cel] of [["#karma", "karma"], ["#woda", "woda"], ["#czysto", "kupki"]]) {
+  $(guzik).onclick = () => {
+    if (swiat.blisko) przybliz(false);
+    graj("klik");
+    pomoce.wskaz(cel);
+  };
+}
 
 // ── Kamera i pętla ──
 // Kamera krąży wokół punktu „patrz”: obrot w poziomie, pion w górę, dal to odległość.
@@ -289,7 +356,7 @@ sklep.przywroc();
 odswiez();
 setInterval(() => { opieka.czas(); opieka.zapisz(); odswiez(); }, 5000);
 addEventListener("pagehide", () => opieka.zapisz());
-let ostatni = 0;
+let ostatni = 0, nastepnyKes = 0;
 renderer.setAnimationLoop((ms) => {
   const dt = Math.min(0.05, (ms - ostatni) / 1000 || 0), t = ms / 1000;
   ostatni = ms;
@@ -307,6 +374,12 @@ renderer.setAnimationLoop((ms) => {
   }
   renderer.render(scena, kamera);
   sklep.ruch();
+  pomoce.ruch(sklep.wlaczony ? "sklep" : swiat.blisko ? "blisko" : "klatka");
+  // chrupanie i łykanie słychać, gdy chomik je albo pije
+  if ((pupil.stan === "je" || pupil.stan === "pije") && t > nastepnyKes) {
+    graj(pupil.stan === "je" ? "chrup" : "lyk");
+    nastepnyKes = t + (pupil.stan === "je" ? 0.24 : 0.36);
+  }
 });
 
 // do testów

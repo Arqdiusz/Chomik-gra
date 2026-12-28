@@ -28,6 +28,8 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 - `js/dodatki/` — modele: `naczynia.js` (miski, kuwety, wanienki), `kolowrotki.js` (`userData.kolo` to część, która się kręci), `tla.js`, `trociny.js`, `pomoc.js`. Nowa rzecz = nowy wpis w liście. Wnętrza i wejścia wycięte w bryle, nie doklejone. W tłach wysokie ozdoby bliżej niż 280 tworzyć przez `w.grupa()`, wtedy chowają się od strony kamery.
 - `js/opieka.js` — potrzeby (karma, woda, kupki, górki trocin), serduszka, zakupy, wzrost (`PROGI`) i zapis w `localStorage` („chomik-opieka”). Bez grafiki; zasady zarabiania zmienia się tutaj.
 - `js/sklep.js` — tryb urządzania: dymki nad rzeczami (`DYMKI`), pasek wariantów, przymierzanie, ceny (`CENY`).
+- `js/dzwiek.js` — dźwięki z Web Audio (bez plików, nowy = wpis w `DZWIEKI`), wibracja i wyciszenie.
+- `js/podpowiedzi.js` — dymki potrzeb i rączka 👆 (lista `cele` w `gra.js`; co dziecko już umie: `localStorage` „chomik-poznane”).
 - `js/drobinki.js` — lecące trociny i pył z piasku.
 - `vendor/three.min.js` (Three.js 0.188, bez budowania), `fonts/`.
 
@@ -38,7 +40,11 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.1)
+## Status (v1.2)
+- Dźwięki i wibracja przy akcjach, chrupanie i łykanie chomika, przycisk wyciszenia obok sklepiku.
+- Dymki nad miską, poidełkiem, kuwetą (od 3 kupek) i górką; dotknięcie dymka wykonuje czynność. Rączka prowadzi przy pierwszym razie, a kółka 🥕💧✨ pokazują nią, gdzie się to robi.
+- Sklepik: obrazki teł i trocin, pasek uzbieranych serduszek, „Jeszcze ❤ N”. Przyciski 56–64 px.
+- Górki trocin za klatką to kopce płatków (`kopczyk()` w `js/dodatki/pomoc.js`).
 - Kliknięcie w kopiec, gdy chomik jest w środku: wystawia główkę, a drugie kliknięcie (główka wystaje) kończy zabawę i chomik wyskakuje.
 - Klatka 192×112, trociny i wędrujący kopiec: chomik wskakuje, kopiec jeździ z nim po klatce, co jakiś czas wystaje główka, na końcu chomik wyskakuje i się otrzepuje. Kopiec rośnie razem z chomikiem (`rKopca`, `wysKopca` w `mieszkaniec.js`).
 - Ruch: giętki kręgosłup, kroki zgrane z drogą, przysiad przed skokiem, rozglądanie się, bieganie zrywami.
@@ -61,23 +67,16 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 ## Do zrobienia
 - Myszka i szczurek: dopracować wygląd i dodać wybór zwierzątka.
 - Po uwagach autora dostroić ceny, liczbę serduszek i progi wzrostu.
-- Obrazki teł i trocin w sklepiku to na razie same kolory.
 - Drewniany domek wydrążyć w środku (teraz ma tylko ciemną płaszczyznę), jeśli chomik ma wchodzić do domków.
 - Poczekać na uwagi autora po teście na telefonie (wygląd, płynność, wygoda obracania).
-- Pomysły: spanie w domku, bieg w kołowrotku, dźwięki.
+- Pomysły: spanie w domku, bieg w kołowrotku.
+- Sprawdzić dźwięki i wibrację na prawdziwym telefonie (dźwięków nikt jeszcze nie odsłuchał).
+- Brud w kuwecie to nadal ledwie widoczne kropki.
 
 ### Przegląd v1.1 (od najważniejszych)
 Etap w nawiasie: I = interfejs, G = grafika i animacje, T = test.
-1. (I, G) Brak dźwięku i wibracji. Dodać ciche dźwięki akcji i duży przycisk wyciszenia.
-2. (I) Brak podpowiedzi na start: nie wiadomo, co dotykać ani skąd są serduszka. Animowana rączka przy pierwszych: karma, woda, kuweta, sklepik.
-3. (I) Kółka 🥕💧✨ wyglądają jak przyciski, a nie reagują (`pointer-events:none`). Dotknięcie ma pokazać, gdzie to zrobić (strzałka, najazd) albo zawołać chomika.
-4. (I) Potrzeby nie są pokazane w klatce (np. dymek nad pustą miską, brudną kuwetą, górką).
-5. (I) Sklepik: tła i trociny to same kolorowe prostokąty; potrzebne obrazki.
-6. (I) Sklepik: przy braku serduszek cena tylko blednie. Pokazać, ile brakuje (pasek), i wyraźniej oznaczyć „dotknij drugi raz, żeby kupić”.
 7. (I) Panel sklepiku zasłania pół klatki, a ucięty ostatni kafelek to jedyny znak przewijania. Niższe kafelki i strzałki.
-8. (I) Cele dotyku 44–52 px: powiększyć do ok. 60 px (✕, sklepik, dymki). Przyciski bez stanu „wciśnięty”, panele pojawiają się skokowo.
 9. (I) Emoji jako ikony wyglądają inaczej na każdym telefonie i odstają od stylu. Zrobić własny spójny zestaw.
-10. (G) Górki trocin za klatką wyglądają jak rozlane plamy, a brud w kuwecie to ledwie widoczne kropki.
 11. (G) Na starcie maluszek jest malutki i ginie w trocinach; rozważyć bliższy kadr lub większy etap 1.
 12. (G) Poidełko u góry prawie niewidoczne; przednia i boczna krata zostawiają półprzezroczyste „duchy” po prawej.
 13. (G) Płaskie światło i pastele zlewają się (klatka, trociny, łąka, na plaży i zimą najbardziej). Więcej kontrastu i cieni kontaktowych.

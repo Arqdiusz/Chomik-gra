@@ -117,3 +117,16 @@ export function sprzatnij(grupa) {
   });
   grupa.clear();
 }
+
+// Górka trocin: kopiec z płatków. Leży za klatką do zgarnięcia i jest obrazkiem trocin w sklepiku.
+export function kopczyk({ ciemny, platki }, numer = 0) {
+  const g = new T.Group(), kolor = new T.Color(ciemny);
+  dodaj(g, new T.LatheGeometry(v2([[9.5, 0], [8.4, 1.4], [5.6, 3.6], [2.6, 5.2], [0, 5.7]]), 28), mat(kolor, { roughness: 1 })).scale.z = 0.8;
+  const l = [];
+  for (let i = 0; i < 90; i++) {
+    const a = i * 2.4 + numer, q = Math.sqrt((i + 0.5) / 90), r = q * 10.5;
+    l.push([platki[i % platki.length], [Math.cos(a) * r, Math.max(0.3, 6 * (1 - q * q)) + (i % 3) * 0.2, Math.sin(a) * r * 0.8], [1.7, 0.34, 0.85], [Math.sin(i * 1.3) * 0.6, a + i, Math.cos(i * 0.7) * 0.6]]);
+  }
+  wiele(g, new T.SphereGeometry(1, 10, 6), l, mat(0xffffff, { roughness: 1 }));
+  return g;
+}

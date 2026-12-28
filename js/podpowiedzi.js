@@ -1,0 +1,71 @@
+// Podpowiedzi bez czytania: dymki nad rzeczami, które czegoś potrzebują, i rączka pokazująca, co dotknąć.
+// Rączka pojawia się tylko przy czynności, której dziecko jeszcze nie zrobiło (albo na prośbę, `wskaz`).
+import * as T from "../vendor/three.min.js";
+
+const KLUCZ = "chomik-poznane";
+
+// cele: { id, dymek?: ikona, gdy(): czy warto teraz, miejsce(): [x, y, z] albo element, zrob? }
+export function nowePodpowiedzi({ kamera, cele }) {
+  let poznane = {}, wskazany = null, dokad = 0;
+  try { poznane = JSON.parse(localStorage.getItem(KLUCZ)) ?? {}; } catch {}
+  const raczka = document.createElement("div"), v = new T.Vector3();
+  raczka.id = "raczka";
+  raczka.innerHTML = "<span>👆</span>";
+  raczka.hidden = true;
+  document.body.append(raczka);
+  for (const c of cele) {
+    if (!c.dymek) continue;
+    c.guzik = document.createElement("button");
+    c.guzik.className = "dymek";
+    c.guzik.textContent = c.dymek;
+    c.guzik.setAttribute("aria-label", c.nazwa);
+    c.guzik.hidden = true;
+    c.guzik.onclick = c.zrob;
+    document.body.append(c.guzik);
+  }
+  function naEkranie(m) {
+    if (m instanceof Element) {
+      const r = m.getBoundingClientRect();
+      return r.width ? [r.x + r.width / 2, r.y + r.height / 2] : null;
+    }
+    v.set(...m).project(kamera);
+    if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) return null;
+    return [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight];
+  }
+  const ogranicz = (x, a, b) => Math.max(a, Math.min(b, x));
+
+  return {
+    zrobione(id) {
+      if (wskazany === id) wskazany = null;
+      if (poznane[id]) return;
+      poznane[id] = 1;
+      try { localStorage.setItem(KLUCZ, JSON.stringify(poznane)); } catch {}
+    },
+    wskaz(id) {
+      wskazany = id;
+      dokad = performance.now() + 4000;
+    },
+    // co klatkę; `tryb`: "klatka", "blisko" albo "sklep"
+    ruch(tryb) {
+      if (wskazany && performance.now() > dokad) wskazany = null;
+      let palec = null;
+      for (const c of cele) {
+        const tu = (c.tryb ?? "klatka") === tryb, warto = tu && c.gdy();
+        const chce = tu && (wskazany ? wskazany === c.id : warto && !poznane[c.id]);
+        const poz = warto || (chce && !palec) ? naEkranie(c.miejsce()) : null;
+        if (c.guzik) {
+          c.guzik.hidden = !(warto && poz);
+          if (warto && poz) c.guzik.style.transform = `translate(${ogranicz(poz[0], 34, innerWidth - 34) - 28}px, ${ogranicz(poz[1], 34, innerHeight - 34) - 28}px)`;
+        }
+        if (chce && !palec && poz) palec = poz;
+      }
+      raczka.hidden = !palec;
+      if (palec) {
+        // przy dolnej krawędzi rączka wskazuje z góry
+        const zGory = palec[1] > innerHeight - 90;
+        raczka.classList.toggle("zgory", zGory);
+        raczka.style.transform = `translate(${palec[0] - 22}px, ${palec[1] + (zGory ? -78 : 14)}px)`;
+      }
+    },
+  };
+}
