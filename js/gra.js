@@ -114,7 +114,7 @@ function pokazPiasek(dt) {
 }
 function zmiecPiasek() {
   const { x, y, z } = kupka.position;
-  porzadki();
+  porzadki("wanienka");
   graj("zamiatanie");
   drgnij();
   pomoce.zrobione("piasek");
@@ -128,7 +128,7 @@ let miecie = 0;
 function zmiecOkruszki(x, z, r) {
   const [sx, sz] = okruszki.srodek(), wszystkie = okruszki.ile, n = okruszki.zamiec(x, z, r);
   if (!n) return false;
-  porzadki();
+  porzadki("miska");
   if (performance.now() > miecie) { graj("zamiatanie"); miecie = performance.now() + 260; }
   drgnij();
   if (okruszki.ile > 3 || wszystkie < 4) return true;
@@ -199,23 +199,32 @@ function dosypPiasek() {
   sypanie = 2.2;
   nagroda(opieka.dosypPiasek(), WANIENKA.x, 12, WANIENKA.z);
   odswiez();
-  porzadki();
+  porzadki("wanienka");
 }
 // stuknięcie: po piasek do sypania albo wołanie chomika
 function uWanienki() {
-  if (sypanie <= 0 && opieka.stan.sypki < 0.5 && pupil.miejsce !== "wanienka") dosypPiasek();
+  if (sypanie <= 0 && opieka.stan.sypki < 0.95 && pupil.miejsce !== "wanienka") dosypPiasek();
   else zawolaj("wanienka");
 }
 
 // ── Efekty: obrazki unoszące się nad tym, co się właśnie dzieje ──
 const efekty = noweEfekty(scena), mysli = noweMysli(scena);
-// Sprzątanie i dosypywanie to nie wołanie (życzenie autora): zaraz po nich dotknięcia rzeczy nie przywołują chomika.
-let porzadkiDo = 0;
-const porzadki = () => { porzadkiDo = performance.now() + 3000; };
+// Sprzątanie i dosypywanie to nie wołanie (życzenie autora): jeszcze długo po nich dotknięcia rzeczy nie przywołują chomika,
+// on sam nie nabiera na nią od razu ochoty (`co`), a zabawka się nie pojawia.
+const cisza = {}; // do kiedy (ms) dotknięcie danej rzeczy nie woła; `cisza.reszta` dotyczy wszystkich
+function porzadki(co) {
+  const teraz = performance.now();
+  cisza.reszta = teraz + 8000;
+  if (co) {
+    cisza[co] = teraz + 20000;
+    pupil.ochota[co] = 0;
+  }
+  doZabawki = Math.max(doZabawki, 30);
+}
 // prośba do chomika: gdy jest zadbany, może odmówić, a chmurka pokazuje wtedy, co woli
-function popros(co, musi) {
-  if (!musi && performance.now() < porzadkiDo) return;
-  const woli = pupil.popros(co, musi);
+function popros(co) {
+  if (performance.now() < Math.max(cisza.reszta ?? 0, cisza[co] ?? 0)) return;
+  const woli = pupil.popros(co);
   if (!woli) return mysli.ukryj();
   mysli.pokaz(woli);
   graj("mrr");
@@ -456,31 +465,27 @@ function poczestuj() {
 }
 // czynności przy rzeczach: po dotknięciu samej rzeczy albo jej dymka
 function dolej() {
-  const { woda } = opieka.stan;
   graj("woda");
   pomoce.zrobione("woda");
   nagroda(opieka.dolej(), POIDLO.x - 8, 25, POIDLO.z);
   odswiez();
-  if (woda < 0.4 || woda > 0.9) popros("poidelko", woda < 0.4); // spragniony przybiega sam, przy pełnym to zaproszenie
-  else porzadki();
+  porzadki("poidelko");
 }
 function dosyp() {
-  const { karma } = opieka.stan;
   graj("karma");
   for (let i = 0; i < 9; i++) ziarno(i * 0.07);
   pomoce.zrobione("karma");
   nagroda(opieka.dosyp(), miska.x, 6, miska.z);
   odswiez();
-  if (karma < 0.4 || karma > 0.9) popros("miska", karma < 0.4); // głodny przybiega sam, przy pełnej to zaproszenie
-  else porzadki();
+  porzadki("miska"); // dosypanie nigdy nie woła: zje, kiedy sam zechce
 }
 function kuweta() {
   if (!toaleta.brudna) {
     graj("klik");
-    return popros("kuweta", opieka.stan.zapasKupek >= 1);
+    return popros("kuweta");
   }
   graj("sprzatanie");
-  porzadki();
+  porzadki("kuweta");
   pomoce.zrobione("kupki");
   toaleta.posprzataj();
   klab(KUWETA.x, 6, KUWETA.z);
@@ -584,6 +589,7 @@ const pomoce = nowePodpowiedzi({
       const g = pierwszaGorka();
       if (!g) return;
       g.visible = false;
+      porzadki();
       graj("zamiatanie");
       pomoce.zrobione("gorka");
       klab(g.position.x, 2, g.position.z);

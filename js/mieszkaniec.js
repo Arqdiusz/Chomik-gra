@@ -229,21 +229,22 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   const ochota = Object.fromEntries(Object.keys(NABIERA).map((k) => [k, los(0.3, 1)]));
   const zadbany = () => opieka.stan.karma >= 0.4 && opieka.stan.woda >= 0.4 && !opieka.kuwetaPelna();
   const zrob = (co) => (co === "poidelko" ? idzPic() : idzDo(co));
+  // To, co było przed chwilą (zabawa albo sprzątanie), pomija.
   function zachcianka(bez) {
-    const l = Object.keys(CZESTO).filter((k) => k !== bez && !(k === "miska" && opieka.stan.karma <= 0) && !(k === "poidelko" && opieka.stan.woda <= 0) && !(k === "kuweta" && opieka.kuwetaPelna()) && !(k === "wanienka" && opieka.maloPiasku()));
+    const l = Object.keys(CZESTO).filter((k) => k !== bez && ochota[k] > 0.15 && !(k === "miska" && opieka.stan.karma <= 0) && !(k === "poidelko" && opieka.stan.woda <= 0) && !(k === "kuweta" && opieka.kuwetaPelna()) && !(k === "wanienka" && opieka.maloPiasku()));
     const wagi = l.map((k) => CZESTO[k] * (0.1 + 1.4 * ochota[k] ** 2));
     let w = Math.random() * wagi.reduce((a, b) => a + b, 0);
-    return l[wagi.findIndex((v) => (w -= v) < 0)] ?? l[0];
+    return l[wagi.findIndex((v) => (w -= v) < 0)] ?? l[0] ?? "kopiec";
   }
   let prosby = 0, odmowil = null, odmowilOd = 1e9, poNiechce = null, najedzony = 0;
   const ZAJECIA = { kopiec: "kopiec", kapie: "wanienka", biega: "kolowrotek", spi: "domek", siusia: "kuweta", je: "miska", pije: "poidelko" };
-  // Prośba gracza. `musi`: jest potrzebna (głód, pragnienie, czekał na piasek), wtedy zawsze idzie.
+  // Prośba gracza. Głodny, spragniony albo przy pełnej kuwecie nie odmawia.
   // Oddaje null, gdy posłuchał, albo nazwę tego, co woli robić.
-  function popros(co, musi = false) {
+  function popros(co) {
     const tuJest = ZAJECIA[stan], juzIdzie = stan === "idzie" && (poCelu === co || (co === "poidelko" && poCelu === "pije"));
     if (juzIdzie || tuJest === co) return null;
     // nie odmawia dwa razy pod rząd, a pierwsze prośby po włączeniu gry zawsze spełnia
-    const wolno = !musi && ++prosby > 2 && !skok && zadbany() && !(odmowil && odmowilOd < 25);
+    const wolno = ++prosby > 2 && !skok && zadbany() && !(odmowil && odmowilOd < 25);
     const szansa = Math.min(0.7, Math.max(0.12, 0.75 - 0.65 * ochota[co])) * (tuJest ? 0.8 : 1);
     if (!wolno || Math.random() > szansa) {
       odmowil = null;
