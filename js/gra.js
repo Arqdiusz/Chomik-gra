@@ -1,19 +1,19 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=33";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=33";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=33";
-import { zbudujDrobinki } from "./drobinki.js?v=33";
-import { KATALOG } from "./dodatki.js?v=33";
-import { nowaOpieka } from "./opieka.js?v=33";
-import { nowySklep } from "./sklep.js?v=33";
-import { wczytajSiatke } from "./zapas.js?v=33";
-import { otoczenie } from "./otoczenie.js?v=33";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=33";
-import { noweEfekty, ZIARNA } from "./efekty.js?v=33";
-import { pelnyEkran } from "./ekran.js?v=33";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=33";
-import { TROCINY } from "./dodatki/trociny.js?v=33";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=33";
+import { GATUNKI } from "./gatunki.js?v=34";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=34";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=34";
+import { zbudujDrobinki } from "./drobinki.js?v=34";
+import { KATALOG } from "./dodatki.js?v=34";
+import { nowaOpieka } from "./opieka.js?v=34";
+import { nowySklep } from "./sklep.js?v=34";
+import { wczytajSiatke } from "./zapas.js?v=34";
+import { otoczenie } from "./otoczenie.js?v=34";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=34";
+import { noweEfekty, ZIARNA } from "./efekty.js?v=34";
+import { pelnyEkran } from "./ekran.js?v=34";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=34";
+import { TROCINY } from "./dodatki/trociny.js?v=34";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=34";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -613,9 +613,11 @@ function pilnujPlynnosci(ms) {
     rozmiar();
   }
 }
+const wPionie = matchMedia("(orientation:portrait)"); // widać wtedy scenkę „obróć telefon”, więc gra pod spodem odpoczywa
 let ostatni = 0, nastepnyKes = 0;
 renderer.setAnimationLoop((ms) => {
   const dt = Math.min(0.05, (ms - ostatni) / 1000 || 0), t = ms / 1000;
+  if (wPionie.matches) return void (ostatni = ms);
   pilnujPlynnosci(ms - ostatni);
   ostatni = ms;
   zachowanie(dt, t);

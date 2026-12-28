@@ -50,7 +50,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.23)
+## Status (v1.24)
 - Sklepik: wybór rzeczy zawsze na dole (niższy pasek), a po otwarciu widok wraca na całą klatkę od przodu; obraz podjeżdża nad pasek (`setViewOffset` w `ustawKamere`). W sklepiku nie da się obracać ani przybliżać.
 - Kuweta ma trzy fazy (`MAX_KUPEK` = 3, jedna kupka = trzy bobki). Do pełnej chomik nie wchodzi: czeka smutny (stan `smutny`), a po sprzątnięciu cieszy się i od razu wskakuje. Dymek 🧹 od 2 kupek.
 - Piasek w wanience ubywa po kąpieli (`sypki` w `opieka.js`, −0,34). Po trzech chomik zagląda (`zaglada`) i czeka; dymek wanienki albo dotknięcie (poniżej połowy) dosypuje z woreczka (`sypPiasek()` w `gra.js`), 1 serduszko.
@@ -96,7 +96,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Chomik sam chodzi, omija przedmioty, węszy, siada słupka, myje pyszczek, pije z poidełka.
 - Kliknięcie w chomika przybliża, ✕ wraca.
 - Kliknięcie w poidełko dolewa wody i woła chomika. Rurka dopasowuje wysokość do etapu wzrostu.
-- W pionie prośba o obrócenie telefonu.
+- W pionie animowana scenka „Obróć telefon!” (`#obroc` w `index.html` i `style.css`, sam CSS, pętla 8 s): chomik podbiega, przepycha telefon na bok i cieszy się na nim. Gra pod spodem wtedy odpoczywa (`wPionie` w `gra.js`). Obrazki z gry robi `ikony/obroc/zrob.cjs`; uruchomić po zmianie wyglądu chomika.
 - Serduszka (tylko gdy coś jest do zrobienia): karma i woda po 2 (gdy poniżej 40%), kupka 1, dosypanie piasku do wanienki 1, górka trocin za klatką 1 (zgarnia się palcem), kupka piasku przed wanienką 1, głaskanie 1 (max 5 dziennie, co minutę), wymiana trocin 10 (co 3 dni). Karma i woda kończą się po 4 h, także przy zamkniętej grze. Chomikowi nic złego się nie dzieje, serduszka nie przepadają.
 - Miska: karmy ubywa, chomik z niej je, kliknięcie dosypuje.
 - Trzy etapy wzrostu zależą od zarobionych serduszek (30 i 120).

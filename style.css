@@ -12,9 +12,47 @@ body.blisko #glos{right:calc(max(16px,env(safe-area-inset-right)) + 126px)}
 body.urzadzanie #glos{display:none}
 @keyframes wyjscie{50%{scale:1.1}}
 #smakolyk{right:max(16px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:88px;height:88px;padding:12px;border-radius:50%}
-#obroc{display:none;position:fixed;inset:0;background:#fbe7b8;z-index:5;flex-direction:column;align-items:center;justify-content:center;font-size:24px;gap:12px}
-#obroc div{font-size:64px}
-@media (orientation:portrait){#obroc{display:flex}}
+/* telefon w pionie: chomik podbiega, przepycha telefon na bok i cieszy się na nim. Całość trwa --o; obrazki: ikony/obroc/zrob.cjs */
+#obroc{--o:8s;display:none;position:fixed;inset:0;z-index:5;overflow:hidden;background:#a4e57a url(ikony/obroc/laka.webp) center 62%/cover}
+#obroc .napis{position:absolute;top:max(9vh,env(safe-area-inset-top) + 16px);left:50%;translate:-50%;padding:12px 28px 14px;border-radius:99px;background:#fff6ec;border:5px solid #ff9db4;box-shadow:0 5px 0 #e97f9a,0 10px 18px #3a4a2a44;color:#c94f72;font-size:clamp(26px,7.6vw,54px);white-space:nowrap;animation:o-napis 2s ease-in-out infinite}
+.scenka{position:absolute;left:50%;bottom:20vh;width:360px;height:300px;margin-left:-180px;scale:min(calc(100vw / 380px),1.7);transform-origin:50% 100%}
+@supports not (scale:min(calc(100vw / 380px),1.7)){.scenka{scale:1.02}}
+.scenka>*,.skok>*{position:absolute}
+.telefon{left:150px;bottom:0;width:116px;height:232px;animation:o-telefon var(--o) infinite}
+.pada{position:absolute;inset:0;transform-origin:100% 100%;animation:o-pada var(--o) infinite;border-radius:24px;background:linear-gradient(100deg,#ffc3d1,#ff9db4 45%,#f0819d);box-shadow:inset 0 0 0 2px #f48aa5,0 0 0 1px #e97f9a}
+.ekranik{position:absolute;inset:14px 11px;border-radius:14px;overflow:hidden;background:#8fd0f5;box-shadow:0 0 0 3px #fff3e3}
+/* obrazek leży bokiem i prostuje się dopiero z telefonem */
+.ekranik img{position:absolute;left:50%;top:50%;width:212px;height:98px;margin:-49px 0 0 -106px;object-fit:cover;rotate:-90deg;animation:o-ekran var(--o) infinite}
+.pada i{position:absolute;top:4px;left:50%;width:22px;height:4px;margin-left:-11px;border-radius:4px;background:#c94f72}
+.cien{left:26px;right:26px;bottom:-9px;height:22px;border-radius:50%;background:radial-gradient(closest-side,#2f6b2a66,#2f6b2a00);animation:o-cien var(--o) infinite}
+.chomik{left:0;bottom:-13px;width:150px;height:150px;animation:o-idzie var(--o) linear infinite}
+.skok{position:absolute;inset:0;animation:o-skok var(--o) infinite}
+.skok>div{inset:0;overflow:hidden;opacity:0}
+.skok img{position:absolute;left:0;top:0;width:800%;height:300%;animation:o-klatki .56s steps(8) infinite}
+.biegnie{animation:o-biegnie var(--o) step-end infinite}
+.pcha{animation:o-pcha var(--o) step-end infinite}
+.cieszy{animation:o-cieszy var(--o) step-end infinite}
+.skok .pcha img{margin-top:-100%;animation-duration:.8s}
+.skok .cieszy img{margin-top:-200%;animation-duration:.7s}
+.s{left:160px;bottom:220px;width:40px;opacity:0;animation:o-serce var(--o) infinite;--x:-90px}
+.s2{--x:6px;animation-delay:.25s}
+.s3{--x:96px;animation-delay:.12s}
+.pyl{left:262px;bottom:-6px;width:56px;opacity:0;animation:o-pyl var(--o) infinite}
+@keyframes o-napis{50%{transform:scale(1.05)}}
+@keyframes o-klatki{to{transform:translateX(-100%)}}
+@keyframes o-idzie{0%{transform:translateX(-190px)}16%,18%{transform:translateX(47px)}21%{transform:translateX(57px)}24%{transform:translateX(50px)}29%{transform:translateX(65px)}32%{transform:translateX(55px)}38%,43%{transform:translateX(80px)}49%,86%{transform:translateX(105px)}88%{transform:translateX(105px)}100%{transform:translateX(330px)}}
+@keyframes o-skok{0%,43%{transform:none;animation-timing-function:ease-out}46.500%{transform:translateY(-178px);animation-timing-function:ease-in}50%,54%{transform:translateY(-90px);animation-timing-function:ease-out}57%{transform:translateY(-124px);animation-timing-function:ease-in}60%,63%{transform:translateY(-90px);animation-timing-function:ease-out}66%{transform:translateY(-124px);animation-timing-function:ease-in}69%,74%{transform:translateY(-90px);animation-timing-function:ease-out}77%{transform:translateY(-118px);animation-timing-function:ease-in}80%,85%{transform:translateY(-90px);animation-timing-function:ease-in}90%,100%{transform:none}}
+@keyframes o-biegnie{0%{opacity:1}16%{opacity:0}86%,100%{opacity:1}}
+@keyframes o-pcha{0%{opacity:0}16%{opacity:1}44%{opacity:0}}
+@keyframes o-cieszy{0%{opacity:0}44%{opacity:1}86%{opacity:0}}
+@keyframes o-pada{0%,17%{transform:rotate(0)}21%{transform:rotate(5deg)}24%{transform:rotate(1.500deg)}29%{transform:rotate(9deg)}32%{transform:rotate(4deg)}38%{transform:rotate(17deg);animation-timing-function:cubic-bezier(.6,0,.9,.5)}45%{transform:rotate(90deg)}47%{transform:rotate(85deg)}49%,91%{transform:rotate(90deg)}96%{transform:rotate(-6deg)}98%{transform:rotate(2deg)}100%{transform:rotate(0)}}
+@keyframes o-telefon{0%,38%{transform:none;animation-timing-function:ease-in}46%,91%{transform:translateX(-202px)}96%,100%{transform:none}}
+@keyframes o-ekran{0%,42%{filter:brightness(.8) saturate(.7)}48%,90%{filter:none}96%,100%{filter:brightness(.8) saturate(.7)}}
+@keyframes o-cien{0%,38%{transform:translateX(28px) scaleX(.6)}46%,91%{transform:none}96%,100%{transform:translateX(28px) scaleX(.6)}}
+@keyframes o-serce{0%,49%{opacity:0;transform:scale(.2)}53%{opacity:1;transform:translate(calc(var(--x)*.6),-30px) scale(1.1)}66%{opacity:1;transform:translate(var(--x),-70px) rotate(14deg)}73%,100%{opacity:0;transform:translate(var(--x),-110px) scale(.7)}}
+@keyframes o-pyl{0%,44.500%{opacity:0;transform:scale(.3)}46%{opacity:1;transform:scale(1.2)}51%,100%{opacity:0;transform:translate(24px,-14px) scale(1.5)}}
+@media (prefers-reduced-motion:reduce){#obroc *{animation-play-state:paused!important;animation-delay:-4.800s!important}}
+@media (orientation:portrait){#obroc{display:block}}
 .urzadzanie #potrzeby,.urzadzanie .dymek,.urzadzanie #trociny,.urzadzanie #nazwa{display:none}
 #stale{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:8px;z-index:1}
 #wybor img,.plama{width:64px;height:46px;object-fit:contain}
