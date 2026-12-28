@@ -234,7 +234,7 @@ export function zbudujZwierzatko(g, etap) {
     owal(oko, blik, [r * 0.27, r * 0.28, 0.15], [-0.28 * r, 0.42 * r, 0.72 * r]);
     owal(oko, blik, [r * 0.11, r * 0.11, 0.08], [0.32 * r, -0.36 * r, 0.7 * r]);
     const luk = new T.Mesh(new T.TorusGeometry(0.95, 0.2, 10, 20, Math.PI), okoMat); // wesołe, zamknięte oko
-    luk.position.copy(oko.position).add(v3(s * 0.25, -0.2, 0.55));
+    luk.position.copy(oko.position).add(v3(s * (g.kremGlowy ? 0.5 : 0.25), -0.2, g.kremGlowy ? 0.8 : 0.55));
     luk.rotation.copy(oko.rotation);
     glowa.add(oko, luk);
     oczy.push([oko, luk]);
