@@ -1,6 +1,6 @@
 import * as T from "../vendor/three.min.js";
-import { zbudujChomika, ETAPY } from "./chomik.js?v=2";
-import { zbudujKlatke, POL, GLEB, POIDLO, PRZESZKODY } from "./klatka.js?v=2";
+import { zbudujChomika, ETAPY } from "./chomik.js?v=3";
+import { zbudujKlatke, POL, GLEB, POIDLO, PRZESZKODY } from "./klatka.js?v=3";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -8,7 +8,7 @@ const renderer = new T.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 const scena = new T.Scene();
-const kamera = new T.PerspectiveCamera(35, 1, 1, 900);
+const kamera = new T.PerspectiveCamera(35, 1, 1, 1400);
 scena.add(new T.HemisphereLight(0xffffff, 0xffe4d0, 2.3));
 const slonce = new T.DirectionalLight(0xfff1dc, 1.7);
 slonce.position.set(-35, 90, 70);
@@ -18,11 +18,12 @@ slonce.shadow.radius = 5;
 slonce.shadow.normalBias = 0.4;
 Object.assign(slonce.shadow.camera, { left: -90, right: 90, top: 70, bottom: -70, far: 250 });
 scena.add(slonce);
-const { poidelko } = zbudujKlatke(scena);
+const { poidelko, zaslony } = zbudujKlatke(scena);
 
 // ── Chomik i jego zachowanie ──
 let etap = 0;
 try { etap = Math.min(2, Math.max(0, +localStorage.getItem("chomik-etap") || 0)); } catch {}
+let przodem = 0; // w zbliżeniu chomik siedzi przodem w tę stronę, żeby dało się go obejrzeć dookoła
 let chomik, stan = "siedzi", czas = 2, blisko = false, poCelu = null, radosc = 0;
 const cel = new T.Vector2(), poza = { siad: 0, krok: 0, mycie: 0, wech: 0, pije: 0, faza: 0, radosc: 0, t: 0 };
 function ustawEtap(e) {
@@ -104,7 +105,7 @@ function zachowanie(dt, t) {
       p.z = Math.max(-GLEB + 5, Math.min(GLEB - 4, p.z));
     }
   } else if (stan === "pije") obrot(Math.PI / 2, dt);
-  else if (stan !== "wacha") obrot(doKamery + (blisko ? 0.3 : 0.45), dt);
+  else if (stan !== "wacha") obrot(blisko ? przodem + 0.3 : doKamery + 0.45, dt);
 
   radosc = Math.max(0, radosc - dt);
   const ku = { siad: +["siedzi", "myje", "pije"].includes(stan), krok, mycie: +(stan === "myje"), wech: +(stan === "wacha"), pije: +(stan === "pije"), radosc: +(radosc > 0) };
@@ -134,12 +135,38 @@ function serduszko(i) {
 const promien = new T.Raycaster(), punkt = new T.Vector2();
 function przybliz(tak) {
   blisko = tak;
+  if (tak) przodem = obrotKu;
+  pionKu = tak ? PION_BLISKO : PION;
   poCelu = null;
   nowyStan("siedzi", tak ? 4 : 1.5);
   $("#wroc").hidden = !tak;
 }
 const trafiony = (x, y, z, r) => promien.ray.intersectsSphere(new T.Sphere(new T.Vector3(x, y, z), r));
+// przeciągnięcie obraca widok, krótkie dotknięcie to kliknięcie
+let palec = null;
 canvas.addEventListener("pointerdown", (e) => {
+  if (palec) return;
+  palec = { id: e.pointerId, x: e.clientX, y: e.clientY, ciagnie: false };
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (palec?.id !== e.pointerId) return;
+  const dx = e.clientX - palec.x, dy = e.clientY - palec.y;
+  if (!palec.ciagnie && Math.hypot(dx, dy) < 10) return; // drżenie małej rączki to jeszcze nie obrót
+  palec.ciagnie = true;
+  palec.x = e.clientX;
+  palec.y = e.clientY;
+  obrotKu -= (dx / innerWidth) * Math.PI * 1.5;
+  pionKu = Math.max(blisko ? 0.06 : 0.14, Math.min(1.15, pionKu + (dy / innerHeight) * 1.6));
+});
+canvas.addEventListener("pointerup", (e) => {
+  if (palec?.id !== e.pointerId) return;
+  const klik = !palec.ciagnie;
+  palec = null;
+  if (klik) dotkniecie(e);
+});
+canvas.addEventListener("pointercancel", (e) => { if (palec?.id === e.pointerId) palec = null; });
+function dotkniecie(e) {
   punkt.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   promien.setFromCamera(punkt, kamera);
   const p = chomik.grupa.position;
@@ -153,12 +180,15 @@ canvas.addEventListener("pointerdown", (e) => {
     poidelko.dolej();
     idzPic();
   }
-});
+}
 $("#wroc").onclick = () => przybliz(false);
 $("#rosnij").onclick = () => ustawEtap((etap = (etap + 1) % 3));
 
 // ── Kamera i pętla ──
-const patrz = new T.Vector3(), celKamery = new T.Vector3(), celPatrzenia = new T.Vector3();
+// Kamera krąży wokół punktu „patrz”: obrot w poziomie, pion w górę, dal to odległość.
+const PION = 0.3, PION_BLISKO = 0.15;
+let obrotKu = 0, pionKu = PION, dalKu = 0, obrotK = 0, pion = PION, dal = 0;
+const patrz = new T.Vector3(), celPatrzenia = new T.Vector3();
 function rozmiar() {
   renderer.setSize(innerWidth, innerHeight, false);
   kamera.aspect = innerWidth / innerHeight;
@@ -169,29 +199,61 @@ rozmiar();
 function ujecie() {
   const pol = Math.tan((kamera.fov * Math.PI) / 360);
   if (blisko) {
-    const p = chomik.grupa.position, h = chomik.wysokosc, d = (h * 0.72) / pol;
+    const p = chomik.grupa.position, h = chomik.wysokosc;
     celPatrzenia.set(p.x, h * 0.5, p.z);
-    celKamery.set(p.x * 0.96, h * 0.62 + d * 0.1, p.z + d);
+    dalKu = (h * 0.72) / pol;
   } else {
     // cała klatka ma się mieścić na każdym poziomym ekranie
-    const d = Math.max((POL + 9) / (pol * kamera.aspect), 36 / pol) + GLEB;
     celPatrzenia.set(0, 9, 0);
-    celKamery.set(0, 9 + d * 0.38, d * 0.925);
+    dalKu = Math.max((POL + 9) / (pol * kamera.aspect), 36 / pol) + GLEB;
+  }
+}
+function ustawKamere(dt) {
+  ujecie();
+  const k = 1 - Math.exp(-dt * 4), kObrot = 1 - Math.exp(-dt * 14); // obrót nadąża za palcem
+  patrz.lerp(celPatrzenia, k);
+  dal += (dalKu - dal) * k;
+  obrotK += (obrotKu - obrotK) * kObrot;
+  pion += (pionKu - pion) * (palec?.ciagnie ? kObrot : k);
+  kamera.position.set(Math.sin(obrotK) * Math.cos(pion), Math.sin(pion), Math.cos(obrotK) * Math.cos(pion)).multiplyScalar(dal).add(patrz);
+  kamera.lookAt(patrz);
+}
+// domek i kołowrotek robią się przezroczyste, gdy zasłaniają chomika
+const odcinek = new T.Line3(), najblizej = new T.Vector3();
+for (const z of zaslony) {
+  z.widac = 1;
+  z.materialy = new Set();
+  z.grupa.traverse((o) => o.isMesh && z.materialy.add(o.material));
+}
+function odslon(dt) {
+  const p = chomik.grupa.position;
+  odcinek.start.copy(kamera.position);
+  odcinek.end.set(p.x, chomik.wysokosc * 0.5, p.z);
+  for (const z of zaslony) {
+    odcinek.closestPointToPoint(z.srodek, true, najblizej);
+    const ku = najblizej.distanceTo(z.srodek) < z.r && najblizej.distanceTo(odcinek.end) > 1 ? 0.18 : 1;
+    if (Math.abs(ku - z.widac) < 0.005) continue;
+    z.widac += (ku - z.widac) * Math.min(1, dt * 8);
+    if (Math.abs(ku - z.widac) < 0.005) z.widac = ku;
+    for (const m of z.materialy) {
+      const szklane = z.widac < 1;
+      if (m.transparent !== szklane) { m.transparent = szklane; m.needsUpdate = true; }
+      m.opacity = z.widac;
+      m.depthWrite = !szklane;
+    }
   }
 }
 ujecie();
-kamera.position.copy(celKamery);
 patrz.copy(celPatrzenia);
+dal = dalKu;
+ustawKamere(0);
 let ostatni = 0;
 renderer.setAnimationLoop((ms) => {
   const dt = Math.min(0.05, (ms - ostatni) / 1000 || 0), t = ms / 1000;
   ostatni = ms;
   zachowanie(dt, t);
-  ujecie();
-  const k = 1 - Math.exp(-dt * 4);
-  kamera.position.lerp(celKamery, k);
-  patrz.lerp(celPatrzenia, k);
-  kamera.lookAt(patrz);
+  ustawKamere(dt);
+  odslon(dt);
   for (let i = serca.length - 1; i >= 0; i--) {
     const s = serca[i];
     s.t += dt;
@@ -203,4 +265,4 @@ renderer.setAnimationLoop((ms) => {
 });
 
 // do testów
-window.CH = { przybliz, idzPic, nowyStan, zachowanie, get czas() { return czas; }, ustawEtap: (e) => ustawEtap((etap = e)), get stan() { return stan; }, get chomik() { return chomik; } };
+window.CH = { obroc: (o, p = pionKu) => { obrotKu = o; pionKu = p; }, get kamera() { return { obrot: obrotKu, pion: pionKu, blisko }; }, przybliz, idzPic, nowyStan, zachowanie, get czas() { return czas; }, ustawEtap: (e) => ustawEtap((etap = e)), get stan() { return stan; }, get chomik() { return chomik; } };

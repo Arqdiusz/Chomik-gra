@@ -1,4 +1,4 @@
-// Sceneria: łąka, kolorowa kuweta, domek-grzybek, kołowrotek, miska i poidełko.
+// Sceneria: łąka z drzewami i krzakami, kolorowa kuweta, domek-grzybek, kołowrotek, miska i poidełko.
 import * as T from "../vendor/three.min.js";
 
 export const POL = 60, GLEB = 32; // połowa szerokości i głębokości wybiegu
@@ -20,7 +20,7 @@ export function zbudujKlatke(scena) {
   const kula = (r) => new T.SphereGeometry(r, 32, 20);
   const los = (a, b) => a + Math.random() * (b - a);
 
-  // ── Tło: niebo, pagórki, chmurki, tęcza ──
+  // ── Tło: niebo, łąka, pagórki, chmurki. Widać je z każdej strony, bo kamera krąży wokół klatki ──
   const c = document.createElement("canvas");
   c.width = 4; c.height = 256;
   const g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, 0, 256);
@@ -28,15 +28,9 @@ export function zbudujKlatke(scena) {
   g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
   scena.background = new T.CanvasTexture(c);
   scena.background.colorSpace = T.SRGBColorSpace;
-  const trawa = dodaj(new T.PlaneGeometry(900, 500), 0xa6e08a, 0, -5, 0, scena, false);
-  trawa.rotation.x = -Math.PI / 2;
-  [[-120, -110, 75, 30, 0x93d67c], [-20, -140, 95, 32, 0xb4e79a], [95, -115, 80, 30, 0x9bdb84]].forEach(([x, z, r, h, k]) =>
-    dodaj(kula(1), k, x, -6, z, scena, false).scale.set(r, h, 40));
-  const chmura = mat(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.35 });
-  for (const [x, y, z, s] of [[-85, 47, -150, 1.2], [70, 52, -160, 1.4], [5, 60, -170, 1.1]])
-    for (const [dx, dy, r] of [[-9, 0, 6], [0, 3, 9], [9, 0, 7]]) dodaj(kula(r * s), chmura, x + dx * s, y + dy * s, z, scena, false);
-  [0xff9aa8, 0xffc27a, 0xfff08a, 0xa3e6a0, 0x92cfff, 0xc9aef5].forEach((k, i) =>
-    dodaj(new T.TorusGeometry(62 - i * 3.4, 1.8, 8, 60, Math.PI), new T.MeshBasicMaterial({ color: k }), 20, 2, -178, scena, false));
+  scena.fog = new T.Fog(0xc9ecf5, 330, 900);
+  dodaj(new T.CircleGeometry(850, 64), 0x9fd97f, 0, -5, 0, scena, false).rotation.x = -Math.PI / 2;
+  przyroda(scena);
 
   const kwiatek = (x, z, k, s = 1, y = -5) => {
     const f = new T.Group();
@@ -44,10 +38,11 @@ export function zbudujKlatke(scena) {
     f.scale.setScalar(s);
     dodaj(new T.CylinderGeometry(0.4, 0.4, 6, 8), 0x5fb760, 0, 3, 0, f);
     for (let i = 0; i < 6; i++) dodaj(kula(1.5), k, Math.cos((i * Math.PI) / 3) * 2, 6.5 + Math.sin((i * Math.PI) / 3) * 2, 0, f).scale.z = 0.5;
-    dodaj(kula(1.3), 0xffd84d, 0, 6.5, 0.6, f);
+    for (const przod of [0.6, -0.6]) dodaj(kula(1.3), 0xffd84d, 0, 6.5, przod, f);
+    f.rotation.y = Math.atan2(x, z);
     scena.add(f);
   };
-  [[-82, -30, 0xff9ec0], [-90, 6, 0xffffff], [-78, 34, 0xc9aef5], [82, -34, 0xffffff], [92, 0, 0xff9ec0], [80, 32, 0xffb37a], [-52, -58, 0xffffff], [-8, -60, 0xff9ec0], [52, -58, 0xc9aef5]]
+  [[-82, -30, 0xff9ec0], [-90, 6, 0xffffff], [-78, 34, 0xc9aef5], [82, -34, 0xffffff], [92, 0, 0xff9ec0], [80, 32, 0xffb37a], [-52, -58, 0xffffff], [-8, -60, 0xff9ec0], [52, -58, 0xc9aef5], [-46, 58, 0xffb37a], [12, 62, 0xffffff], [58, 56, 0xff9ec0]]
     .forEach(([x, z, k]) => kwiatek(x, z, k, los(1.1, 1.6)));
 
   // ── Kuweta z zaokrąglonymi rogami ──
@@ -118,8 +113,10 @@ export function zbudujKlatke(scena) {
 
   // ── Kołowrotek ──
   const kolo = new T.Group();
+  const stojak = new T.Group(); // koło razem z nóżkami
+  scena.add(stojak);
   kolo.position.set(30, 16.5, -21);
-  scena.add(kolo);
+  stojak.add(kolo);
   for (const z of [-4.5, 4.5]) dodaj(new T.TorusGeometry(13.5, 1.5, 14, 48), 0xffd05e, 0, 0, z, kolo);
   for (let i = 0; i < 20; i++) {
     const a = (i / 10) * Math.PI;
@@ -127,7 +124,7 @@ export function zbudujKlatke(scena) {
   }
   for (let i = 0; i < 3; i++) dodaj(new T.CapsuleGeometry(0.8, 26, 4, 10), 0xffa9bd, 0, 0, -4.5, kolo).rotation.z = (i * Math.PI) / 3;
   dodaj(kula(3), 0xff7f8e, 0, 0, -4, kolo);
-  for (const s of [-1, 1]) dodaj(new T.CapsuleGeometry(1.3, 18, 6, 12), 0x93d1ff, 30 + s * 5, 8, -28).rotation.z = s * 0.55;
+  for (const s of [-1, 1]) dodaj(new T.CapsuleGeometry(1.3, 18, 6, 12), 0x93d1ff, 30 + s * 5, 8, -28, stojak).rotation.z = s * 0.55;
 
   // ── Miska ──
   const mx = -30, mz = 21;
@@ -180,5 +177,87 @@ export function zbudujKlatke(scena) {
       });
     },
   };
-  return { kolo, poidelko };
+  // duże przedmioty, które mogą zasłonić chomika: środek, promień, grupa
+  const zaslony = [
+    { srodek: new T.Vector3(-40, 13, -17), r: 19, grupa: dom },
+    { srodek: new T.Vector3(30, 16, -21), r: 16, grupa: stojak },
+  ];
+  return { kolo, poidelko, zaslony };
+}
+
+// Drzewa, krzaki, pagórki i chmurki dookoła klatki.
+// Kamera krąży w promieniu do ok. 190, dlatego wysokie rzeczy stoją dalej niż 215.
+function przyroda(scena) {
+  let ziarno = 7; // stały układ, taki sam przy każdym uruchomieniu
+  const los = (a, b) => {
+    ziarno = (ziarno * 16807) % 2147483647;
+    return a + (ziarno / 2147483647) * (b - a);
+  };
+  const czesci = { kula: [], stozek: [], pien: [], chmura: [] };
+  const dodaj = (co, k, x, y, z, sx, sy = sx, sz = sx) => czesci[co].push([k, x, y, z, sx, sy, sz]);
+  const ZIELEN = [0x5fb55a, 0x74c465, 0x4fa65a, 0x8bcf6b], IGLY = [0x3f9468, 0x4aa172, 0x358560];
+  const zKolei = (t) => t[Math.floor(los(0, t.length))];
+
+  const krzak = (x, z, s, jagody) => {
+    const k = zKolei(ZIELEN);
+    dodaj("kula", k, x, -5 + s * 0.45, z, s, s * 0.85, s);
+    for (let i = 0, a = los(0, 6); i < 4; i++, a += 1.57) dodaj("kula", k, x + Math.cos(a) * s * 0.8, -5 + s * 0.25, z + Math.sin(a) * s * 0.8, s * los(0.6, 0.75));
+    if (jagody) for (let i = 0; i < 9; i++) {
+      const a = i * 2.4, w = 0.25 + (i % 3) * 0.25;
+      dodaj("kula", 0xff6f7d, x + Math.cos(a) * s * Math.cos(w), -5 + s * 0.45 + Math.sin(w) * s * 0.85, z + Math.sin(a) * s * Math.cos(w), s * 0.11);
+    }
+  };
+  const lisciaste = (x, z, s) => {
+    const k = zKolei(ZIELEN);
+    dodaj("pien", 0x9a6b4a, x, -5 + s * 7, z, s * 2.2, s * 14, s * 2.2);
+    dodaj("kula", k, x, s * 21, z, s * 11);
+    for (let i = 0, a = los(0, 6); i < 5; i++, a += 1.257) dodaj("kula", k, x + Math.cos(a) * s * 7.5, s * los(14, 19), z + Math.sin(a) * s * 7.5, s * los(6.5, 8.5));
+  };
+  const iglaste = (x, z, s) => {
+    const k = zKolei(IGLY);
+    dodaj("pien", 0x8a5d42, x, -5 + s * 4, z, s * 1.8, s * 8, s * 1.8);
+    for (let i = 0; i < 3; i++) dodaj("stozek", k, x, s * (8 + i * 8.5), z, s * (11 - i * 2.7), s * (15 - i * 1.5), s * (11 - i * 2.7));
+  };
+
+  // pas drzew, a pod nimi krzaki
+  const ILE = 46;
+  for (let i = 0; i < ILE; i++) {
+    const a = ((i + los(-0.3, 0.3)) / ILE) * Math.PI * 2, r = i % 2 ? los(222, 245) : los(262, 300);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r, s = los(1, 1.45);
+    (los(0, 1) < 0.62 ? lisciaste : iglaste)(x, z, s);
+    if (i % 2) krzak(x * 0.96 + los(-8, 8), z * 0.96 + los(-8, 8), los(6, 9), i % 4 === 1);
+  }
+  // niskie krzaczki tuż przy klatce, żeby nie zasłaniały zbliżenia
+  for (const [x, z, s, j] of [[-88, -46, 7, 1], [-70, -60, 6, 0], [-28, -62, 6, 1], [24, -60, 7, 0], [74, -56, 7, 1], [94, -20, 6, 0], [96, 22, 7, 1], [-98, 18, 7, 0], [-84, 50, 6, 1], [80, 52, 6, 0]]) krzak(x, z, s, j);
+
+  // pagórki za drzewami i chmurki
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 + los(-0.1, 0.1), r = los(420, 480);
+    dodaj("kula", [0x93d67c, 0xb4e79a, 0x9bdb84][i % 3], Math.cos(a) * r, -8, Math.sin(a) * r, 135, los(38, 62), 105);
+    if (i % 2) continue;
+    const s = los(2, 3), x = Math.cos(a + 0.3) * 430, z = Math.sin(a + 0.3) * 430, y = los(105, 140);
+    for (const [d, dy, q] of [[-9, 0, 6], [0, 3, 9], [9, 0, 7]]) dodaj("chmura", 0xffffff, x - Math.sin(a + 0.3) * d * s, y + dy * s, z + Math.cos(a + 0.3) * d * s, q * s);
+  }
+
+  const kula = new T.SphereGeometry(1, 20, 14);
+  const bryly = {
+    kula: [kula, mat(0xffffff)],
+    stozek: [new T.LatheGeometry([[0, -0.5], [0.8, -0.5], [1, -0.42], [0.95, -0.32], [0.12, 0.45], [0, 0.5]].map(([x, y]) => new T.Vector2(x, y)), 20), mat(0xffffff)],
+    pien: [new T.CylinderGeometry(0.8, 1.15, 1, 12), mat(0xffffff)],
+    chmura: [kula, new T.MeshBasicMaterial({ color: 0xffffff, fog: false })],
+  };
+  // każdy rodzaj bryły rysowany jednym poleceniem, żeby telefon miał lekko
+  const o = new T.Object3D(), kolor = new T.Color();
+  for (const co in czesci) {
+    const m = new T.InstancedMesh(...bryly[co], czesci[co].length);
+    czesci[co].forEach(([k, x, y, z, sx, sy, sz], i) => {
+      o.position.set(x, y, z);
+      o.scale.set(sx, sy, sz);
+      o.updateMatrix();
+      m.setMatrixAt(i, o.matrix);
+      m.setColorAt(i, kolor.set(k));
+    });
+    m.frustumCulled = false;
+    scena.add(m);
+  }
 }
