@@ -1,8 +1,8 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=7";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=7";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, SLOIK } from "./klatka.js?v=7";
-import { zbudujDrobinki } from "./drobinki.js?v=7";
+import { GATUNKI } from "./gatunki.js?v=8";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=8";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, SLOIK } from "./klatka.js?v=8";
+import { zbudujDrobinki } from "./drobinki.js?v=8";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -183,13 +183,6 @@ function odslon(dt) {
     }
   }
 }
-// kratka od naszej strony znika przy obracaniu i w zbliżeniu
-let odObrotu = 1;
-function ruchKratki(dt) {
-  const obraca = palec?.ciagnie || Math.abs(obrotKu - obrotK) > 0.02;
-  odObrotu = obraca ? 0 : odObrotu + dt;
-  kratka.ruch(dt, obrotK, swiat.blisko || odObrotu < 0.4);
-}
 ujecie();
 patrz.copy(celPatrzenia);
 dal = dalKu;
@@ -201,7 +194,7 @@ renderer.setAnimationLoop((ms) => {
   zachowanie(dt, t);
   ustawKamere(dt);
   odslon(dt);
-  ruchKratki(dt);
+  kratka.ruch(dt, kamera.position);
   for (let i = serca.length - 1; i >= 0; i--) {
     const s = serca[i];
     s.t += dt;
