@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- Podgląd propozycji domku: ?domek=jablko|drewniany|kokos|pieniek, ?ujecie=klatka, ?etap=0..2, ?obrot=radiany -->
+<html lang="pl">
+<meta charset="utf-8">
+<title>Szkice domku</title>
+<style>html,body{margin:0;height:100%;overflow:hidden}canvas{display:block;width:100%;height:100%}</style>
+<canvas></canvas>
+<script type="module">
+import * as T from "../vendor/three.min.js";
+import { zbudujKlatke } from "../js/klatka.js";
+import { zbudujChomika } from "../js/chomik.js";
+import { DOMKI } from "../js/domki.js";
+
+const q = new URLSearchParams(location.search), klatka = q.get("ujecie") === "klatka";
+const r = new T.WebGLRenderer({ canvas: document.querySelector("canvas"), antialias: true, preserveDrawingBuffer: true });
+r.shadowMap.enabled = true;
+r.setSize(innerWidth, innerHeight, false);
+// światła takie same jak w gra.js
+const scena = new T.Scene(), kamera = new T.PerspectiveCamera(35, innerWidth / innerHeight, 1, 1900);
+scena.add(new T.HemisphereLight(0xffffff, 0xffe4d0, 2.3));
+const slonce = new T.DirectionalLight(0xfff1dc, 1.7);
+slonce.position.set(-35, 90, 70);
+slonce.castShadow = true;
+slonce.shadow.mapSize.set(2048, 2048);
+slonce.shadow.radius = 5;
+slonce.shadow.normalBias = 0.4;
+Object.assign(slonce.shadow.camera, { left: -118, right: 118, top: 90, bottom: -90, far: 300 });
+scena.add(slonce);
+
+const stary = zbudujKlatke(scena).zaslony[0].grupa; // domek-grzybek, w jego miejscu staje propozycja
+stary.visible = false;
+const dom = (DOMKI[q.get("domek")] ?? DOMKI.jablko)();
+dom.position.copy(stary.position);
+dom.rotation.copy(stary.rotation);
+scena.add(dom);
+// chomik wygląda z wejścia
+const chomik = zbudujChomika(+(q.get("etap") ?? 1));
+chomik.grupa.position.set(0, 0.6, 13.2);
+chomik.poza({ t: 1 });
+dom.add(chomik.grupa);
+
+const kat = dom.rotation.y + +(q.get("obrot") ?? 0), cel = klatka ? new T.Vector3(0, 9, 0) : dom.position.clone().setY(16);
+const pol = Math.tan((35 * Math.PI) / 360), dal = klatka ? Math.max(89 / (pol * kamera.aspect), 36 / pol) + 45 : 92;
+const a = klatka ? 0 : kat, pion = klatka ? 0.3 : 0.2;
+kamera.position.set(Math.sin(a) * Math.cos(pion), Math.sin(pion), Math.cos(a) * Math.cos(pion)).multiplyScalar(dal).add(cel);
+kamera.lookAt(cel);
+r.render(scena, kamera);
+document.title = "gotowe";
+</script>
+</html>
