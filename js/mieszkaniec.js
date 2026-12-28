@@ -322,21 +322,29 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
   // Wspinanie w jednostkach zwierzątka: odległość liczona od brzegu, wysokość od zera.
   // Każda łapka ma listę oparć [od, do, odległość, wysokość, kąt stopy] i stoi w nich nieruchomo, a między nimi robi krok.
   // Ciałko (biodra i pochylenie) płynie między klatkami kluczowymi, zawsze nad brzegiem.
-  const DO_BARKU = 9, POD_BRZUSZKIEM = 5.5;
+  const POD_BRZUSZKIEM = 5.5;
   function zaplanuj(a, c, B, zNaczynia, wNaczyniu) {
-    const { clamp } = T.MathUtils, k = zw.skala, { biodra: [H, hz], przod, tyl } = zw.wspina;
+    const { clamp } = T.MathUtils, k = zw.skala, { biodra: [H, hz], przod, tyl, doBarku: DO_BARKU } = zw.wspina;
     const G = a.y / k, F = c.y / k, R = B.y / k, wys0 = R - G, glebia = R - F, startP = -B.d / k, koniecP = (B.dl - B.d) / k;
     const nachyl = (y0, y1, max) => Math.asin(clamp((y1 - y0) / DO_BARKU, 0, Math.sin(max)));
     const katA = nachyl(G + H, R + 2.5, 1.2), xA = -(3.4 + 2.8 * Math.sin(katA)) - DO_BARKU * Math.cos(katA);
-    const p0 = zNaczynia ? startP : Math.max(startP, wys0 > 5 ? -17.4 : -13.5), p1 = Math.min(koniecP, 15), h0 = p0 + hz, h1 = p1 + hz; // podejście i zejście to zwykły chód
+    const p0 = zNaczynia ? startP : Math.max(startP, wys0 > 5 ? -16.2 : -12.5), p1 = Math.min(koniecP, 15), h0 = p0 + hz, h1 = p1 + hz; // podejście i zejście to zwykły chód
     const yF = clamp(F + 6.5 + DO_BARKU * Math.sin(1.1), F + H + 0.2, Math.max(F + H + 0.2, R + 2)), xF = Math.min(h1 + 2, 4.5 + 0.35 * Math.max(0, R + 2 - yF));
     const katC = nachyl(R + 1, R + 6.5, 0.7) * smoothstep(wys0, 2, 9), katE = nachyl(F + 6.5, R + 6, 0.95), katF = nachyl(F + 6.5, yF, 1.1);
+    // maluszek nie dosięga wysokiego brzegu: kuca, wyskakuje, łapie się go łapkami i dopiero wtedy podciąga
+    const wyskok = R - (G + H + 1.8 + DO_BARKU * Math.sin(katA)) > 6.5, yW = R - DO_BARKU * 0.93 - 2.5;
     const cialo = [ // [chwila, odległość bioder, wysokość bioder, pochylenie w górę, wygięcie w dół]
       [0, h0, G + H, 0, 0],
       [0.08, h0 + (xA - h0) * 0.2, G + H + 0.3, katA * 0.65, 0],
-      [0.17, h0 + (xA - h0) * 0.75, G + H + 0.8, katA, 0],
-      [0.3, xA + 0.8, G + H + 1.8, katA + 0.03, 0.1],
-      [0.42, xA * 0.72, Math.max(G + H + 1, R - 5.5 + 0.25 * (R - 5.5 < G ? 0 : 1)), Math.max(katC, katA * 0.95), 0.15],
+      ...(wyskok ? [
+        [0.17, h0 + (xA - h0) * 0.6, G + H - 1.6, 0.75, -0.1],
+        [0.27, xA + 0.4, yW + 0.8, 1.2, 0],
+        [0.33, xA + 0.8, yW, 1.2, 0.05],
+      ] : [
+        [0.17, h0 + (xA - h0) * 0.75, G + H + 0.8, katA, 0],
+        [0.3, xA + 0.8, G + H + 1.8, katA + 0.03, 0.1],
+      ]),
+      [0.42, xA * 0.72, Math.max(G + H + 1, R - 5.25), Math.max(katC, katA * 0.95), 0.15],
       [0.54, -5, Math.max(G + H + 0.8, R + 1.5), katC, 0.3],
       [0.65, -2, Math.max(G + H, R + 6), -katE * 0.15, 0.3],
       [0.76, 1.2, Math.max(F + H, R + 5.8), -katE, 0.12],
@@ -344,18 +352,20 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
       [0.95, Math.min(h1, xF + 3.5), F + H + 0.2, -0.08, -0.05],
       [1, h1, F + H, 0, 0],
     ];
-    const naScianie = (u) => { const h = G + wys0 * u; return [B.sciana(h * k) / k - 0.75, h, -1.3]; };
+    const naScianie = (u) => { const h = wyskok ? R - 19 * (1 - u) : G + wys0 * u; return [B.sciana(h * k) / k - 0.75, h, -1.3]; };
     const lapa = (o, spocz, posrednie, bezStartu, bezKonca, koniec) => [...(bezStartu ? [] : [[0, 0.05 + o, p0 + spocz[2], G + spocz[1], 0]]), ...posrednie, ...(bezKonca ? [] : [[koniec, 2, p1 + spocz[2] + (wNaczyniu ? 1.7 : 0), F + spocz[1], 0]])];
     const barkF = xF + DO_BARKU * Math.cos(katF);
-    const reka = (o) => lapa(o, przod, [[0.13 + o, 0.55 + o * 0.5, 0, R + 0.55, 0.45], [0.8 + o * 0.6, 0.89 + o * 0.6, Math.min(p1 + przod[2], barkF + 0.8, wNaczyniu ? 2 * koniecP - 5 : 99), F + przod[1], 0]], zNaczynia, wNaczyniu, 0.95 + o * 0.6);
+    const reka = (o) => lapa(o, przod, [[(wyskok ? 0.25 : 0.13) + o * (wyskok ? 0.4 : 1), 0.55 + o * 0.5, 0, R + 0.55, 0.45], [0.8 + o * 0.6, 0.89 + o * 0.6, Math.min(p1 + przod[2], barkF + 0.8, wNaczyniu ? 2 * koniecP - 5 : 99), F + przod[1], 0]], zNaczynia, wNaczyniu, 0.95 + o * 0.6);
     const blizej = [Math.min(-5.6, B.sciana((G + 1.2) * k) / k - 3.8), G + tyl[1], 0], brzeg = [-0.9, R + 0.8, 0.1], zszedl = (o) => Math.min(0.97, 0.93 + o);
-    const noga = wys0 > 12
+    const noga = wyskok
+      ? [[[0.3, 0.38, ...naScianie(0.12)], [0.42, 0.48, ...naScianie(0.45)], [0.53, 0.58, ...naScianie(0.78)], [0.64, 0.82, ...brzeg]], [[0.34, 0.43, ...naScianie(0.25)], [0.47, 0.53, ...naScianie(0.6)], [0.58, 0.86, ...brzeg]]]
+      : wys0 > 12
       ? [[[0.2, 0.3, ...blizej], [0.36, 0.45, ...naScianie(0.3)], [0.51, 0.58, ...naScianie(0.74)], [0.64, 0.82, ...brzeg]], [[0.24, 0.37, ...blizej], [0.43, 0.52, ...naScianie(0.52)], [0.58, 0.86, ...brzeg]]]
       : wys0 > 5
         ? [[[0.2, 0.38, ...blizej], [0.44, 0.54, ...naScianie(0.5)], [0.62, 0.82, ...brzeg]], [[0.25, 0.48, ...blizej], [0.56, 0.86, ...brzeg]]]
         : [[[0.2, 0.5, ...blizej], [0.58, 0.82, ...brzeg]], [[0.26, 0.58, ...blizej], [0.66, 0.88, ...brzeg]]];
     const v = zw.predkosc * 0.6, tw = ((p0 - startP) * k) / v, tz = ((koniecP - p1) * k) / v, tc = 1.9 + 1.7 * smoothstep(Math.max(wys0, glebia), 3, 18);
-    return { ...B, k, p0, p1, startP, koniecP, tw, tz, tc, ile: tw + tc + tz, hz, H, R, cialo, przod: [reka(0), reka(0.035)], tyl: [lapa(0.1, tyl, noga[0], false, false, zszedl(0)), lapa(0.13, tyl, noga[1], false, false, zszedl(0.035))], rozstaw: [przod[0], tyl[0]], zNaczynia, wNaczyniu };
+    return { ...B, k, p0, p1, startP, koniecP, tw, tz, tc, ile: tw + tc + tz, hz, H, R, cialo, przod: [reka(0), reka(0.035)], tyl: [lapa(wyskok ? 0.13 : 0.1, tyl, noga[0], false, false, zszedl(0)), lapa(0.13, tyl, noga[1], false, false, zszedl(0.035))], rozstaw: [przod[0], tyl[0]], zNaczynia, wNaczyniu };
   }
   // gładka krzywa przez klatki kluczowe, bez zatrzymywania się w każdej z nich
   function krzywa(K, u) {
