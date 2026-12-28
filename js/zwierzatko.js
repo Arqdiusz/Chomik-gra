@@ -106,7 +106,7 @@ export function zbudujZwierzatko(g, etap) {
   g = { ...g, ...g.etapy?.[etap] };
   const skala = g.skala[etap], H = g.biodra;
   // miejsca stawów wzdłuż kręgosłupa
-  const BIODRA_Z = g.biodraZ ?? -5, SZYJA = g.szyjaZ ?? 10.5, PIERS = SZYJA * 0.524;
+  const BIODRA_Z = g.biodraZ ?? -5, SZYJA = g.szyjaZ ?? 10.5, PIERS = g.piersZ ?? SZYJA * 0.524;
   const futerko = (inne) => new T.MeshPhysicalMaterial({ roughness: 0.9, sheen: 1, sheenRoughness: 0.38, sheenColor: new T.Color(0xfff0d8), ...inne });
   const futroMat = skoraMat(), gladkie = futerko({ color: g.grzbiet[etap] });
   const roz = new T.MeshStandardMaterial({ color: g.roz, roughness: 0.6 });
@@ -397,7 +397,8 @@ export function zbudujZwierzatko(g, etap) {
     przednie.push({ stopa, s });
     tylne.push({ stopa: tyl, s });
     receB.push({ s, objecie: 0, stopa, ramie: staw(cialo, A), przed: staw(cialo, B), bark: A.clone().sub(srodekPiersi), nadg: C.clone().sub(D), l1: A.distanceTo(B), l2: B.distanceTo(C), k1: B.clone().sub(A).normalize(), k2: C.clone().sub(B).normalize(), zgiecie: B.clone().sub(A.clone().lerp(C, 0.5)).normalize() });
-    nogiB.push({ s, stopa: tyl, udo: staw(cialo, U), biodro: U.clone().sub(biodra.position), k: F.clone().sub(U).normalize() });
+    const N = w(b.kolano), O = w(b.kostka);
+    nogiB.push({ s, stopa: tyl, udo: staw(cialo, U), golen: staw(cialo, N), biodro: U.clone().sub(biodra.position), kostka: O.clone().sub(F).applyAxisAngle(v3(0, 1, 0), -s * 0.2), l1: U.distanceTo(N), l2: N.distanceTo(O), k1: N.clone().sub(U).normalize(), k2: O.clone().sub(N).normalize(), zgiecie: N.clone().sub(U.clone().lerp(O, 0.5)).normalize() });
     policzkiB.push(staw(glowa, w(b.policzek[0]).sub(v3(0, H + gy, BIODRA_Z + gz))));
   } else for (const s of [-1, 1]) {
     const stopa = new T.Group(), ramie = rece ? new T.Mesh(rekaGeo, dlonMat) : new T.Mesh(kula, ramieMat);
@@ -426,7 +427,7 @@ export function zbudujZwierzatko(g, etap) {
     tylne.push({ stopa: tyl, udo, s });
   }
   if (bryla) {
-    const [rl, rp] = receB, [nl, np] = nogiB, stawy = [biodra, piers, szyja, glowa, ogon[0], rl.ramie, rl.przed, rl.stopa, nl.udo, nl.stopa, uszy[0], policzkiB[0], rp.ramie, rp.przed, rp.stopa, np.udo, np.stopa, uszy[1], policzkiB[1], buzia.zuchwa];
+    const [rl, rp] = receB, [nl, np] = nogiB, stawy = [biodra, piers, szyja, glowa, ogon[0], rl.ramie, rl.przed, rl.stopa, nl.udo, nl.stopa, uszy[0], policzkiB[0], rp.ramie, rp.przed, rp.stopa, np.udo, np.stopa, uszy[1], policzkiB[1], buzia.zuchwa, nl.golen, np.golen];
     if (stawy.length !== STAWY.length) throw new Error("bryla: zła lista stawów");
     const skoraB = new T.SkinnedMesh(bryla.geo, new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.82, sheen: 0.55, sheenRoughness: 0.5, sheenColor: new T.Color(0xffe6c4) }));
     skoraB.castShadow = skoraB.receiveShadow = true;
@@ -444,7 +445,8 @@ export function zbudujZwierzatko(g, etap) {
   const dlugoscKroku = (krok, galop) => g.krok * lerp(0.75, 1.05, krok) * (1 + SUS * galop); // wolniej = krótsze kroczki
   const spr = { ugiecie: sprezyna(320, 15), skretT: sprezyna(70, 13), glX: sprezyna(110, 15), glY: sprezyna(110, 15), glZ: sprezyna(70, 13), ucho: sprezyna(220, 11), ogon: sprezyna(30, 6) };
   const zycie = noweZycie();
-  let zwrotGlowy = 0;
+  let zwrotGlowy = 0, fazaObr = 0;
+  const OBROT = 0.75; // o tyle radianów obraca się w miejscu na jeden pełny cykl kroczków
   const M1 = new T.Matrix4(), M2 = new T.Matrix4(), bark = v3(), cel = v3(), ziemia = v3(), ziemia2 = v3(), osY = v3(0, 1, 0), kier = v3();
   // krok jednej łapki: przez część `stoi` stoi na ziemi i cofa się względem ciała, potem przenosi się do przodu; dl = droga ciała w całym cyklu
   const stawiaj = (faza, dl, stoi) => {
@@ -453,6 +455,17 @@ export function zbudujZwierzatko(g, etap) {
     const u = (f - stoi) / (1 - stoi);
     return [zasieg * (smoothstep(u, 0, 1) - 0.5), Math.sin(u * Math.PI), 1 - smoothstep(u, 0, 0.45)];
   };
+
+  const PALUCH = 2.2; // od stawu tylnej stopy do nasady palców
+  // kroczek przy obracaniu się w miejscu, wokół środka ciała
+  function przestap(stopa, s, przes, ile) {
+    const [a, ky] = stawiaj(fazaObr + (s > 0 ? Math.PI : 0) + przes, OBROT, 0.6), { x, z } = stopa.position, c = Math.cos(a * ile), n = Math.sin(a * ile);
+    stopa.position.set(x * c + z * n, stopa.position.y + ky * 1.6 * ile, z * c - x * n);
+  }
+  function postaw(stopa, m) {
+    stopa.position.lerp(ziemia2.set(m.x, m.y, m.z).sub(cialo.position), m.ile);
+    stopa.rotation.x = lerp(stopa.rotation.x, m.kat, m.ile);
+  }
 
   // Jedna skóra: ramię i przedramię zginają się w łokciu między barkiem a dłonią, udo idzie za stopą.
   const Q = new T.Quaternion(), Qo = new T.Quaternion(), Qz = new T.Quaternion(), pA = v3(), pB = v3(), pC = v3(), kr = v3(), zg = v3();
@@ -499,31 +512,51 @@ export function zbudujZwierzatko(g, etap) {
     stopa.position.lerp(naGl, w);
     stopa.quaternion.slerp(Qg.setFromRotationMatrix(M4), w);
   }
-  function ulozLapki() {
+  // zgięcie w łokciu albo kolanie: środkowy staw pB między pA i pC, odchylony w stronę `zg`
+  function zegnij(l1, l2) {
+    const d = Math.max(0.5, kr.subVectors(pC, pA).length()), pelna = l1 + l2;
+    kr.divideScalar(d);
+    if (d >= pelna) return void pB.copy(pA).addScaledVector(kr, (d * l1) / pelna);
+    const a = clamp((l1 * l1 - l2 * l2 + d * d) / (2 * d), -l1, l1);
+    zg.addScaledVector(kr, -zg.dot(kr)).normalize();
+    pB.copy(pA).addScaledVector(kr, a).addScaledVector(zg, Math.sqrt(Math.max(0, l1 * l1 - a * a)));
+  }
+  // łapka nie rozciąga się ponad swoją długość: gdy brzeg jest za daleko, tylko do niego sięga
+  function dosiegnij(stopa, pelna) {
+    const d = kr.subVectors(pC, pA).length();
+    if (d <= pelna) return;
+    kr.multiplyScalar(pelna / d - 1);
+    pC.add(kr);
+    stopa.position.add(kr);
+  }
+  function ulozLapki(wspina) {
     Q.copy(biodra.quaternion).multiply(piers.quaternion);
     Qo.copy(Q).invert();
     for (const r of receB) {
       pA.copy(r.bark).applyMatrix4(M1);
       pC.copy(r.nadg).applyQuaternion(r.stopa.quaternion).add(r.stopa.position);
-      const w = r.objecie, d = Math.max(0.5, kr.subVectors(pC, pA).length()), dluzej = lerp(1, Math.max(1, (d * 1.2) / (r.l1 + r.l2)), w), l1 = r.l1 * dluzej, l2 = r.l2 * dluzej, pelna = l1 + l2;
-      kr.divideScalar(d);
-      if (d >= pelna) pB.copy(pA).addScaledVector(kr, (d * l1) / pelna);
-      else {
-        const a = clamp((l1 * l1 - l2 * l2 + d * d) / (2 * d), -l1, l1);
-        zg.copy(r.zgiecie).lerp(bokiem.set(r.s, -0.45, -0.1), w).applyQuaternion(Q); // obejmując główkę odstawia łokcie na boki
-        zg.addScaledVector(kr, -zg.dot(kr)).normalize();
-        pB.copy(pA).addScaledVector(kr, a).addScaledVector(zg, Math.sqrt(Math.max(0, l1 * l1 - a * a)));
-      }
+      if (wspina) dosiegnij(r.stopa, (r.l1 + r.l2) * 1.12);
+      const w = r.objecie, dluzej = lerp(1, Math.max(1, (pC.distanceTo(pA) * 1.2) / (r.l1 + r.l2)), w);
+      zg.copy(r.zgiecie).lerp(bokiem.set(r.s, -0.45, -0.1), w).applyQuaternion(Q); // obejmując główkę odstawia łokcie na boki
+      zegnij(r.l1 * dluzej, r.l2 * dluzej);
       r.ramie.position.copy(pA);
       r.przed.position.copy(pB);
       zwroc(r.ramie, r.k1, zg.subVectors(pB, pA).normalize());
       zwroc(r.przed, r.k2, zg.subVectors(pC, pB).normalize());
     }
+    // tylna łapka: udo do przodu, kolano przy brzuszku, goleń do tyłu, do pięty
     Q.copy(biodra.quaternion);
     Qo.copy(Q).invert();
     for (const n of nogiB) {
-      n.udo.position.copy(n.biodro).applyMatrix4(biodra.matrix);
-      zwroc(n.udo, n.k, zg.subVectors(n.stopa.position, n.udo.position).normalize());
+      pA.copy(n.biodro).applyMatrix4(biodra.matrix);
+      pC.copy(n.kostka).applyQuaternion(n.stopa.quaternion).add(n.stopa.position);
+      if (wspina) dosiegnij(n.stopa, n.l1 + n.l2);
+      zg.copy(n.zgiecie).applyQuaternion(Q);
+      zegnij(n.l1, n.l2);
+      n.udo.position.copy(pA);
+      n.golen.position.copy(pB);
+      zwroc(n.udo, n.k1, zg.subVectors(pB, pA).normalize());
+      zwroc(n.golen, n.k2, zg.subVectors(pC, pB).normalize());
     }
   }
 
@@ -537,12 +570,12 @@ export function zbudujZwierzatko(g, etap) {
   // czujny = nagle zastyga i nasłuchuje (na czterech łapkach unosi jedną, w słupku się wyciąga), ped = -1..1 hamuje/rusza z miejsca,
   // galop = bieg susami: przednie łapki sięgają razem, potem tylne, a ciałko się wyciąga i zbiera,
   // ciag = przeciąganie z łapkami daleko z przodu, ziewa = otwarty pyszczek, boczek = -1..1 myje futerko na boku,
-  // chwyt = { x, y, z, ile, kat }: brzeg, którego trzymają się przednie łapki (w jednostkach zwierzątka), wisi = tylne łapki w powietrzu,
+  // wspin = { kat, zgiecie, przod: [L, P], tyl: [L, P] }: wspinanie; kat unosi przód ciała, a każda łapka { x, y, z, kat, ile } stoi w podanym miejscu,
   // gracz = { bok, gora, chec }: skąd patrzy gracz (zycie.js),
   // drapie = -1..1 tylna łapka drapie pod paszką (znak: która strona), zwin = zwinięcie brzuszkiem do środka
   function poza({ t = 0, siad = 0, krok = 0, faza = 0, mycie = 0, wech = 0, pije = 0, radosc = 0, kuli = 0, macha = 0, otrzep = 0,
     zakret = 0, lot = 0, przechyl = 0, wygiecie = 0, skret = 0, drapie = 0, zwin = 0, spi = 0, siega = 0, je = 0, kes = 0, policzki = 0,
-    czujny = 0, ped = 0, gracz = null, smutek = 0, czapka = 0, galop = 0, ciag = 0, ziewa = 0, boczek = 0, wisi = 0, chwyt = null }, dt = 0) {
+    czujny = 0, ped = 0, gracz = null, smutek = 0, czapka = 0, galop = 0, ciag = 0, ziewa = 0, boczek = 0, wspin = null }, dt = 0) {
     const bok = Math.abs(boczek);
     siega *= 1 - (g.glowaSkala[etap] - 1) * 1.5; // maluszek ledwie sięga nad brzeg miski
     const sin = Math.sin, cos = Math.cos, drap = Math.abs(drapie), skrob = sin(t * 38) * drap;
@@ -559,7 +592,7 @@ export function zbudujZwierzatko(g, etap) {
     cialo.scale.set(1 - rozc * 0.5, 1 + rozc, 1 - rozc * 0.4 + Math.abs(lot) * 0.12);
     cialo.rotation.set(-lot * 0.45, 0, fik);
     cialo.rotation.z += drapie * 0.12 + skrob * 0.015;
-    cialo.position.set(sin(fik) * H, (1 - cos(fik)) * H + Math.max(0, lot) * 1.5, 0);
+    cialo.position.set(sin(fik) * H, (1 - cos(fik)) * H + Math.max(0, lot) * 1.5, g.przesun ?? 0);
 
     // kręgosłup
     const oddech = zy.oddech, hop = krok * (1 - galop) * Math.abs(sin(faza + 0.6));
@@ -599,7 +632,17 @@ export function zbudujZwierzatko(g, etap) {
       piers.rotation.z += sin(faza + 1.4) * 0.05 * ch;
       glowa.rotation.y += sin(faza) * 0.07 * ch;
       glowa.position.y += ch * 0.35;
+      biodra.rotation.z += sin(faza + 0.5) * 0.06 * ch; // miednica opada raz po jednej, raz po drugiej stronie
     }
+    if (wspin) { // główka zostaje mniej więcej w poziomie
+      biodra.rotation.x -= wspin.kat;
+      piers.rotation.x += wspin.zgiecie;
+      szyja.rotation.x += wspin.kat * 0.4 - wspin.zgiecie * 0.5;
+      glowa.rotation.x += wspin.kat * 0.25;
+    }
+    // obracając się w miejscu przestępuje z łapki na łapkę; stopa stoi, gdy ciałko się nad nią obraca
+    if (bryla) fazaObr += (zakret * dt * Math.PI * 2) / OBROT;
+    const drepcze = bryla ? smoothstep(Math.abs(zakret), 0.25, 1.2) * (1 - krok) * (1 - spi) * (1 - Math.min(1, Math.abs(przechyl))) * (wspin ? 0 : 1) : 0;
 
     // łapki
     biodra.updateMatrix();
@@ -638,10 +681,8 @@ export function zbudujZwierzatko(g, etap) {
       stopa.rotation.set(Math.max(siad, macha) * 0.5 - mycie * 0.9 - ky * 0.5 * krok, 0, 0);
       if (bryla) {
         stopa.rotation.x += od * 0.45 * krok;
-        if (chwyt?.ile > 0) { // trzyma się brzegu
-          stopa.position.lerp(ziemia2.set(chwyt.x + s * 2.7, chwyt.y + 0.55, chwyt.z).sub(cialo.position), chwyt.ile);
-          stopa.rotation.x = lerp(stopa.rotation.x, chwyt.kat + 0.3, chwyt.ile);
-        }
+        if (drepcze && siad < 0.5) przestap(stopa, s, 0, drepcze * (1 - siad));
+        if (wspin) postaw(stopa, wspin.przod[s < 0 ? 0 : 1]);
         lapkaPrzyGlowie(receB[s < 0 ? 0 : 1], t, mycie, je, kes);
         continue;
       }
@@ -668,9 +709,14 @@ export function zbudujZwierzatko(g, etap) {
       stopa.position.set(s * (rece?.tyl[0] ?? szerT), 0.75 + ky * 1.5 * krok + macha * (1.2 + sin(t * 15 + s * 2)) - zwin * 2.4, (rece ? rece.tyl[1] + BIODRA_Z : -3.8) + siad * 1.7 + kz - Math.abs(lot) * 2.4 - ky * galop * 1.6 - ciag * 0.8);
       stopa.rotation.x = ky * 0.5 * krok + Math.abs(lot) * 0.7 - macha * 0.5;
       if (bryla) {
-        stopa.rotation.x += od * 0.55 * krok + wisi * (0.9 + sin(t * 16 + s * 1.6) * 0.35);
-        stopa.position.y += od * 0.35 * krok - wisi * (1.6 + sin(t * 16 + s * 1.6) * 0.9); // wisząc na brzegu przebiera nóżkami
-        stopa.position.z -= wisi * 2.4;
+        stopa.position.y += ky * (1.1 + galop * 1.2) * krok;
+        // odbicie: palce zostają na ziemi, a pięta idzie w górę
+        const f = (od * 0.75 + ky * 0.25) * krok;
+        stopa.rotation.x += f;
+        stopa.position.y += sin(f) * PALUCH;
+        stopa.position.z += (1 - cos(f)) * PALUCH;
+        if (drepcze) przestap(stopa, s, Math.PI, drepcze);
+        if (wspin) postaw(stopa, wspin.tyl[s < 0 ? 0 : 1]);
       }
       // drapanie: łapka unosi się w bok pod paszkę i szybko skrobie
       const d = clamp(drapie * s, 0, 1);
@@ -689,7 +735,7 @@ export function zbudujZwierzatko(g, etap) {
       udo.quaternion.setFromUnitVectors(osY, kier.divideScalar(dlu));
     }
 
-    if (bryla) ulozLapki();
+    if (bryla) ulozLapki(!!wspin);
 
     // uszy, wąsy, nosek i ogonek reagują z opóźnieniem
     const klap = spr.ucho.do(-lot * 0.5 - hop * 0.25 - drz * 0.5, dt);
@@ -779,7 +825,8 @@ export function zbudujZwierzatko(g, etap) {
       }
     },
     predkosc: g.predkosc[etap],
-    wspina: !!bryla, // umie wchodzić przez brzeg na łapkach
+    // umie wchodzić przez brzeg na łapkach; miejsca bioder [y, z] i łapek [x, y, z], gdy stoi
+    wspina: bryla && { biodra: [H, BIODRA_Z + (g.przesun ?? 0)], przod: [rece.stopa[0], 0.6, rece.stopa[1] + BIODRA_Z + (g.przesun ?? 0)], tyl: [rece.tyl[0], 0.75, rece.tyl[1] + BIODRA_Z + (g.przesun ?? 0)] },
     krokZaDroge: (droga, galop = 0, krok = 1) => (droga / ((bryla ? dlugoscKroku(krok, galop) : g.krok * (1 + SUS * galop)) * skala)) * Math.PI * 2, // faza chodu z przebytej drogi, żeby łapki się nie ślizgały
     ugnij: (sila = 1) => (spr.ugiecie.v -= 3 * sila), // lądowanie, podskok z radości
     usun() {

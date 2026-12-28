@@ -172,9 +172,9 @@ const K = { futro: new T.Color(0xf4ae58), grzbiet: new T.Color(0xe69a50), krem: 
 const nowy = {
   ...chomik,
   bryla: {
-    stawyZ: [-1.6, 2.6, 6.4],
-    tulow: [[[0, 8.5, -1.7], [6.9, 6.8, 6.9]], [[0, 8, 3.6], [5.7, 6, 5.2]], [[0, 11.6, 3], [4.5, 3.8, 4.4]]],
-    udo: [[5.5, 5.1, -2.6], [2.8, 4, 4]],
+    stawyZ: [-5, 2.6, 6.4],
+    tulow: [[[0, 8.5, -5.6], [6.7, 6.6, 6.7]], [[0, 8.6, -0.8], [6.2, 6.4, 5.6]], [[0, 8, 3.6], [5.7, 6, 5.2]], [[0, 11.6, 3], [4.5, 3.8, 4.4]]],
+    udo: [[5.2, 6.2, -5.4], [2.7, 3.9, 4.4]],
     czaszka: [[0, 14, 6.8], [5.6, 5.2, 5]],
     czub: [[[0, 18.7, 7], [0.1, 20, 5.9], 0.6, 0.2], [[0.5, 18.6, 7.2], [1.2, 19.7, 6.4], 0.55, 0.2], [[-0.5, 18.6, 7.2], [-1, 19.6, 6.2], 0.55, 0.2]],
     policzek: [[4.1, 11, 7], [3.4, 3, 3.6]],
@@ -182,8 +182,8 @@ const nowy = {
     zuchwa: { zawias: [0, 11, 8.2], kat: 0.5, bryly: [[[0, 10, 10.9], [1.7, 0.95, 1.75]]], jama: [[0, 10, 10.9], [1.2, 0.62, 2.3], 0.24], srodek: (z) => 10 - (z - 10.9) * 0.24 },
     poduszeczka: [[1.05, 11.2, 12.1], [1.5, 1.2, 1.3]],
     bark: [4.3, 7.8, 4], lokiec: [4.2, 4.4, 3.8], nadgarstek: [3.6, 1.7, 5.1], dlon: [3.5, 0.6, 5.8], grubosc: [2.6, 1.85, 0.95],
-    biodro: [4.8, 6, -2.2], kolano: [5.2, 3.6, -1.8], stopa: [5.3, 0.75, -3],
-    ogon: [[0, 6.8, -7.8], [0, 7.7, -9.7], 1.2, 0.95],
+    biodro: [4.4, 6.8, -6.4], kolano: [5.3, 4.3, -2.2], kostka: [5.3, 1.5, -6], stopa: [5.4, 0.75, -4.4],
+    ogon: [[0, 6.8, -11.5], [0, 7.7, -13.4], 1.2, 0.95],
     ucho: { srodek: [4.5, 17.9, 5.2], r: [2.1, 2.35], obrot: [-0.1, 0.5, -0.42] },
     kolor(c, x, y, z, czesc, glebia, gl) {
       const bok = Math.abs(x);
@@ -191,12 +191,12 @@ const nowy = {
       if (czesc === "dlon" || czesc === "stopa") return c.copy(K.roz);
       if (czesc === "jama") return plynnie(c.copy(K.buzia), K.roz, smoothstep(z, 12, 12.9) * 0.6);
       if (czesc === "ucho") return plynnie(c.copy(K.ucho), K.srodekUcha, smoothstep(-glebia, -0.35, -0.1));
-      if (czesc === "ogon") return plynnie(c, K.krem, 0.75 * smoothstep(-z, 8.2, 9.4));
+      if (czesc === "ogon") return plynnie(c, K.krem, 0.75 * smoothstep(-z, 11.9, 13.1));
       plynnie(c, K.grzbiet, 0.55 * smoothstep(y, 9, 15) * (1 - smoothstep(z, 3, 7)));
       const nizej = (a, b, v) => smoothstep(-v, -b, -a); // 1 poniżej a, 0 powyżej b
       // śliniaczek na piersi i jasny spód brzuszka
       const sliniak = nizej(0.8, 1.15, Math.hypot(x / 4.3, (y - 6.5) / 5.2)) * smoothstep(z, 4.6, 6.2);
-      const spod = nizej(0.75, 1.1, Math.hypot(x / 5, (z - 1) / 7.6)) * nizej(2, 4.2, y);
+      const spod = nizej(0.75, 1.1, Math.hypot(x / 5, (z + 1) / 9.6)) * nizej(2, 4.2, y);
       plynnie(c, K.krem, Math.max(sliniak, spod, czesc === "ramie" ? 0.9 * nizej(1.5, 2.8, y) : 0));
       if (gl) {
         const gy = y - 13.2, gz = z - 7.2, k = new T.Color().copy(K.futro);
@@ -218,7 +218,16 @@ const nowy = {
   oczy: { kier: [0.68, 0.3, 1], r: 1.2, teczowka: 0x7a4322 },
   nosek: { kier: [0, -0.1, 1], r: [0.95, 0.66, 0.55] },
   uszy: { ...chomik.uszy, pochyl: 0.42, obrot: 0.5 },
-  rece: { ...chomik.rece, stopa: [3.5, 7.4], tyl: [5.3, -1.4], siad: [2.7, -4.6, 3.9] },
+  rece: { ...chomik.rece, stopa: [3.5, 10.8], tyl: [5.4, 0.6], siad: [2.7, -4.6, 3.9] },
+  // dłuższy tułów niż u starego modelu: biodra dalej z tyłu, a całość przesunięta tak, żeby środek ciała został w środku
+  biodraZ: -5,
+  szyjaZ: 11.4,
+  piersZ: 7.6,
+  przesun: 1.8,
+  glowaPoz: [0, 5.9, 12.2],
+  glowaSiad: [2.1, 13.6],
+  krok: 10.4,
+  obrys: [[-4.2, 7.6], [7.2, 7.2]],
 };
 
 export const GATUNKI = { chomik, nowy, myszka, szczurek };

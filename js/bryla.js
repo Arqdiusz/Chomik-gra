@@ -76,7 +76,7 @@ function siatka(pole, min, max, h) {
 const PALCE = [-0.58, -0.2, 0.2, 0.58];
 // opis: { tulow, glowa, zlewanie…, bark, lokiec, dlon, biodro, kostka, ogon, ucho, krem, … } (układ: ziemia y = 0, przód +z)
 // Zwraca geometrię z kolorem i wagami; kolejność stawów w STAWY.
-export const STAWY = ["biodra", "piers", "szyja", "glowa", "ogon", "ramieL", "przedL", "dlonL", "udoL", "stopaL", "uchoL", "policzekL", "ramieP", "przedP", "dlonP", "udoP", "stopaP", "uchoP", "policzekP", "zuchwa"];
+export const STAWY = ["biodra", "piers", "szyja", "glowa", "ogon", "ramieL", "przedL", "dlonL", "udoL", "stopaL", "uchoL", "policzekL", "ramieP", "przedP", "dlonP", "udoP", "stopaP", "uchoP", "policzekP", "zuchwa", "golenL", "golenP"];
 export function zbudujBryle(b, h = 0.3) {
   const owale = (l) => l.map(([s, r]) => owal(s, r));
   const bezUd = razem(owale(b.tulow), b.zlewanieTulowia ?? 3.4), uda = lustro(owal(...b.udo));
@@ -99,7 +99,7 @@ export function zbudujBryle(b, h = 0.3) {
   const ramie = lustro(razem([kielbaska(b.bark, b.lokiec, b.grubosc[0], b.grubosc[1]), kielbaska(b.lokiec, b.nadgarstek, b.grubosc[1], b.grubosc[2])], 1.2));
   const dlon = lustro(razem([owal([dx, dy + 0.05, dz + 0.1], [1.12, 0.62, 1.05]), ...paluszki([dx, dy - 0.12, dz + 0.1], 1.15, 0.36, 0, 1)], 0.28));
   const goraDloni = lustro(razem([kielbaska(b.nadgarstek, [dx, dy + 0.2, dz], b.grubosc[2], 0.75)], 1));
-  const podudzie = lustro(kielbaska(b.kolano, [sx, 1.35, sz - 0.3], 2.1, 0.85));
+  const podudzie = lustro(kielbaska(b.kolano, b.kostka, 1.8, 0.9));
   const stopa = lustro(razem([owal([sx, sy, sz + 0.5], [1.15, 0.68, 2.3], obrot(0, 0.2, 0)), ...paluszki([sx + 0.4, sy - 0.12, sz + 2], 1.15, 0.4, 0.2, 1)], 0.3));
   const ogon = kielbaska(...b.ogon);
   const mU = obrot(...b.ucho.obrot), [ua, ub] = b.ucho.r, mu = b.ucho.srodek;
@@ -115,14 +115,14 @@ export function zbudujBryle(b, h = 0.3) {
   const zOgonem = (x, y, z) => zlej(zlej(bezUd(x, y, z), uda(x, y, z), 1.7), ogon(x, y, z), 1.3);
   const pole = (x, y, z) => {
     let d = zlej(zOgonem(x, y, z), ramie(x, y, z), 1.5);
-    if (y < 7) d = zlej(d, podudzie(x, y, z), 1.6);
+    if (y < 9) d = zlej(d, podudzie(x, y, z), 2.4);
     // kark przechodzi płynnie w grzbiet, a policzki i bródka odcinają się od piersi
     if (y > 4 && z > -4) d = zlej(d, lebek(x, y, z), lerp(1, b.kark ?? 3.2, smoothstep(y - z * 0.35, 7, 12)));
     if (y > 13) d = zlej(d, ucho(x, y, z), 0.7);
     if (y < 3.5) d = zlej(zlej(zlej(d, goraDloni(x, y, z), 0.5), dlon(x, y, z), 0.45), stopa(x, y, z), 0.6);
     return d;
   };
-  const { pkt, idx } = siatka(pole, [-9.6, -0.6, -12], [9.6, 22.5, 15.6], h), n = pkt.length / 3;
+  const { pkt, idx } = siatka(pole, [-9.6, -0.6, -15.6], [9.6, 22.5, 15.6], h), n = pkt.length / 3;
 
   // dociągnięcie do powierzchni i normalne z gradientu
   const nor = new Float32Array(n * 3), e = 0.04;
@@ -167,7 +167,8 @@ export function zbudujBryle(b, h = 0.3) {
       u(1, 1 - r); u(5 + bok, r * (1 - l)); u(6 + bok, r * l); czesc = "ramie";
     } else {
       const noga = m === dP ? 1 : m === dU ? smoothstep(b.biodro[1] - y, -1.5, 2) : 0;
-      u(8 + bok, noga);
+      const g = m === dP ? smoothstep(naOdcinku(q, b.kolano, b.kostka), 0.05, 0.45) : 0; // poniżej kolana rządzi goleń
+      u(8 + bok, noga * (1 - g)); u(x < 0 ? 20 : 21, noga * g);
       const a = smoothstep(z, lerp(bz, pz, 0.2), lerp(pz, szz, 0.7)), s = smoothstep(z, lerp(pz, szz, 0.6), szz + 2);
       u(0, (1 - noga) * (1 - a)); u(1, (1 - noga) * a * (1 - s)); u(2, (1 - noga) * a * s);
     }

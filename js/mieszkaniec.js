@@ -22,8 +22,8 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
   let kop = null, gl = 0, vGl = 0; // zabawa w kopcu i głębokość zakopania
   let katPrzed = 0, zakret = 0;
   const cel = new T.Vector2(), D = new T.Vector2(), p = new T.Vector3(0, 0, 8), bokS = new T.Vector3();
-  const poza = { siad: 0, krok: 0, mycie: 0, wech: 0, pije: 0, radosc: 0, kuli: 0, macha: 0, otrzep: 0, lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: 0, siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0, galop: 0, ciag: 0, ziewa: 0, boczek: 0, wisi: 0 };
-  let chwyt = null; // brzeg, którego trzyma się przy wspinaniu
+  const poza = { siad: 0, krok: 0, mycie: 0, wech: 0, pije: 0, radosc: 0, kuli: 0, macha: 0, otrzep: 0, lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: 0, siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0, galop: 0, ciag: 0, ziewa: 0, boczek: 0 };
+  let wspin = null; // przy wspinaniu: pochylenie ciałka i miejsca wszystkich czterech łapek
   let stanBoku = null; // które futerko myje i od jak dawna
   let zastyga = false, zryw = 1, postawa = null; // przystanek: nieruchomieje albo węszy; tempo bieżącego zrywu; postawa w słupku
 
@@ -296,48 +296,124 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     const dl = Math.hypot(c.x - a.x, c.z - a.z) || 1, kx = (c.x - a.x) / dl, kz = (c.z - a.z) / dl;
     if (c.przezRant) {
       const z = KOLO.bieg.z + 5 * KOLO.skala; // obręcz jest o tyle przed bieżnią
-      return { d: dl * Math.min(0.95, Math.max(0.05, (z - a.z) / (c.z - a.z))), y: KOLO.bieg.y + 1.2, dl, kx, kz };
+      return { d: dl * Math.min(0.95, Math.max(0.05, (z - a.z) / (c.z - a.z))), y: KOLO.bieg.y + 1.2, dl, kx, kz, sciana: () => -0.4 };
     }
-    const w = klatka.dodatki.naczynia, naj = { d: dl / 2, y: Math.max(a.y, c.y) + 2 };
+    const miejsca = [KUWETA, WANIENKA], daleko = (m) => Math.min(Math.hypot(m.x - a.x, m.z - a.z), Math.hypot(m.x - c.x, m.z - c.z));
+    const w = [klatka.dodatki.naczynia[+(daleko(miejsca[1]) < daleko(miejsca[0]))]], trafia = () => promienW.intersectObjects(w, true).find((h) => !h.object.isSprite);
+    const naj = { d: dl / 2, y: Math.max(a.y, c.y) + 2 };
     let y = -1;
-    for (let d = 0; d <= dl; d += 0.6) {
+    const mierz = (d) => {
       promienW.set(q.set(a.x + kx * d, 60, a.z + kz * d), wDolR);
-      const t = promienW.intersectObjects(w, true).find((h) => !h.object.isSprite);
+      const t = trafia();
       if (t && t.point.y > y) { y = t.point.y; naj.d = d; naj.y = y; }
-    }
-    return { ...naj, dl, kx, kz };
+    };
+    for (let d = 0; d <= dl; d += 1.6) mierz(d);
+    for (const o of [-1, -0.5, 0.5, 1]) mierz(naj.d + o);
+    // ścianka od strony, z której wchodzi: jak daleko przed brzegiem jest na wysokości `h`
+    const poziomo = new T.Vector3(kx, 0, kz);
+    const sciana = (h) => {
+      promienW.set(q.set(a.x, h, a.z), poziomo);
+      const t = trafia();
+      return t ? Math.min(0, t.distance - naj.d) : 0;
+    };
+    return { ...naj, dl, kx, kz, sciana };
   }
-  // Staje słupka przy brzegu, chwyta go łapkami, podciąga się, przewiesza na brzuszku i schodzi główką w dół.
-  function wspinaj(s, c, a, u, ku) {
-    const { smoothstep, lerp } = T.MathUtils, k = zw.skala, B = s.brzeg, wyz = (B.y - a.y) / k, wDol = (B.y - c.y) / k;
-    const duzy = smoothstep(wyz, 3, 12), stromo = smoothstep(wDol, 2, 11), przy = Math.max(0, B.d - (7 + 3.8 * duzy) * k);
-    // [chwila, droga, wysokość, pochylenie, siad, wisi, chwyt]
-    const K = [
-      [0, 0, a.y, 0, 0, 0, 0],
-      [0.16, przy, a.y, 0, duzy, 0, 1],
-      [0.3, przy + 0.6 * k, Math.max(a.y, B.y - 13.8 * k), 0, duzy, 0.25 * duzy, 1],
-      [0.52, B.d - 3 * k, Math.max(a.y, B.y - 2.6 * k), -0.35 * duzy, 0.1 * duzy, duzy, 1],
-      [0.68, B.d + 2.5 * k, B.y - 1.6 * k, 0.4 * stromo, 0, 0.8 * duzy, 0.5],
-      [0.85, Math.min(B.dl, B.d + 8.5 * k), s.nowe ? Math.max(c.y, B.y - 5.5 * k) : c.y + 2 * k * stromo, 0.6 * stromo, 0, 0.4 * stromo, 0],
-      [1, B.dl, c.y, 0, +!!s.nowe && !c.przezRant ? 0.8 : 0, 0, 0],
+
+  // Wspinanie w jednostkach zwierzątka: odległość liczona od brzegu, wysokość od zera.
+  // Każda łapka ma listę oparć [od, do, odległość, wysokość, kąt stopy] i stoi w nich nieruchomo, a między nimi robi krok.
+  // Ciałko (biodra i pochylenie) płynie między klatkami kluczowymi, zawsze nad brzegiem.
+  const DO_BARKU = 9, POD_BRZUSZKIEM = 5.5;
+  function zaplanuj(a, c, B, zNaczynia, wNaczyniu) {
+    const { clamp } = T.MathUtils, k = zw.skala, { biodra: [H, hz], przod, tyl } = zw.wspina;
+    const G = a.y / k, F = c.y / k, R = B.y / k, wys0 = R - G, glebia = R - F, startP = -B.d / k, koniecP = (B.dl - B.d) / k;
+    const nachyl = (y0, y1, max) => Math.asin(clamp((y1 - y0) / DO_BARKU, 0, Math.sin(max)));
+    const katA = nachyl(G + H, R + 2.5, 1.2), xA = -(3.4 + 2.8 * Math.sin(katA)) - DO_BARKU * Math.cos(katA);
+    const p0 = zNaczynia ? startP : Math.max(startP, wys0 > 5 ? -16.2 : -12.5), p1 = Math.min(koniecP, 15), h0 = p0 + hz, h1 = p1 + hz; // podejście i zejście to zwykły chód
+    const yF = clamp(F + 6.5 + DO_BARKU * Math.sin(1.1), F + H + 0.2, Math.max(F + H + 0.2, R + 2)), xF = Math.min(h1 + 2, 4.5 + 0.35 * Math.max(0, R + 2 - yF));
+    const katC = nachyl(R + 1, R + 6.5, 0.7) * smoothstep(wys0, 2, 9), katE = nachyl(F + 6.5, R + 6, 0.95), katF = nachyl(F + 6.5, yF, 1.1);
+    const cialo = [ // [chwila, odległość bioder, wysokość bioder, pochylenie w górę, wygięcie w dół]
+      [0, h0, G + H, 0, 0],
+      [0.08, h0 + (xA - h0) * 0.2, G + H + 0.3, katA * 0.65, 0],
+      [0.17, h0 + (xA - h0) * 0.75, G + H + 0.8, katA, 0],
+      [0.3, xA + 0.8, G + H + 1.8, katA + 0.03, 0.1],
+      [0.42, xA * 0.72, Math.max(G + H + 1, R - 5.5 + 0.25 * (R - 5.5 < G ? 0 : 1)), Math.max(katC, katA * 0.95), 0.15],
+      [0.54, -5, Math.max(G + H + 0.8, R + 1.5), katC, 0.3],
+      [0.65, -2, Math.max(G + H, R + 6), -katE * 0.15, 0.3],
+      [0.76, 1.2, Math.max(F + H, R + 5.8), -katE, 0.12],
+      [0.87, xF, yF, -katF, -0.12],
+      [0.95, Math.min(h1, xF + 3.5), F + H + 0.2, -0.08, -0.05],
+      [1, h1, F + H, 0, 0],
     ];
-    const i = Math.max(0, Math.min(K.length - 2, K.findIndex((x) => x[0] > u) - 1)), n = u >= 1 ? K.length - 2 : i;
-    const w = (u - K[n][0]) / (K[n + 1][0] - K[n][0]), g = lerp(w, smoothstep(w, 0, 1), 0.7);
-    const [, d, y, kat, siad, wisi, ile] = K[n].map((v, j) => lerp(v, K[n + 1][j], g));
-    const szedl = Math.hypot(p.x - a.x, p.z - a.z);
-    p.set(a.x + B.kx * d, y, a.z + B.kz * d);
-    zw.grupa.rotation.x = kat;
-    if (u < 0.16 || u > 0.85) { ku.krok = 0.55; faza += zw.krokZaDroge(Math.max(0, d - szedl), 0, poza.krok); }
-    ku.siad = siad;
-    ku.wisi = wisi;
-    ku.skret = u > 0.17 && u < 0.32 ? Math.sin((u - 0.17) * 42) * 0.25 * duzy : 0; // zagląda przez brzeg
-    chwyt = { x: a.x + B.kx * B.d, y: B.y, z: a.z + B.kz * B.d, ile };
+    const naScianie = (u) => { const h = G + wys0 * u; return [B.sciana(h * k) / k - 0.75, h, -1.3]; };
+    const lapa = (o, spocz, posrednie, bezStartu, bezKonca, koniec) => [...(bezStartu ? [] : [[0, 0.05 + o, p0 + spocz[2], G + spocz[1], 0]]), ...posrednie, ...(bezKonca ? [] : [[koniec, 2, p1 + spocz[2] + (wNaczyniu ? 1.7 : 0), F + spocz[1], 0]])];
+    const barkF = xF + DO_BARKU * Math.cos(katF);
+    const reka = (o) => lapa(o, przod, [[0.13 + o, 0.55 + o * 0.5, 0, R + 0.55, 0.45], [0.8 + o * 0.6, 0.89 + o * 0.6, Math.min(p1 + przod[2], barkF + 0.8, wNaczyniu ? 2 * koniecP - 5 : 99), F + przod[1], 0]], zNaczynia, wNaczyniu, 0.95 + o * 0.6);
+    const blizej = [Math.min(-5.6, B.sciana((G + 1.2) * k) / k - 3.8), G + tyl[1], 0], brzeg = [-0.9, R + 0.8, 0.1], zszedl = (o) => Math.min(0.97, 0.93 + o);
+    const noga = wys0 > 12
+      ? [[[0.2, 0.3, ...blizej], [0.36, 0.45, ...naScianie(0.3)], [0.51, 0.58, ...naScianie(0.74)], [0.64, 0.82, ...brzeg]], [[0.24, 0.37, ...blizej], [0.43, 0.52, ...naScianie(0.52)], [0.58, 0.86, ...brzeg]]]
+      : wys0 > 5
+        ? [[[0.2, 0.38, ...blizej], [0.44, 0.54, ...naScianie(0.5)], [0.62, 0.82, ...brzeg]], [[0.25, 0.48, ...blizej], [0.56, 0.86, ...brzeg]]]
+        : [[[0.2, 0.5, ...blizej], [0.58, 0.82, ...brzeg]], [[0.26, 0.58, ...blizej], [0.66, 0.88, ...brzeg]]];
+    const v = zw.predkosc * 0.6, tw = ((p0 - startP) * k) / v, tz = ((koniecP - p1) * k) / v, tc = 1.9 + 1.7 * smoothstep(Math.max(wys0, glebia), 3, 18);
+    return { ...B, k, p0, p1, startP, koniecP, tw, tz, tc, ile: tw + tc + tz, hz, H, R, cialo, przod: [reka(0), reka(0.035)], tyl: [lapa(0.1, tyl, noga[0], false, false, zszedl(0)), lapa(0.13, tyl, noga[1], false, false, zszedl(0.035))], rozstaw: [przod[0], tyl[0]], zNaczynia, wNaczyniu };
   }
-  // miejsce chwytu w układzie zwierzątka
-  function chwytLokalnie() {
-    if (!chwyt?.ile) return null;
-    q.set(chwyt.x, chwyt.y, chwyt.z).sub(p).applyQuaternion(odwrotnie.copy(zw.grupa.quaternion).invert()).divideScalar(zw.skala);
-    return { x: q.x, y: q.y, z: q.z, ile: chwyt.ile, kat: -zw.grupa.rotation.x };
+  // gładka krzywa przez klatki kluczowe, bez zatrzymywania się w każdej z nich
+  function krzywa(K, u) {
+    let i = 0;
+    while (i < K.length - 2 && K[i + 1][0] < u) i++;
+    const [A, B] = [K[i], K[i + 1]], dt = B[0] - A[0], w = Math.min(1, Math.max(0, (u - A[0]) / dt));
+    const nach = (n, j) => (n <= 0 || n >= K.length - 1 ? 0 : (K[n + 1][j] - K[n - 1][j]) / (K[n + 1][0] - K[n - 1][0]));
+    const w2 = w * w, w3 = w2 * w;
+    return A.map((_, j) => (2 * w3 - 3 * w2 + 1) * A[j] + (w3 - 2 * w2 + w) * dt * nach(i, j) + (3 * w2 - 2 * w3) * B[j] + (w3 - w2) * dt * nach(i + 1, j));
+  }
+  const PALUCH = 2.2;
+  function gdzieLapa(L, u, tylna) {
+    let i = 0;
+    while (i < L.length - 1 && L[i + 1][0] <= u) i++;
+    const A = L[i], B = L[i + 1];
+    // tylna stopa na koniec oparcia toczy się przez palce: pięta idzie w górę, a palce trzymają do ostatniej chwili
+    const stopa = (o, kat) => [o[2] + (Math.cos(o[4]) - Math.cos(kat)) * PALUCH, o[3] + (Math.sin(kat) - Math.sin(o[4])) * PALUCH, kat];
+    if (u < A[0]) return A.slice(2);
+    if (!B) return A.slice(2);
+    const zKtorego = (o) => (tylna ? o[4] + 0.85 : o[4]);
+    if (u <= A[1]) return stopa(A, A[4] + (zKtorego(A) - A[4]) * smoothstep((u - A[0]) / (A[1] - A[0]), 0.55, 1));
+    const [d0, h0, k0] = stopa(A, zKtorego(A));
+    const w = smoothstep((u - A[1]) / (B[0] - A[1]), 0, 1), luk = Math.sin(w * Math.PI), dy = B[3] - h0;
+    return [d0 + (B[2] - d0) * w + luk * (dy > 2 ? -1.2 : dy < -2 ? 1.6 : 0), h0 + dy * w + luk * (dy < -2 ? 0.2 : 1.3 + dy * 0.12), k0 + (B[4] - k0) * w];
+  }
+  // Staje przy brzegu, chwyta go łapkami i zagląda, potem odpycha się tylnymi od ziemi i ścianki,
+  // przechodzi po brzegu i schodzi główką w dół: najpierw przednie łapki, na końcu tylne.
+  function wspinaj(s, c, a, u, ku) {
+    const W = s.brzeg, { k, R } = W, r = zw.grupa.rotation, czasW = u * W.ile, dalej = (d) => a.x + W.kx * (W.d + d * k), wBok = (d) => a.z + W.kz * (W.d + d * k);
+    const idzie = (d) => {
+      const bylo = Math.hypot(p.x - a.x, p.z - a.z), jest = W.d + d * k;
+      ku.krok = 0.9;
+      faza += zw.krokZaDroge(Math.max(0, jest - bylo), 0, poza.krok);
+      p.x = dalej(d);
+      p.z = wBok(d);
+    };
+    if (czasW < W.tw) { p.y = a.y; return idzie(W.startP + (W.p0 - W.startP) * (czasW / W.tw)); }
+    if (W.tz > 0.01 && czasW > W.tw + W.tc) { p.y = c.y; return idzie(W.p1 + (W.koniecP - W.p1) * Math.min(1, (czasW - W.tw - W.tc) / W.tz)); }
+    const w = Math.min(1, (czasW - W.tw) / W.tc);
+    let [, x, y, kat, zgiecie] = krzywa(W.cialo, w);
+    // brzuszek nie wchodzi w brzeg: gdy grzbiet jest za blisko, ciałko odsuwa się od niego
+    const cx = Math.cos(kat), cy = Math.sin(kat), wzdluz = Math.max(-3, Math.min(11, -x * cx + (R - y) * cy)), ox = x + cx * wzdluz, oy = y + cy * wzdluz - R, od = Math.hypot(ox, oy) || 1;
+    if (od < POD_BRZUSZKIEM && oy > -1) { x += (ox / od) * (POD_BRZUSZKIEM - od) * 0.8; y += (Math.abs(oy) / od) * (POD_BRZUSZKIEM - od) * 0.8; }
+    p.set(dalej(x) - Math.sin(r.y) * W.hz * k, (y - W.H) * k, wBok(x) - Math.cos(r.y) * W.hz * k);
+    const naMiejscu = smoothstep(w, 0.86, 1);
+    p.x += (dalej(W.p1) - p.x) * naMiejscu;
+    p.z += (wBok(W.p1) - p.z) * naMiejscu;
+    ku.skret = w > 0.17 && w < 0.32 ? Math.sin((w - 0.17) * 42) * 0.25 : 0; // zagląda przez brzeg
+    ku.siad = W.wNaczyniu ? 0.8 * smoothstep(w, 0.88, 0.97) : +(W.zNaczynia && w < 0.04);
+    const ile = smoothstep(w, 0, 0.05) * (1 - smoothstep(w, 0.965, 1)), cr = Math.cos(r.y), sr = Math.sin(r.y);
+    // siedząc w naczyniu ma przednie łapki przy piersi: dopiero sięga nimi do brzegu, a po zejściu znów je podnosi
+    const ilePrzod = (W.zNaczynia ? smoothstep(w, 0.05, 0.14) : 1) * (W.wNaczyniu ? 1 - smoothstep(w, 0.9, 0.96) : 1);
+    const lokalnie = (L, st, rozstaw, tylna) => {
+      const [d, h, katS] = gdzieLapa(L, w, tylna), naBrzegu = smoothstep(w, 0.05, 0.14) * (1 - smoothstep(w, 0.8, 0.95)), sz = st * rozstaw * (1 - 0.2 * naBrzegu) * k;
+      const X = dalej(d) + W.kz * sz - p.x, Z = wBok(d) - W.kx * sz - p.z;
+      return { x: (X * cr - Z * sr) / k, y: h - p.y / k, z: (X * sr + Z * cr) / k, kat: katS, ile: tylna ? ile : ile * ilePrzod };
+    };
+    wspin = { kat, zgiecie, przod: W.przod.map((L, i) => lokalnie(L, i ? 1 : -1, W.rozstaw[0])), tyl: W.tyl.map((L, i) => lokalnie(L, i ? 1 : -1, W.rozstaw[1], true)) };
   }
 
   // ── Kąpiel w piasku: myje łebek, drapie się pod paszkami, kręci się w kółko, tarza na pleckach i otrzepuje ──
@@ -513,9 +589,9 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     }
     const ku = {
       siad: +["siedzi", "myje", "pije", "je"].includes(stan), krok: 0, mycie: +(stan === "myje"), wech: +(stan === "wacha"), pije: +(stan === "pije"),
-      radosc: +(radosc > 0), kuli: 0, macha: 0, otrzep: +(stan === "otrzep"), lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: +(stan === "spi"), siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0, galop: 0, ciag: 0, ziewa: 0, boczek: 0, wisi: 0,
+      radosc: +(radosc > 0), kuli: 0, macha: 0, otrzep: +(stan === "otrzep"), lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: +(stan === "spi"), siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0, galop: 0, ciag: 0, ziewa: 0, boczek: 0,
     };
-    chwyt = null;
+    wspin = null;
     let ukryte = false;
     // przerwane fikołki wracają na łapki najkrótszą drogą
     if (stan !== "kapie" && stan !== "laskotki" && poza.przechyl > Math.PI) poza.przechyl -= Math.PI * 2;
@@ -563,15 +639,18 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     if (stan !== "biega" && !skok?.brzeg) { r.x -= r.x * Math.min(1, dt * 9); r.z -= r.z * Math.min(1, dt * 9); }
     if (stan === "skacze") {
       const s = skok, c = s.droga[s.i], a = s.z0;
-      obroc(c.kat ?? Math.atan2(c.x - a.x, c.z - a.z), dt, 12); // kat: np. pod daszek wchodzi tyłem
-      const przezBrzeg = zw.wspina && (c.brzeg !== undefined || c.przezRant);
+      const przezBrzeg = !!zw.wspina && (c.brzeg !== undefined || !!c.przezRant);
       if (przezBrzeg && !s.brzeg) {
-        s.brzeg = znajdzBrzeg(a, c);
-        s.ile = 1.5 + 1.3 * T.MathUtils.smoothstep((s.brzeg.y - a.y) / zw.skala, 4, 15);
+        s.brzeg = zaplanuj(a, c, znajdzBrzeg(a, c), !s.nowe && !c.przezRant, !!s.nowe && !c.przezRant);
+        s.ile = s.brzeg.ile;
       }
       s.ile ??= c.ile ? c.ile : c.brzeg !== undefined ? 0.85 : !c.gora ? 1.5 : 0.36 + Math.hypot(c.x - a.x, c.z - a.z) * 0.007;
+      // kat: np. pod daszek wchodzi tyłem; do kołowrotka obraca się już schodząc z obręczy
+      const bokiem = przezBrzeg && c.przezRant && s.nowe && s.t * s.ile > s.brzeg.tw + s.brzeg.tc * 0.74;
+      const krzywo = obroc(bokiem ? Math.PI / 2 : c.kat ?? Math.atan2(c.x - a.x, c.z - a.z), dt, przezBrzeg ? (bokiem ? 5 : 7) : 12);
       s.t += dt / (s.t < 0 ? 1 : s.ile);
-      if (s.t < 0) { ku.kuli = +!przezBrzeg; ku.siad = +(!!c.siad || !!c.wstaje); }
+      if (przezBrzeg && krzywo > 0.12 && !bokiem && s.t > -0.02 && s.t < 0.04) s.t = -0.01; // najpierw staje przodem do brzegu
+      if (s.t < 0) { ku.kuli = +!przezBrzeg; ku.siad = +(!!c.siad || !!c.wstaje || (przezBrzeg && !s.nowe && !c.przezRant)); }
       else {
         const u = Math.min(1, s.t);
         if (przezBrzeg) wspinaj(s, c, a, u, ku);
@@ -666,7 +745,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     // zerka na gracza, z bliska częściej
     const gracz = { bok: roznica(doKamery, r.y) - poza.skret, gora: Math.atan2(swiat.kamera.y - p.y - 15 * zw.skala, Math.hypot(swiat.kamera.x - p.x, swiat.kamera.z - p.z)), chec: blisko ? 0.55 : 0.25 };
     zw.grupa.position.copy(p);
-    zw.poza({ ...poza, faza, zakret, t, gracz, chwyt: chwytLokalnie() }, dt);
+    zw.poza({ ...poza, faza, zakret, t, gracz, wspin }, dt);
     zw.grupa.visible = !ukryte;
     zw.puszek(swiat.wlos - swiat.wlos * T.MathUtils.smoothstep(swiat.kamera.distanceTo(p) / zw.skala, 130, 300)); // włoski tylko z bliska
     sen(dt, t, poza.spi > 0.8, p.x + Math.sin(r.y) * 14 * zw.skala, p.y + 11 * zw.skala, p.z + Math.cos(r.y) * 14 * zw.skala, zw.skala);
