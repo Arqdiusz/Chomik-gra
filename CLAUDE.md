@@ -13,7 +13,7 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 
 - Chomik ma być **zwierzątkiem**, nie kulką: podłużny tułów na 4 łapkach, osobna głowa z pyszczkiem i wąsami, siada słupka.
 - Sceneria wesoła, dla dzieci: pastele, łąka, drzewa, krzaki, drewniany domek z bali (bez grzybka-muchomora). **Bez tęczy**, tło ma być naturalne. Bez szarych krat.
-- Klatka ma przypominać prawdziwą, domową klatkę autora: duża, pełna trocin, z kuwetą z drobnym piaskiem i wanienką z piaskiem do kąpieli (słoika autor już nie chce). Krata ze wszystkich stron, ale od strony kamery **zawsze** wygaszona, żeby wnętrze było odsłonięte; przy obracaniu zmienia się na bieżąco.
+- Klatka ma przypominać prawdziwą, domową klatkę autora: duża, pełna trocin, z kuwetą z drobnym piaskiem i wanienką z piaskiem do kąpieli (słoika autor już nie chce). Krata ze wszystkich stron, ale bliższa kamerze **połowa zawsze** wygaszona, żeby wnętrze było odsłonięte; przy obracaniu zmienia się na bieżąco.
 
 ## Pliki
 - `index.html`, `style.css` — strona i przyciski.
@@ -30,6 +30,7 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 - `js/sklep.js` — tryb urządzania: dymki nad rzeczami (`DYMKI`), pasek wariantów, przymierzanie, ceny (`CENY`).
 - `js/dzwiek.js` — dźwięki z Web Audio (bez plików, nowy = wpis w `DZWIEKI`), wibracja i wyciszenie.
 - `js/podpowiedzi.js` — dymki potrzeb i rączka 👆 (lista `cele` w `gra.js`; co dziecko już umie: `localStorage` „chomik-poznane”).
+- `js/ekran.js` — pełny ekran po dotknięciu; na iPhonie podpowiedź „Do ekranu początkowego” (`manifest.webmanifest`, `ikony/`).
 - `js/drobinki.js` — lecące trociny i pył z piasku.
 - `vendor/three.min.js` (Three.js 0.188, bez budowania), `fonts/`.
 
@@ -40,9 +41,13 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.2)
+## Status (v1.3)
+- Przybliżanie i oddalanie: dwa palce (także przesuwanie) lub kółko myszy; w zbliżeniu chomika też.
+- Pełny ekran włącza się po dotknięciu (iPhone: tylko z ikony na ekranie początkowym).
+- Znika cała połowa kratki bliższa kamerze.
+- Najwyżej jeden dymek naraz, najpilniejszy; po czynności 2,5 s przerwy.
 - Dźwięki i wibracja przy akcjach, chrupanie i łykanie chomika, przycisk wyciszenia obok sklepiku.
-- Dymki nad miską, poidełkiem, kuwetą (od 3 kupek) i górką; dotknięcie dymka wykonuje czynność. Rączka prowadzi przy pierwszym razie, a kółka 🥕💧✨ pokazują nią, gdzie się to robi.
+- Dymek nad miską, poidełkiem, kuwetą (od 3 kupek) lub górką; dotknięcie dymka wykonuje czynność. Rączka prowadzi przy pierwszym razie, a kółka 🥕💧✨ pokazują nią, gdzie się to robi.
 - Sklepik: obrazki teł i trocin, pasek uzbieranych serduszek, „Jeszcze ❤ N”. Przyciski 56–64 px.
 - Górki trocin za klatką to kopce płatków (`kopczyk()` w `js/dodatki/pomoc.js`).
 - Kliknięcie w kopiec, gdy chomik jest w środku: wystawia główkę, a drugie kliknięcie (główka wystaje) kończy zabawę i chomik wyskakuje.

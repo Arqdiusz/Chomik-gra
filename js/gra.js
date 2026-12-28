@@ -1,15 +1,16 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=12";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=12";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA } from "./klatka.js?v=12";
-import { zbudujDrobinki } from "./drobinki.js?v=12";
-import { KATALOG } from "./dodatki.js?v=12";
-import { nowaOpieka } from "./opieka.js?v=12";
-import { nowySklep } from "./sklep.js?v=12";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=12";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=12";
-import { TROCINY } from "./dodatki/trociny.js?v=12";
-import { kopczyk } from "./dodatki/pomoc.js?v=12";
+import { GATUNKI } from "./gatunki.js?v=13";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=13";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA } from "./klatka.js?v=13";
+import { zbudujDrobinki } from "./drobinki.js?v=13";
+import { KATALOG } from "./dodatki.js?v=13";
+import { nowaOpieka } from "./opieka.js?v=13";
+import { nowySklep } from "./sklep.js?v=13";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=13";
+import { pelnyEkran } from "./ekran.js?v=13";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=13";
+import { TROCINY } from "./dodatki/trociny.js?v=13";
+import { kopczyk } from "./dodatki/pomoc.js?v=13";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -132,6 +133,7 @@ function odswiez() {
 const promien = new T.Raycaster(), punkt = new T.Vector2();
 function przybliz(tak) {
   swiat.blisko = tak;
+  zoomBlisko = 1;
   if (tak) swiat.przodem = obrotKu;
   pionKu = tak ? PION_BLISKO : PION;
   pupil.zatrzymaj(tak ? 4 : 1.5);
@@ -142,14 +144,33 @@ function przybliz(tak) {
   odswiez();
 }
 const trafiony = (x, y, z, r) => promien.ray.intersectsSphere(new T.Sphere(new T.Vector3(x, y, z), r));
-// przeciągnięcie obraca widok, krótkie dotknięcie to kliknięcie
-let palec = null;
+// przeciągnięcie obraca widok, krótkie dotknięcie to kliknięcie, dwa palce (albo kółko myszy) przybliżają
+let palec = null, szczypta = null;
+const palce = new Map();
+const rozstaw = () => {
+  const [a, b] = [...palce.values()];
+  return { d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+};
 canvas.addEventListener("pointerdown", (e) => {
-  if (palec) return;
-  palec = { id: e.pointerId, x: e.clientX, y: e.clientY, ciagnie: false, zamiata: !swiat.blisko && !sklep.wlaczony && zgarnij(e) };
+  palce.set(e.pointerId, { x: e.clientX, y: e.clientY });
   canvas.setPointerCapture(e.pointerId);
+  if (palce.size === 2) { // drugi palec: koniec obracania i klikania
+    palec = null;
+    szczypta = rozstaw();
+  }
+  if (palec || palce.size > 1) return;
+  palec = { id: e.pointerId, x: e.clientX, y: e.clientY, ciagnie: false, zamiata: !swiat.blisko && !sklep.wlaczony && zgarnij(e) };
 });
 canvas.addEventListener("pointermove", (e) => {
+  if (!palce.has(e.pointerId)) return;
+  palce.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (szczypta && palce.size >= 2) {
+    const nowa = rozstaw();
+    przyblizaj(nowa.d / szczypta.d, nowa.x, nowa.y);
+    przesun(szczypta, nowa);
+    szczypta = nowa;
+    return;
+  }
   if (palec?.id !== e.pointerId) return;
   if (palec.zamiata) return void zgarnij(e); // przeciąganie po górkach zgarnia kolejne, bez obracania widoku
   const dx = e.clientX - palec.x, dy = e.clientY - palec.y;
@@ -160,13 +181,55 @@ canvas.addEventListener("pointermove", (e) => {
   obrotKu -= (dx / innerWidth) * Math.PI * 1.5;
   pionKu = Math.max(swiat.blisko ? 0.06 : 0.14, Math.min(1.15, pionKu + (dy / innerHeight) * 1.6));
 });
+function pusc(e) {
+  palce.delete(e.pointerId);
+  if (palce.size < 2) szczypta = null;
+}
 canvas.addEventListener("pointerup", (e) => {
+  pusc(e);
   if (palec?.id !== e.pointerId) return;
   const klik = !palec.ciagnie && !palec.zamiata;
   palec = null;
   if (klik) dotkniecie(e);
 });
-canvas.addEventListener("pointercancel", (e) => { if (palec?.id === e.pointerId) palec = null; });
+canvas.addEventListener("pointercancel", (e) => { pusc(e); if (palec?.id === e.pointerId) palec = null; });
+canvas.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  przyblizaj(Math.exp(-Math.max(-100, Math.min(100, e.deltaY)) * 0.0022), e.clientX, e.clientY);
+}, { passive: false });
+addEventListener("gesturestart", (e) => e.preventDefault()); // Safari nie powiększa samej strony
+// miejsce w klatce pod punktem ekranu (na wysokości trocin)
+const dno = new T.Plane(new T.Vector3(0, 1, 0), -5);
+function wKlatce(x, y) {
+  celuj({ clientX: x, clientY: y });
+  return promien.ray.intersectPlane(dno, new T.Vector3());
+}
+// przesunięcie kadru jest możliwe tylko po przybliżeniu, żeby klatka nie uciekła z ekranu
+function ogranicz() {
+  const luz = Math.max(0, 1 - zoom);
+  przesuniecie.x = Math.max(-POL * luz * 1.5, Math.min(POL * luz * 1.5, przesuniecie.x));
+  przesuniecie.z = Math.max(-GLEB * luz * 1.5, Math.min(GLEB * luz * 1.5, przesuniecie.z));
+}
+// ile > 1 przybliża; w widoku klatki przybliża ku miejscu pod palcami
+function przyblizaj(ile, x, y) {
+  if (swiat.blisko) return void (zoomBlisko = Math.max(0.6, Math.min(2.2, zoomBlisko / ile)));
+  const nowy = Math.max(0.42, Math.min(1.35, zoom / ile)), pod = wKlatce(x, y);
+  if (pod && nowy < zoom) {
+    const udzial = 1 - nowy / zoom;
+    przesuniecie.x += (pod.x - przesuniecie.x) * udzial;
+    przesuniecie.z += (pod.z - przesuniecie.z) * udzial;
+  }
+  zoom = nowy;
+  ogranicz();
+}
+function przesun(skad, dokad) {
+  if (swiat.blisko) return;
+  const a = wKlatce(skad.x, skad.y), b = wKlatce(dokad.x, dokad.y);
+  if (!a || !b) return;
+  przesuniecie.x += a.x - b.x;
+  przesuniecie.z += a.z - b.z;
+  ogranicz();
+}
 function celuj(e) {
   punkt.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   promien.setFromCamera(punkt, kamera);
@@ -249,6 +312,7 @@ $("#otworz-sklep").onclick = () => {
   sklep.przelacz();
 };
 przyciskGlosu($("#glos"));
+pelnyEkran();
 
 // ── Podpowiedzi: dymki potrzeb i rączka ──
 const brudno = 3; // od tylu kupek kuweta woła o sprzątanie
@@ -286,6 +350,8 @@ for (const [guzik, cel] of [["#karma", "karma"], ["#woda", "woda"], ["#czysto", 
 // Kamera krąży wokół punktu „patrz”: obrot w poziomie, pion w górę, dal to odległość.
 const PION = 0.3, PION_BLISKO = 0.15;
 let obrotKu = 0, pionKu = PION, dalKu = 0, obrotK = 0, pion = PION, dal = 0;
+let zoom = 1, zoomBlisko = 1; // mnożniki odległości: poniżej 1 to bliżej
+const przesuniecie = new T.Vector3();
 const patrz = new T.Vector3(), celPatrzenia = new T.Vector3();
 function rozmiar() {
   renderer.setSize(innerWidth, innerHeight, false);
@@ -299,11 +365,12 @@ function ujecie() {
   if (swiat.blisko) {
     const p = pupil.pozycja, h = pupil.zw.wysokosc;
     celPatrzenia.set(p.x, pupil.gruntY() + h * 0.5, p.z);
-    dalKu = (h * 0.72) / pol;
+    dalKu = ((h * 0.72) / pol) * zoomBlisko;
   } else {
     // cała klatka ma się mieścić na każdym poziomym ekranie
-    celPatrzenia.set(0, 9, 0);
-    dalKu = Math.max((POL + 9) / (pol * kamera.aspect), 36 / pol) + GLEB;
+    celPatrzenia.set(przesuniecie.x, 9, przesuniecie.z);
+    // przy oddaleniu kamera nie wjeżdża w drzewa
+    dalKu = Math.min(320, (Math.max((POL + 9) / (pol * kamera.aspect), 36 / pol) + GLEB) * zoom);
   }
 }
 function ustawKamere(dt) {
@@ -383,4 +450,4 @@ renderer.setAnimationLoop((ms) => {
 });
 
 // do testów
-window.CH = { renderer, opieka, odswiez, sklep, gorki, pupil, klatka, KOPIEC, toaleta, przybliz, zachowanie, ustawEtap, obroc: (o, p = pionKu) => { obrotKu = o; pionKu = p; }, get kamera() { return { obrot: obrotKu, pion: pionKu, blisko: swiat.blisko }; } };
+window.CH = { renderer, opieka, odswiez, sklep, gorki, pupil, klatka, KOPIEC, toaleta, przybliz, zachowanie, ustawEtap, obroc: (o, p = pionKu) => { obrotKu = o; pionKu = p; }, get kamera() { return { obrot: obrotKu, pion: pionKu, blisko: swiat.blisko, zoom, zoomBlisko, dal }; } };
