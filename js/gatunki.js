@@ -194,8 +194,15 @@ const wariant = ({ bryla = () => ({}), opis = () => ({}) }) => {
   const zmien = (e, i) => ({ ...e, ...opis(i, e), bryla: { ...e.bryla, ...bryla(i, e.bryla), plik: null } });
   return { ...zmien(chomik, 2), etapy: chomik.etapy.map(zmien) };
 };
+// przesuwa owal w górę i do tyłu
+const cofnij = ([[x, y, z], [rx, ry, rz]], wyzej, dalej) => [[x, y + wyzej, z - dalej], [rx, ry, rz - 0.3]];
 const proba = wariant({
-  bryla: (etap, b) => ({}), // np. policzek: [[3.7, 11.4, 7.5], [3.4, 3, 3.5]]
+  // punkt wyjścia: pyszczek przechodzi gładko w pierś, bez „brody” i wypiętej klatki
+  bryla: (etap, b) => ({
+    gardlo: 3.5,
+    faldaGardla: 0.1,
+    tulow: b.tulow.map((owal, i) => (i === (etap ? 2 : 1) ? cofnij(owal, 0.6, 0.7) : owal)), // owal piersi; maluszek ma go na miejscu 1
+  }),
   opis: (etap, e) => ({}), // np. oczy: { ...e.oczy, r: 1.5 }
 });
 export const GATUNKI = { chomik, myszka, szczurek, proba };

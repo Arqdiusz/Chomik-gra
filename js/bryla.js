@@ -119,8 +119,9 @@ export function zbudujBryle(b, h = 0.3) {
   const pole = (x, y, z) => {
     let d = zlej(zOgonem(x, y, z), ramie(x, y, z), 1.5);
     if (y < 9) d = zlej(d, podudzie(x, y, z), 2.4);
-    // kark przechodzi płynnie w grzbiet, a policzki i bródka odcinają się od piersi
-    if (y > 4 && z > -4) d = zlej(d, lebek(x, y, z), lerp(1, b.kark ?? 3.2, smoothstep(y - z * 0.35, 7, 12)));
+    // kark przechodzi płynnie w grzbiet; `gardlo` = jak miękko policzki i bródka przechodzą w pierś (1 = wyraźne odcięcie)
+    if (y > 4 && z > -4) d = zlej(d, lebek(x, y, z), lerp(b.gardlo ?? 1, b.kark ?? 3.2, smoothstep(y - z * 0.35, 7, 12)));
+    if (b.gardlo && z > 6) d = wytnij(d, wnetrze(x, y, z), 0.3); // miękkie gardło nie może zalać wnętrza buzi
     if (y > 13) d = zlej(d, ucho(x, y, z), 0.7);
     if (y < 3.5) d = zlej(zlej(zlej(d, goraDloni(x, y, z), 0.5), dlon(x, y, z), 0.45), stopa(x, y, z), 0.6);
     return d;
@@ -180,7 +181,7 @@ export function zbudujBryle(b, h = 0.3) {
     b.kolor(c, x, y, z, czesc, glebia, smoothstep(Math.min(dT, dU, dR) - dG, -0.45, 0.45));
     // delikatny, ciepły cień w fałdkach: przy udzie, pod paszką i pod policzkami
     const fald = (p, q, sila) => sila * Math.exp(-(((p - q) / 0.55) ** 2)), pod = 1 - smoothstep(y, 10.5, 12.5);
-    const cien = Math.min(0.75, Math.max(fald(dU, dT, 0.55 * smoothstep(Math.abs(x), 3, 5)), fald(dR, dT, 0.55 * smoothstep(Math.abs(x), 1.5, 3)), fald(dG, Math.min(dT, dR), 0.75 * pod)));
+    const cien = Math.min(0.75, Math.max(fald(dU, dT, 0.55 * smoothstep(Math.abs(x), 3, 5)), fald(dR, dT, 0.55 * smoothstep(Math.abs(x), 1.5, 3)), fald(dG, Math.min(dT, dR), (b.faldaGardla ?? 0.75) * pod)));
     c.r *= 1 - cien * 0.2; c.g *= 1 - cien * 0.4; c.b *= 1 - cien * 0.55;
     kol.set([c.r, c.g, c.b], i * 3);
   }
