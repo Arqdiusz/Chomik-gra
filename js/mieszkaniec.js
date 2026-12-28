@@ -8,7 +8,8 @@ import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOM
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const KESY = 3; // tyle chrupek zjada na raz, każdą przez 3 sekundy
-const ZABAWY = ["kopiec", "kapie", "siusia", "biega", "spi"]; // tego zbliżenie kamery nie przerywa
+const ZABAWY = ["kopiec", "kapie", "siusia", "biega", "spi", "smutny", "zaglada", "cieszy", "laskotki", "smakolyk", "czapka"]; // tego zbliżenie kamery nie przerywa
+const CZEKA = { kuweta: "smutny", wanienka: "zaglada" }; // tak czeka, gdy nie da się wejść
 // Kąpiel w piasku: od której sekundy co robi
 const KAPIEL = { myje: 0.6, drapie: 4, drugaLapka: 5.9, kreci: 7.8, turla: 9.6, otrzepuje: 14, koniec: 15.2 };
 
@@ -21,7 +22,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
   let kop = null, gl = 0, vGl = 0; // zabawa w kopcu i głębokość zakopania
   let katPrzed = 0, zakret = 0;
   const cel = new T.Vector2(), D = new T.Vector2(), p = new T.Vector3(0, 0, 8), bokS = new T.Vector3();
-  const poza = { siad: 0, krok: 0, mycie: 0, wech: 0, pije: 0, radosc: 0, kuli: 0, macha: 0, otrzep: 0, lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: 0, siega: 0, je: 0, kes: 0, policzki: 0 };
+  const poza = { siad: 0, krok: 0, mycie: 0, wech: 0, pije: 0, radosc: 0, kuli: 0, macha: 0, otrzep: 0, lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: 0, siega: 0, je: 0, kes: 0, policzki: 0, smutek: 0, czapka: 0 };
 
   // Miejsca, do których się wskakuje: droga (kolejne punkty skoku) i zabawa na miejscu.
   const MIEJSCA = {
@@ -126,7 +127,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     nowyStan("skacze", 99);
   }
   const wolne = (x, z, r) => Math.abs(x) < POL - r && Math.abs(z) < GLEB - r && PRZESZKODY.every(([a, b, R]) => Math.hypot(x - a, z - b) > R + r);
-  function wyskocz(potem) {
+  function wyskocz(potem, bezOtrzepywania = false) {
     let [x, z] = miejsce === MIEJSCA.kopiec ? [0, 0] : miejsce.przed();
     if (miejsce === MIEJSCA.kopiec) {
       // na wolne miejsce obok kopca
@@ -143,7 +144,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     kop = null;
     skocz([{ x, y: wys(x, z), z, gora: 9, ...miejsce.powrot?.() }], null, () => {
       const dalej = potem;
-      if (blisko || zMiski || !zKopca && Math.random() < 0.3) return dalej();
+      if (bezOtrzepywania || blisko || zMiski || !zKopca && Math.random() < 0.3) return dalej();
       nowyStan("otrzep", 0.9); // otrzepuje się z trocin i piasku
       poOtrzepaniu = dalej;
     });
@@ -151,7 +152,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
   let poOtrzepaniu = null;
   function idzDo(nazwa) {
     const m = MIEJSCA[nazwa];
-    if (skok?.nowe === m) return;
+    if (skok?.nowe === m || stan === CZEKA[nazwa]) return;
     if (miejsce === m) return stan === m.stan ? undefined : zacznij(m);
     idz(...m.przed(), nazwa);
   }
@@ -247,8 +248,9 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
         k.kat = null;
       }
       const d = omijaj(p.x, p.z, ...k.cel, rKopca() * 0.85);
-      if (k.t > 0.5) vKu = Math.min(17, d * 2.5);
-      k.v += (vKu - k.v) * Math.min(1, dt * 3);
+      if (k.szybko) vKu = Math.min(55, d * 5); // „a kuku”: przemyka w inne miejsce
+      else if (k.t > 0.5) vKu = Math.min(17, d * 2.5);
+      k.v += (vKu - k.v) * Math.min(1, dt * (k.szybko ? 8 : 3));
       // porusza się zrywami, jak ktoś, kto się przekopuje
       const w = k.v * (0.75 + 0.45 * Math.sin(t * 7)) * dt;
       // skręca łukiem
@@ -257,7 +259,10 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
       p.z += Math.cos(k.kat) * w;
       trzymajKopiec(p);
       if (Math.random() < dt * k.v * 1.5) drobinki.sypnij(p.x - Math.sin(k.kat) * rKopca() * 0.45 + los(-5, 5), wys(p.x, p.z) * 0.7, p.z - Math.cos(k.kat) * rKopca() * 0.45 + los(-5, 5), { kierunek: k.kat + Math.PI, rozrzut: 0.9, sila: 9 });
-      if (d < 3 || k.t > 7) Object.assign(k, { faza: "glowka", t: 0, ile: los(1.6, 2.8), v: 0 });
+      if (d < 3 || k.t > 7) {
+        if (k.szybko) radosc = 1.6;
+        Object.assign(k, { faza: "glowka", t: 0, ile: k.szybko ? 3 : los(1.6, 2.8), v: 0, szybko: false });
+      }
       obroc(doKamery, dt);
     } else {
       glKu = 13 * s;
@@ -349,6 +354,70 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     ku.wech = +(tempo < 0.4);
   }
 
+  // ── Zabawy z graczem i czekanie: co robi w każdym z tych stanów ──
+  const { smoothstep } = T.MathUtils;
+  const trwa = () => STANY[stan] - czas;
+  const STANY = { smutny: 16, zaglada: 16, cieszy: 1.9, laskotki: 2.8, smakolyk: 3.8, czapka: 2.6 };
+  let czekaNa = null, ostatniaNiespodzianka = null;
+  const zacznijStan = (s) => { poCelu = null; nowyStan(s, STANY[s]); };
+  function czekaj(dt, ku, doKamery, m, jeszcze) {
+    if (!jeszcze) { // już można: cieszy się i od razu wskakuje
+      czekaNa = m === KUWETA ? "kuweta" : "wanienka";
+      radosc = 1.9;
+      zw.ugnij(1);
+      return zacznijStan("cieszy");
+    }
+    const u = trwa(), kuRzeczy = Math.atan2(m.x - p.x, m.z - p.z), patrzy = u % 3.6 < 1.7;
+    obroc(patrzy ? kuRzeczy : doKamery, dt, 5);
+    ku.siad = 1;
+    ku.smutek = m === KUWETA ? 1 : 0.45;
+    ku.wech = +patrzy;
+    // krzywi się i kręci główką
+    if (m === KUWETA && u > 0.5 && u < 1.8) ku.skret = Math.sin(u * 14) * 0.55;
+    return null;
+  }
+  const DODATKOWE = {
+    smutny: (dt, ku, kat) => czekaj(dt, ku, kat, KUWETA, opieka.kuwetaPelna()),
+    zaglada: (dt, ku, kat) => czekaj(dt, ku, kat, WANIENKA, opieka.maloPiasku()),
+    cieszy: (dt, ku, kat) => {
+      obroc(kat, dt, 8);
+      ku.radosc = 1;
+      ku.siad = 1;
+      ku.macha = +(Math.sin(trwa() * 9) > 0);
+    },
+    // przewraca się na plecki i fika łapkami, a potem przetacza się dalej na łapki
+    laskotki: (dt, ku) => {
+      const u = trwa(), lezy = smoothstep(u, 0, 0.45) * (1 - smoothstep(u, 2.25, 2.7));
+      poza.przechyl = ku.przechyl = u > 2.7 ? 0 : Math.PI * (smoothstep(u, 0, 0.45) + smoothstep(u, 2.25, 2.7)) + Math.sin(u * 17) * 0.45 * lezy;
+      ku.macha = ku.zwin = lezy;
+      ku.radosc = 1;
+    },
+    // staje słupka, bierze w łapki i chrupie
+    smakolyk: (dt, ku, kat, t) => {
+      obroc(kat, dt, 8);
+      const u = trwa();
+      ku.siad = 1;
+      ku.wech = +(u < 0.7);
+      ku.je = +(u > 0.6 && u < 3.5);
+      poza.kes = ku.kes = u < 0.6 ? 0 : 1 - smoothstep(u, 1.2, 3.4);
+      ku.policzki = smoothstep(u, 1, 3) * (0.85 + 0.15 * Math.sin(t * 21));
+    },
+    czapka: (dt, ku, kat) => {
+      obroc(kat, dt, 8);
+      ku.siad = 1;
+      ku.czapka = 1;
+      ku.radosc = +(trwa() < 1.4);
+      ku.skret = Math.sin(trwa() * 3) * 0.3;
+    },
+    glaskany: (dt, ku, kat, t) => {
+      obroc(kat + 0.25, dt, 4);
+      ku.siad = 1;
+      ku.radosc = 1; // mruży oczy
+      ku.skret = Math.sin(t * 2.2) * 0.3;
+    },
+  };
+  const zajety = () => !!skok || !!miejsce || stan === "spi";
+
   let przodem = 0;
   // swiat: { kamera: Vector3, blisko, przodem } – skąd patrzymy i czy trwa zbliżenie
   function ruch(dt, t, swiat) {
@@ -360,7 +429,12 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
       if (stan === "siusia") toaleta.zalatw(opieka.zalatwil());
       if (stan === "kapie") opieka.wykapal();
       if (stan === "je") opieka.zjadl();
-      if (stan === "otrzep" && poOtrzepaniu) {
+      if (stan === "cieszy" && czekaNa) {
+        const c = MIEJSCA[czekaNa];
+        czekaNa = null;
+        skocz(c.droga(), c, () => zacznij(c));
+      } else if (stan === "czapka") nowyStan("otrzep", 0.9);
+      else if (stan === "otrzep" && poOtrzepaniu) {
         const f = poOtrzepaniu;
         poOtrzepaniu = null;
         f();
@@ -370,16 +444,19 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     }
     const ku = {
       siad: +["siedzi", "myje", "pije", "je"].includes(stan), krok: 0, mycie: +(stan === "myje"), wech: +(stan === "wacha"), pije: +(stan === "pije"),
-      radosc: +(radosc > 0), kuli: 0, macha: 0, otrzep: +(stan === "otrzep"), lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: +(stan === "spi"), siega: 0, je: 0, kes: 0, policzki: 0,
+      radosc: +(radosc > 0), kuli: 0, macha: 0, otrzep: +(stan === "otrzep"), lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: +(stan === "spi"), siega: 0, je: 0, kes: 0, policzki: 0, smutek: 0, czapka: 0,
     };
     let ukryte = false;
+    // przerwane fikołki wracają na łapki najkrótszą drogą
+    if (stan !== "kapie" && stan !== "laskotki" && poza.przechyl > Math.PI) poza.przechyl -= Math.PI * 2;
 
     if (stan === "idzie") {
       const d = omijaj(p.x, p.z, cel.x, cel.y, 12 * zw.skala);
       if (d < (poCelu === "kopiec" || poCelu === "kolowrotek" ? 7 : 0.8)) { // tam może wskoczyć z daleka
         const co = poCelu, m = MIEJSCA[co];
         poCelu = null;
-        if (m) skocz(m.droga(), m, () => zacznij(m));
+        if ((co === "kuweta" && opieka.kuwetaPelna()) || (co === "wanienka" && opieka.maloPiasku())) zacznijStan(CZEKA[co]);
+        else if (m) skocz(m.droga(), m, () => zacznij(m));
         else if (co === "pije") nowyStan("pije", 5);
         else czas = 0;
       } else {
@@ -475,7 +552,8 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     }
     else if (stan === "otrzep") {
       if (Math.random() < dt * 40) drobinki.sypnij(p.x + los(-2, 2), p.y + 8 * zw.skala, p.z + los(-2, 2), { sila: 8 });
-    } else if (stan === "siedzi" || stan === "myje") obroc(blisko ? przodem + 0.3 : doKamery + 0.45, dt, 5);
+    } else if (DODATKOWE[stan]) DODATKOWE[stan](dt, ku, blisko ? przodem + 0.2 : doKamery, t);
+    else if (stan === "siedzi" || stan === "myje") obroc(blisko ? przodem + 0.3 : doKamery + 0.45, dt, 5);
 
     // w kuwecie i wanience obraca się wokół własnego środka, żeby nie zahaczać o ścianki
     const naczynie = miejsce === MIEJSCA.wanienka ? WANIENKA : miejsce === MIEJSCA.kuweta && !KUWETA.kryje ? KUWETA : null;
@@ -507,7 +585,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     get chlap() { return ostatniChlap; },
     get cel() { return [cel.x, cel.y, poCelu]; },
     get stan() { return stan; }, get czas() { return czas; }, get zw() { return zw; }, get kop() { return kop; },
-    get chrupie() { return stan === "je" && poza.kes > 0.05 && poza.kes < 0.98; },
+    get chrupie() { return (stan === "je" || stan === "smakolyk") && poza.kes > 0.05 && poza.kes < 0.98; },
     get miejsce() { return Object.keys(MIEJSCA).find((k) => MIEJSCA[k] === miejsce) ?? null; },
     // poziom, na którym zwierzątko widać (także gdy jest zakopane)
     gruntY: () => (stan === "kopiec" ? wys(p.x, p.z) - 9 * zw.skala : p.y),
@@ -517,17 +595,42 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
       if (skok) { if (!skok.nowe) nowyStan("siedzi", 2); }
       else if (!ZABAWY.includes(stan)) nowyStan("siedzi", ile);
     },
-    // Kliknięcie w kopiec: najpierw wystawia główkę, a gdy już wystaje, wyskakuje i kończy zabawę.
-    // Oddaje "glowka", "wyskok" albo null, gdy zwierzątka nie ma w kopcu.
-    zaczepWKopcu() {
+    // Kliknięcie w kopiec: najpierw wystawia główkę, a gdy już wystaje, za każdym razem jest inna niespodzianka:
+    // wyskok z trocinami na głowie, „a kuku” w innym miejscu albo wynurzenie ze znalezionym nasionkiem.
+    // Oddaje nazwę tego, co się stało, albo null, gdy zwierzątka nie ma w kopcu.
+    zaczepWKopcu(co) {
       if (!kop || skok) return null;
       if (kop.faza !== "glowka") {
+        if (kop.szybko) return null;
         Object.assign(kop, { faza: "glowka", t: 0.01, ile: 4, v: 0 });
         return "glowka";
       }
+      const inne = ["wyskok", "kuku", "nasionko"].filter((n) => n !== ostatniaNiespodzianka);
+      co ??= inne[Math.floor(Math.random() * inne.length)];
+      ostatniaNiespodzianka = co;
       radosc = 1.6;
-      wyskocz(() => nowyStan("siedzi", 3));
-      return "wyskok";
+      if (co === "kuku") {
+        Object.assign(kop, { faza: "jedzie", t: 0, cel: null, szybko: true });
+        kop.razy = Math.max(kop.razy, 2);
+      } else wyskocz(() => zacznijStan(co === "wyskok" ? "czapka" : "smakolyk"), true);
+      return co;
+    },
+    laskotki() {
+      radosc = 1.6;
+      if (zajety() || stan === "laskotki") return false;
+      zacznijStan("laskotki");
+      return true;
+    },
+    smakolyk() {
+      if (skok || stan === "spi" || stan === "smakolyk") return false;
+      if (miejsce) wyskocz(() => zacznijStan("smakolyk"), true);
+      else zacznijStan("smakolyk");
+      return true;
+    },
+    glaszczPalcem() {
+      if (zajety()) { radosc = 0.6; return; } // w zabawie tylko się uśmiecha
+      if (stan !== "glaskany") { poCelu = null; zw.ugnij(0.5); }
+      nowyStan("glaskany", 0.8);
     },
     poglaszcz() {
       radosc = 1.6;

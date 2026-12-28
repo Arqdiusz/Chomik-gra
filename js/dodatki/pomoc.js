@@ -85,10 +85,13 @@ function rozrzuc(p, ile, f) {
   for (let i = 0, proby = 0; i < ile && proby < ile * 20; proby++) { const x = los(a, b), z = los(c, d); if (wSrodku(p, x, z)) f(x, z, i++); }
 }
 export function piasek(rodzic, p, y, ile = 150) {
-  plaska(rodzic, p, PIASEK, y);
+  const sypki = new T.Group(); // osobno, bo w wanience piasku ubywa
+  sypki.userData.piasek = true;
+  rodzic.add(sypki);
+  plaska(sypki, p, PIASEK, y);
   const l = [];
   rozrzuc(odsun(p, -0.7), ile, (x, z, i) => l.push([[0xe6d5b4, 0xfffaf0, 0xdcc7a2][i % 3], [x, y, z], 0.28]));
-  wiele(rodzic, new T.SphereGeometry(1, 6, 4), l);
+  wiele(sypki, new T.SphereGeometry(1, 6, 4), l);
 }
 export function karma(rodzic, p, y, ile = 90) {
   plaska(rodzic, p, 0xfff1dc, y - 0.3); // dno, widoczne, gdy karmy ubywa

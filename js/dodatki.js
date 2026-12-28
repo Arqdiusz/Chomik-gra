@@ -77,8 +77,8 @@ export function zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, po
     get brudna() { return ileKupek > 0; },
     get ile() { return ileKupek; },
     ustaw(ile) {
-      ileKupek = Math.min(ile, kupki.length);
-      kupki.forEach((k, i) => (k.visible = i < ileKupek));
+      ileKupek = Math.min(ile, kupki.length / 3);
+      kupki.forEach((k, i) => (k.visible = i < ileKupek * 3)); // jedne odwiedziny to trzy bobki
     },
     zalatw(ile) { // ile nowych kupek; siusiu zawsze
       this.ustaw(ileKupek + ile);
@@ -135,6 +135,15 @@ export function zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, po
     karma.count = Math.round(pelnaKarma * poziom);
   }
 
+  // ── Piasek w wanience: ubywa go po kąpielach (poziom 0..1), zostaje coraz mniejsza łacha ──
+  let sypki = null, poziomPiasku = 1;
+  function ustawPiasek(poziom) {
+    poziomPiasku = poziom;
+    const k = 0.45 + 0.55 * poziom;
+    sypki?.scale.set(k, 1, k);
+    if (sypki) sypki.position.y = (poziom - 1) * 1.4;
+  }
+
   // ── Podmiana ──
   const zamien = {
     domki(k) {
@@ -170,7 +179,9 @@ export function zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, po
       odswiez(zaslonaKuwety);
     },
     wanienki(k) {
-      const [, o] = postaw(wanienka, WANIENKA, WANIENKI[k], 17);
+      const [nowa, o] = postaw(wanienka, WANIENKA, WANIENKI[k], 17);
+      sypki = nowa.children.find((c) => c.userData.piasek);
+      ustawPiasek(poziomPiasku);
       Object.assign(WANIENKA, { obrot: 0, wejscie: undefined }, o);
       WANIENKA.podloga += wanienka.position.y;
     },
@@ -221,7 +232,7 @@ export function zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, po
 
   const kierunek = new T.Vector2();
   return {
-    toaleta, kolowrotek, wybrane, ustawDodatek, ustawKarme,
+    toaleta, kolowrotek, wybrane, ustawDodatek, ustawKarme, ustawPiasek,
     // ożywia tło i chowa jego wysokie ozdoby, gdy kamera przelatuje obok nich
     ruch(dt, t, kamera, blisko) {
       kolowrotek.ruch(dt);

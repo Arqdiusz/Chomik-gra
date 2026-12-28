@@ -60,6 +60,7 @@ function zachowanie(dt, t) {
   pupil.ruch(dt, t, swiat);
   drobinki.ruch(dt);
   pokazPiasek(dt);
+  sypPiasek(dt);
 }
 
 // ── Trociny wysypane za klatkę: górki na trawie, zgarnia się je palcem ──
@@ -124,6 +125,50 @@ function zgarnij(e) {
   return true;
 }
 
+// ── Dosypywanie piasku do wanienki: woreczek przechyla się i sypie ──
+const worek = new T.Group();
+{
+  const plotno = new T.MeshStandardMaterial({ color: 0xf1d3a0, roughness: 0.9 });
+  const czesc = (geo, m, y) => { const o = new T.Mesh(geo, m); o.position.y = y; o.castShadow = true; worek.add(o); };
+  czesc(new T.LatheGeometry([[0, -5], [3.6, -4.7], [4.6, -2], [4.2, 1.6], [2.2, 4], [1.6, 4.6], [2.7, 6.4], [2.2, 6.6]].map((q) => new T.Vector2(...q)), 32), plotno, 0);
+  czesc(new T.TorusGeometry(1.8, 0.45, 10, 28).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: 0xff7f9c, roughness: 0.6 }), 4.5);
+  czesc(new T.SphereGeometry(2.2, 20, 14).scale(1, 0.35, 1), new T.MeshStandardMaterial({ color: 0xf5ead6, roughness: 1 }), 6);
+}
+worek.visible = false;
+scena.add(worek);
+let sypanie = 0, piasekWidac = opieka.stan.sypki;
+function sypPiasek(dt) {
+  if (sypanie <= 0) piasekWidac += (opieka.stan.sypki - piasekWidac) * Math.min(1, dt * 3);
+  else {
+    sypanie -= dt;
+    const u = 2.2 - sypanie, { smoothstep } = T.MathUtils, y = WANIENKA.podloga + WANIENKA.h + 9;
+    worek.visible = sypanie > 0;
+    worek.position.set(WANIENKA.x + 8, y, WANIENKA.z + 2);
+    worek.rotation.z = 2.15 * (smoothstep(u, 0, 0.45) - smoothstep(u, 1.75, 2.2));
+    worek.scale.setScalar(Math.max(0.01, smoothstep(u, 0, 0.2) * (1 - smoothstep(u, 1.95, 2.2))));
+    if (u > 0.4 && u < 1.8) {
+      piasekWidac = Math.min(opieka.stan.sypki, piasekWidac + dt * 0.8);
+      const x = worek.position.x - Math.sin(worek.rotation.z) * 6.5, yy = y + Math.cos(worek.rotation.z) * 6.5;
+      for (let i = 0; i < 2; i++) drobinki.sypnij(x + (Math.random() - 0.5) * 1.5, yy, worek.position.z + (Math.random() - 0.5) * 1.5, { piasek: true, kierunek: -Math.PI / 2, rozrzut: 0.4, sila: 4, duze: 1.8, dno: WANIENKA.podloga });
+    }
+  }
+  klatka.dodatki.ustawPiasek(piasekWidac);
+}
+function dosypPiasek() {
+  graj("trociny");
+  drgnij();
+  pomoce.zrobione("sypki");
+  sypanie = 2.2;
+  nagroda(opieka.dosypPiasek(), WANIENKA.x, 12, WANIENKA.z);
+  odswiez();
+  pupil.idzDo("wanienka");
+}
+// stuknięcie: po piasek do sypania albo wołanie chomika
+function uWanienki() {
+  if (sypanie <= 0 && opieka.stan.sypki < 0.5 && pupil.miejsce !== "wanienka") dosypPiasek();
+  else zawolaj("wanienka");
+}
+
 // ── Efekty: obrazki unoszące się nad tym, co się właśnie dzieje ──
 const efekty = noweEfekty(scena);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -180,6 +225,13 @@ function efektyZachowan(t) {
     efekty.pusc("babelki", p.x, pupil.gruntY() + zw.wysokosc * 0.8, p.z + 6, { s: 10 * k, vy: 5, ile: 1.6 });
     iskry(p.x, pupil.gruntY() + zw.wysokosc * 0.7, p.z + 6, 5, 5 * k);
   }
+  // czeka, bo nie może wejść: od razu widać, co dziecko ma zrobić
+  if (stan !== stanPrzed) {
+    if (stan === "smutny") { graj("nie"); pomoce.wskaz("kupki"); }
+    if (stan === "zaglada") { graj("nie"); pomoce.wskaz("sypki"); }
+    if (stan === "cieszy") { graj("pisk"); iskry(p.x, pupil.gruntY() + zw.wysokosc, p.z, 5, 4 * k); }
+    if (stan === "laskotki") for (let i = 0; i < 3; i++) serduszko(i);
+  }
   stanPrzed = stan;
 }
 function odswiez() {
@@ -189,7 +241,7 @@ function odswiez() {
   poidelko.ustawPoziom(s.woda);
   if (toaleta.ile !== s.kupki) toaleta.ustaw(s.kupki);
   pokazGorki();
-  for (const [id, v] of [["#karma", s.karma], ["#woda", s.woda], ["#czysto", 1 - s.kupki / 9]]) {
+  for (const [id, v] of [["#karma", s.karma], ["#woda", s.woda], ["#czysto", 1 - s.kupki / 3]]) {
     $(id).style.setProperty("--v", v);
     $(id).classList.toggle("malo", v < 0.4);
   }
@@ -217,6 +269,7 @@ function przybliz(tak) {
   graj(tak ? "pisk" : "klik");
   if (tak) pomoce.zrobione("chomik");
   $("#wroc").hidden = !tak;
+  $("#smakolyk").hidden = !tak;
   $("#otworz-sklep").hidden = tak;
   odswiez();
 }
@@ -236,7 +289,7 @@ canvas.addEventListener("pointerdown", (e) => {
     szczypta = rozstaw();
   }
   if (palec || palce.size > 1) return;
-  palec = { id: e.pointerId, x: e.clientX, y: e.clientY, ciagnie: false, zamiata: !swiat.blisko && !sklep.wlaczony && zgarnij(e) };
+  palec = { id: e.pointerId, x: e.clientX, y: e.clientY, ciagnie: false, zamiata: !swiat.blisko && !sklep.wlaczony && zgarnij(e), glaszcze: swiat.blisko && naChomiku(e) };
 });
 canvas.addEventListener("pointermove", (e) => {
   if (!palce.has(e.pointerId)) return;
@@ -252,6 +305,7 @@ canvas.addEventListener("pointermove", (e) => {
   const dx = e.clientX - palec.x, dy = e.clientY - palec.y;
   if (!palec.ciagnie && Math.hypot(dx, dy) < 10) return; // drżenie małej rączki to jeszcze nie obrót
   palec.ciagnie = true;
+  if (palec.glaszcze) return void glaszcz(); // palec na chomiku głaszcze, nie obraca
   palec.x = e.clientX;
   palec.y = e.clientY;
   obrotKu -= (dx / innerWidth) * Math.PI * 1.5;
@@ -289,14 +343,39 @@ function celuj(e) {
   punkt.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   promien.setFromCamera(punkt, kamera);
 }
-function poglaszcz() {
+// hojny obszar trafienia, żeby dziecko łatwo kliknęło także maluszka
+function naChomiku(e) {
+  celuj(e);
   const { zw, pozycja: p } = pupil;
-  pupil.poglaszcz();
+  return trafiony(p.x, pupil.gruntY() + zw.wysokosc * 0.45, p.z, Math.max(10, zw.wysokosc * 0.6));
+}
+let nastepneSerce = 0;
+function glaszcz() {
+  pupil.glaszczPalcem();
+  const teraz = performance.now();
+  if (teraz < nastepneSerce) return;
+  nastepneSerce = teraz + 700;
+  const { zw, pozycja: p } = pupil;
+  graj("pisk");
+  drgnij(20);
+  pomoce.zrobione("glaskanie");
+  serduszko(1 + Math.floor(Math.random() * 2));
+  nagroda(opieka.poglaszcz(), p.x, pupil.gruntY() + zw.wysokosc, p.z);
+}
+function laskocz() {
+  pupil.laskotki();
   graj("pisk");
   drgnij(30);
   pomoce.zrobione("glaskanie");
-  for (let i = 0; i < 4; i++) serduszko(i);
-  nagroda(opieka.poglaszcz(), p.x, pupil.gruntY() + zw.wysokosc, p.z);
+  serduszko(1);
+  serduszko(2);
+}
+// smakołyk z ręki: nadlatuje od strony gracza prosto do łapek
+function poczestuj() {
+  if (!pupil.smakolyk()) return void graj("klik");
+  graj("karma");
+  const { zw, pozycja: p } = pupil, k = zw.skala, dx = kamera.position.x - p.x, dz = kamera.position.z - p.z, d = Math.hypot(dx, dz) || 1;
+  efekty.pusc(ZIARNA[Math.floor(Math.random() * ZIARNA.length)], p.x + (dx / d) * 30 * k, pupil.gruntY() + 8 * k, p.z + (dz / d) * 30 * k, { s: 6 * k, vx: (-dx / d) * 30 * k, vz: (-dz / d) * 30 * k, vy: 14 * k, g: 34 * k, ile: 0.75, kolysz: 0, obrot: 4 });
 }
 // czynności przy rzeczach: po dotknięciu samej rzeczy albo jej dymka
 function dolej() {
@@ -337,23 +416,24 @@ function dotkniecie(e) {
   // gdy chomik siedzi w kopcu, kliknięcie w kopiec go zaczepia
   if (pupil.kop && trafiony(p.x, pupil.gruntY() + zw.wysokosc * 0.3, p.z, KOPIEC.r * 0.75)) {
     graj("pisk");
-    if (pupil.zaczepWKopcu() === "wyskok") for (let i = 0; i < 4; i++) serduszko(i);
+    const co = pupil.zaczepWKopcu();
+    if (co && co !== "glowka") for (let i = 0; i < 4; i++) serduszko(i);
     return;
   }
-  // hojny obszar trafienia, żeby dziecko łatwo kliknęło także maluszka
-  if (trafiony(p.x, pupil.gruntY() + zw.wysokosc * 0.45, p.z, Math.max(10, zw.wysokosc * 0.6))) {
+  if (naChomiku(e)) {
     if (!blisko) return przybliz(true);
-    poglaszcz();
+    laskocz();
   } else if (blisko) return;
   else if (trafiony(POIDLO.x, poidelko.grupa.position.y + 11, POIDLO.z, 13)) dolej();
   else if (trafiony(miska.x, 4, miska.z, 12)) dosyp();
-  else if (trafiony(WANIENKA.x, 8, WANIENKA.z, 16)) zawolaj("wanienka");
+  else if (trafiony(WANIENKA.x, 8, WANIENKA.z, 16)) uWanienki();
   else if (trafiony(KUWETA.x, 2, KUWETA.z, 12)) kuweta();
   else if (trafiony(KOPIEC.x, 3, KOPIEC.z, KOPIEC.r * 0.75)) zawolaj("kopiec");
   else if (trafiony(KOLO.x, 21, KOLO.z, 18)) zawolaj("kolowrotek");
   else if (trafiony(DOMEK.x, 13, DOMEK.z, 17)) zawolaj("domek");
 }
 $("#wroc").onclick = () => przybliz(false);
+$("#smakolyk").onclick = poczestuj;
 $("#trociny").onclick = () => {
   graj("trociny");
   nagroda(opieka.wymienTrociny(), 0, 20, 0);
@@ -374,7 +454,7 @@ przyciskGlosu($("#glos"));
 pelnyEkran();
 
 // ── Podpowiedzi: dymki potrzeb i rączka ──
-const brudno = 3; // od tylu kupek kuweta woła o sprzątanie
+const brudno = 2; // od tylu kupek kuweta woła o sprzątanie
 const pierwszaGorka = () => gorki.find((g) => g.visible);
 const uChomika = (ile) => () => [pupil.pozycja.x, pupil.gruntY() + pupil.zw.wysokosc * ile, pupil.pozycja.z];
 const pomoce = nowePodpowiedzi({
@@ -383,6 +463,7 @@ const pomoce = nowePodpowiedzi({
     { id: "karma", nazwa: "Dosyp karmy", dymek: "karma", gdy: () => opieka.stan.karma < 0.4, miejsce: () => [miska.x, 13, miska.z], zrob: dosyp },
     { id: "woda", nazwa: "Dolej wody", dymek: "woda", gdy: () => opieka.stan.woda < 0.4, miejsce: () => [POIDLO.x - 3, poidelko.grupa.position.y + 24, POIDLO.z], zrob: dolej },
     { id: "kupki", nazwa: "Posprzątaj kuwetę", dymek: "miotla", gdy: () => opieka.stan.kupki >= brudno, miejsce: () => [KUWETA.x, 14, KUWETA.z], zrob: kuweta },
+    { id: "sypki", nazwa: "Dosyp piasku", dymek: "wanienka", gdy: () => opieka.maloPiasku() && sypanie <= 0, miejsce: () => [WANIENKA.x, WANIENKA.podloga + WANIENKA.h + 8, WANIENKA.z], zrob: dosypPiasek },
     { id: "gorka", nazwa: "Zamieć trociny", dymek: "miotla", gdy: () => !!pierwszaGorka(), miejsce: () => { const { x, z } = pierwszaGorka().position; return [x, 8, z]; }, zrob: () => {
       const g = pierwszaGorka();
       if (!g) return;
@@ -526,8 +607,8 @@ renderer.setAnimationLoop((ms) => {
   pomoce.ruch(sklep.wlaczony ? "sklep" : swiat.blisko ? "blisko" : "klatka");
   // chrupanie i łykanie słychać, gdy chomik je albo pije
   if ((pupil.chrupie || pupil.stan === "pije") && t > nastepnyKes) {
-    graj(pupil.stan === "je" ? "chrup" : "lyk");
-    nastepnyKes = t + (pupil.stan === "je" ? 0.24 : 0.36);
+    graj(pupil.stan === "pije" ? "lyk" : "chrup");
+    nastepnyKes = t + (pupil.stan === "pije" ? 0.36 : 0.24);
   }
 });
 

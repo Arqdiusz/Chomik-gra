@@ -1,14 +1,14 @@
 // Opieka nad chomikiem: potrzeby, serduszka, zakupy i zapis. Bez grafiki, sam stan.
 // Serduszka wpadają tylko wtedy, gdy coś naprawdę jest do zrobienia.
 const KLUCZ = "chomik-opieka", GODZINA = 3600e3;
-export const MAX_KUPEK = 9, MAX_GOREK = 4, GLASKI_DZIENNIE = 5, TROCINY_CO = 72 * GODZINA;
+export const MAX_KUPEK = 3, MAX_GOREK = 4, GLASKI_DZIENNIE = 5, TROCINY_CO = 72 * GODZINA;
 export const PROGI = [0, 30, 120]; // od tylu zarobionych serduszek chomik jest większy
 const PELNE_NA = 4 * GODZINA; // po takim czasie miska i poidełko są puste
 const NISKO = 0.4; // dosypanie i dolanie poniżej tego poziomu daje serduszka
 const CO_KUPKE = GODZINA / 6, CO_GORKE = GODZINA / 12, CO_PIASEK = GODZINA / 12;
 
 const nowy = (teraz) => ({
-  serca: 0, razem: 0, karma: 0.2, woda: 0.3, kupki: 3, gorki: 2, piasek: 0,
+  serca: 0, razem: 0, karma: 0.2, woda: 0.3, kupki: 2, gorki: 2, piasek: 0, sypki: 1,
   zapasKupek: 0, gorkaOd: teraz, piasekOd: 0, trocinyOd: teraz - TROCINY_CO + 24 * GODZINA,
   glaski: { dzien: "", ile: 0, od: 0 }, kupione: {}, wybrane: {}, czas: teraz,
 });
@@ -17,6 +17,8 @@ const licz = (x, a, b, zamiast) => (Number.isFinite(x) ? Math.min(b, Math.max(a,
 export function nowaOpieka(pamiec = globalThis.localStorage, zegar = Date.now) {
   let s = nowy(zegar());
   try { Object.assign(s, JSON.parse(pamiec.getItem(KLUCZ)) ?? {}); } catch {}
+  s.kupki = licz(s.kupki, 0, MAX_KUPEK, 0); // dawniej kupek mogło być więcej
+  s.sypki = licz(s.sypki, 0, 1, 1); // ile piasku jest w wanience
   const zapisz = () => { try { pamiec.setItem(KLUCZ, JSON.stringify(s)); } catch {} };
 
   // Upływ czasu, także przy zamkniętej grze. Nic złego się nie dzieje, a serduszka nie przepadają.
@@ -68,11 +70,14 @@ export function nowaOpieka(pamiec = globalThis.localStorage, zegar = Date.now) {
       s.trocinyOd = zegar();
       return dodaj(10);
     },
+    dosypPiasek() { const bylo = s.sypki; s.sypki = 1; return dodaj(bylo < NISKO ? 1 : 0); },
+    kuwetaPelna: () => s.kupki >= MAX_KUPEK,
+    maloPiasku: () => s.sypki < 0.2,
     // ── To, co robi sam chomik ──
     zjadl() { s.karma = Math.max(0, s.karma - 0.12); zapisz(); },
     wypil(ile) { s.woda = Math.max(0, s.woda - ile); },
     zalatwil() { // zwraca liczbę nowych kupek (czasem tylko siusiu)
-      const ile = Math.min(Math.floor(s.zapasKupek), MAX_KUPEK - s.kupki);
+      const ile = s.zapasKupek >= 1 && s.kupki < MAX_KUPEK ? 1 : 0; // jedna na jedne odwiedziny
       s.zapasKupek -= ile;
       s.kupki += ile;
       zapisz();
@@ -86,6 +91,8 @@ export function nowaOpieka(pamiec = globalThis.localStorage, zegar = Date.now) {
       return true;
     },
     wykapal() { // po kąpieli przed wanienką zostaje kupka piasku, nie częściej niż co kilka minut
+      s.sypki = Math.max(0, s.sypki - 0.34); // po trzech kąpielach trzeba dosypać
+      zapisz();
       if (s.piasek || zegar() - s.piasekOd < CO_PIASEK) return false;
       s.piasek = 1;
       zapisz();
