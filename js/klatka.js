@@ -1,7 +1,7 @@
 // Sceneria: łąka z drzewami i krzakami, kolorowa kuweta, trociny z kopcem,
-// drewniany domek, kołowrotek, miska, poidełko, kuweta i słoik z piaskiem.
+// domek (domki.js), kołowrotek, miska, poidełko, kuweta i słoik z piaskiem.
 import * as T from "../vendor/three.min.js";
-import { zbudujDomek } from "./domek.js?v=5";
+import { DOMKI } from "./domki.js?v=5";
 
 export const POL = 96, GLEB = 56; // połowa szerokości i głębokości wybiegu
 export const POIDLO = { x: POL - 1, z: 4 };
@@ -214,11 +214,26 @@ export function zbudujKlatke(scena) {
     platki.instanceMatrix.needsUpdate = true;
   }
 
-  // ── Drewniany domek ──
-  const dom = zbudujDomek();
+  // ── Domek: jeden z DOMKI, można go podmienić w trakcie gry ──
+  const dom = new T.Group(), zaslonaDomku = { srodek: new T.Vector3(-68, 15, -34), r: 19, grupa: dom };
   dom.position.set(-68, 0, -34);
   dom.rotation.y = 0.35;
   scena.add(dom);
+  const postawDomek = (co) => {
+    dom.traverse((o) => {
+      if (!o.isMesh) return;
+      o.geometry.dispose();
+      o.material.dispose();
+      if (o.isInstancedMesh) o.dispose();
+    });
+    dom.clear();
+    dom.add((DOMKI[co] ?? DOMKI.drewniany).zbuduj());
+    // nowe materiały do przezroczystości, gdy domek zasłania chomika
+    zaslonaDomku.widac = 1;
+    zaslonaDomku.materialy = new Set();
+    dom.traverse((o) => o.isMesh && zaslonaDomku.materialy.add(o.material));
+  };
+  postawDomek(new URLSearchParams(location.search).get("domek")); // podgląd: ?domek=jablko
 
   // ── Kołowrotek ──
   const kolo = new T.Group();
@@ -288,7 +303,7 @@ export function zbudujKlatke(scena) {
   };
   // duże przedmioty, które mogą zasłonić chomika: środek, promień, grupa
   const zaslony = [
-    { srodek: new T.Vector3(-68, 15, -34), r: 19, grupa: dom },
+    zaslonaDomku,
     { srodek: new T.Vector3(62, 16, -41), r: 16, grupa: stojak },
   ];
   // ── Kuweta z drobnym piaskiem: na siusiu i kupki ──
@@ -384,7 +399,7 @@ export function zbudujKlatke(scena) {
     return [pktP[i] * q, y, pktP[i + 2] * q];
   });
 
-  return { kolo, poidelko, zaslony, toaleta, kratka, przesunKopiec };
+  return { kolo, poidelko, zaslony, toaleta, kratka, przesunKopiec, postawDomek };
 }
 
 // Drzewa, krzaki, pagórki i chmurki dookoła klatki.
