@@ -1,18 +1,18 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=22";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=22";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=22";
-import { zbudujDrobinki } from "./drobinki.js?v=22";
-import { KATALOG } from "./dodatki.js?v=22";
-import { nowaOpieka } from "./opieka.js?v=22";
-import { nowySklep } from "./sklep.js?v=22";
-import { otoczenie } from "./otoczenie.js?v=22";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=22";
-import { noweEfekty } from "./efekty.js?v=22";
-import { pelnyEkran } from "./ekran.js?v=22";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=22";
-import { TROCINY } from "./dodatki/trociny.js?v=22";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=22";
+import { GATUNKI } from "./gatunki.js?v=24";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=24";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=24";
+import { zbudujDrobinki } from "./drobinki.js?v=24";
+import { KATALOG } from "./dodatki.js?v=24";
+import { nowaOpieka } from "./opieka.js?v=24";
+import { nowySklep } from "./sklep.js?v=24";
+import { otoczenie } from "./otoczenie.js?v=24";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=24";
+import { noweEfekty, ZIARNA } from "./efekty.js?v=24";
+import { pelnyEkran } from "./ekran.js?v=24";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=24";
+import { TROCINY } from "./dodatki/trociny.js?v=24";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=24";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -150,18 +150,25 @@ function nagroda(ile, x, y, z) {
   $("#serca").animate([{ scale: 1 }, { scale: 1.35 }, { scale: 1 }], 500);
   odswiez();
 }
+// losowy smakołyk z karmy wyskakuje z miski
+function ziarno(vx, po = 0) {
+  efekty.pusc(ZIARNA[Math.floor(Math.random() * ZIARNA.length)], miska.x + vx, 8, miska.z + 4, { s: 4.8, vx, vy: rnd(14, 19), g: 30, ile: 1.1, po, kolysz: 0, obrot: 5 });
+}
 // kąpiel kłębi piaskiem i kończy się pianką, przy jedzeniu wyskakują nasionka
-let stanPrzed = "", nastepnyEfekt = 0;
+let stanPrzed = "", nastepnyEfekt = 0, ostatniChlap = null;
 function efektyZachowan(t) {
   const { zw, pozycja: p } = pupil, k = zw.skala, stan = pupil.stan;
-  if (stan === "kapie" && t > nastepnyEfekt) {
-    nastepnyEfekt = t + 0.9;
-    const strona = Math.random() < 0.5 ? -1 : 1;
-    efekty.pusc("piasek", p.x + strona * 11 * k, WANIENKA.podloga + rnd(8, 12), p.z + 6, { s: rnd(6, 9) * k, vx: strona * 7, vy: 4, ile: 0.9, kolysz: 0, rosnie: 0.5 });
+  // kłąb leci tam, gdzie chomik właśnie chlapnął piaskiem
+  const ch = pupil.chlap;
+  if (stan === "kapie" && ch && ch !== ostatniChlap && t > nastepnyEfekt) {
+    nastepnyEfekt = t + 0.45;
+    ostatniChlap = ch;
+    const dx = Math.sin(ch.kat), dz = Math.cos(ch.kat);
+    efekty.pusc("piasek", p.x + dx * 11 * k, WANIENKA.podloga + rnd(8, 12), p.z + dz * 11 * k + 3, { s: rnd(6, 9) * k, vx: dx * 9, vz: dz * 9, vy: 4, ile: 0.8, kolysz: 0, rosnie: 0.5 });
   }
   if (stan === "je" && t > nastepnyEfekt) {
     nastepnyEfekt = t + 1.4;
-    efekty.pusc("nasionko", miska.x + rnd(-6, 6), 8, miska.z + 4, { s: 3.5, vx: rnd(-6, 6), vy: 16, g: 32, ile: 1, kolysz: 0, obrot: 6 });
+    ziarno(rnd(-6, 6));
   }
   if (stanPrzed === "kapie" && stan !== "kapie") {
     efekty.pusc("babelki", p.x, pupil.gruntY() + zw.wysokosc * 0.8, p.z + 6, { s: 10 * k, vy: 5, ile: 1.6 });
@@ -316,6 +323,7 @@ function dolej() {
 }
 function dosyp() {
   graj("karma");
+  for (let i = 0; i < 6; i++) ziarno(rnd(-8, 8), i * 0.06); // dosypywane smakołyki
   pomoce.zrobione("karma");
   nagroda(opieka.dosyp(), miska.x, 6, miska.z);
   odswiez();
@@ -524,7 +532,7 @@ renderer.setAnimationLoop((ms) => {
   kratka.ruch(dt, kamera.position);
   klatka.dodatki.ruch(dt, t, kamera.position, swiat.blisko);
   efektyZachowan(t);
-  efekty.ruch(dt);
+  efekty.ruch(dt, kamera);
   renderer.render(scena, kamera);
   sklep.ruch();
   pomoce.ruch(sklep.wlaczony ? "sklep" : swiat.blisko ? "blisko" : "klatka");
@@ -537,6 +545,6 @@ renderer.setAnimationLoop((ms) => {
 
 // do testów
 // krok bez rysowania i samo rysowanie: testy przewijają nimi czas
-const krok = (dt, t) => { zachowanie(dt, t); ustawKamere(dt); kratka.ruch(dt, kamera.position); efektyZachowan(t); efekty.ruch(dt); };
+const krok = (dt, t) => { zachowanie(dt, t); ustawKamere(dt); kratka.ruch(dt, kamera.position); efektyZachowan(t); efekty.ruch(dt, kamera); };
 const rysuj = () => { odslon(0.2); renderer.render(scena, kamera); sklep.ruch(); pomoce.ruch(sklep.wlaczony ? "sklep" : swiat.blisko ? "blisko" : "klatka"); };
 window.CH = { krok, rysuj, renderer, opieka, odswiez, sklep, gorki, pupil, klatka, KOPIEC, toaleta, przybliz, zachowanie, ustawEtap, obroc: (o, p = pionKu) => { obrotKu = o; pionKu = p; }, get kamera() { return { obrot: obrotKu, pion: pionKu, blisko: swiat.blisko, zoom, zoomBlisko, dal }; } };
