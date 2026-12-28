@@ -1,6 +1,7 @@
-"""Próba: chomik zbudowany w Blenderze (ciałko, szkielet, ruchy) i zapisany do blender/chomik.glb.
+"""Druga próba: chomik zbudowany w Blenderze (ciałko, szkielet, ruchy) i zapisany do blender/chomik.glb.
+Kształt według siedmiu obrazków, które autor zrobił w Meshy; umaszczenie to wybrane wcześniej przez autora.
 
-Uruchomienie:  pip install bpy numpy   (Python 3.13)   →   python3 blender/chomik.py
+Uruchomienie:  pip install bpy numpy scipy   (Python 3.13)   →   python3 blender/chomik.py
 Osie jak w grze: x = bok, y = góra, z = przód, ziemia y = 0, chomik ma ok. 20 wysokości.
 """
 import math
@@ -11,6 +12,8 @@ import bpy  # musi być pierwszy, bo dopiero on udostępnia bmesh
 import bmesh
 import numpy as np
 from mathutils import Matrix, Quaternion, Vector
+from mathutils.bvhtree import BVHTree
+from scipy.spatial import cKDTree
 
 TU = Path(__file__).resolve().parent
 KLATKI = 30  # klatek na sekundę
@@ -69,41 +72,40 @@ def para(f):
     f(-1)
 
 
-# tułów: jedna linia grzbietu od karku po okrągłą pupę
-owal((0, 8.5, -7.4), (7.3, 6.7, 7.0))
-owal((0, 6.8, -8.4), (6.2, 4.4, 5.6))
-owal((0, 8.4, -2.0), (6.9, 6.3, 7.2))
-owal((0, 8.8, -4.9), (7.0, 6.5, 6.0))
-owal((0, 8.9, 0.6), (6.3, 6.4, 6.0))
-owal((0, 8.7, 3.2), (5.8, 6.5, 5.6))
-owal((0, 10.6, 2.6), (5.3, 5.0, 5.4))
-owal((0, 11.2, 4.2), (5.1, 4.8, 5.0))
-owal((0, 8.9, 6.6), (4.2, 3.9, 3.9))  # gładkie przejście pyszczka w pierś
-# główka
-owal((0, 13.9, 8.2), (6.2, 5.5, 5.4))
-owal((0, 12.4, 12.0), (2.9, 2.4, 2.9))
-owal((0, 10.3, 11.9), (2.2, 1.3, 2.2))
+# tułów: krótki i okrągły, grzbiet idzie jedną linią od pupy do główki
+owal((0, 8.8, -4.4), (7.9, 6.9, 7.4))
+owal((0, 7.0, -5.0), (7.7, 4.8, 6.3))
+owal((0, 9.4, -0.6), (7.0, 6.5, 6.0))
+owal((0, 9.4, 1.6), (5.9, 6.2, 4.9))
+owal((0, 12.6, 1.8), (5.6, 4.9, 5.0))
+owal((0, 7.4, 3.0), (4.9, 4.7, 3.7))
+# główka: klin od szerokich policzków do noska
+owal((0, 14.2, 4.3), (6.3, 5.1, 5.1))
+owal((0, 13.4, 7.4), (4.1, 3.6, 4.0))
+owal((0, 12.6, 9.6), (2.7, 2.1, 2.8))
+owal((0, 10.9, 7.4), (3.5, 2.1, 3.5))
 for s in (1, -1):
-    owal((s * 3.7, 11.3, 8.9), (3.5, 3.1, 3.6))
-    owal((s * 1.0, 11.35, 13.5), (1.45, 1.2, 1.35))
-    owal((s * 4.7, 18.3, 6.4), (2.5, 2.7, 0.95), (-8, s * 26, s * -24), 0.95)
+    owal((s * 4.2, 11.6, 4.8), (4.0, 3.7, 4.3))
+    owal((s * 2.8, 11.5, 7.5), (2.6, 2.4, 2.9))
+    owal((s * 1.05, 11.55, 11.0), (1.4, 1.15, 1.45))
+    owal((s * 5.3, 17.9, 3.0), (2.05, 2.45, 1.0), (-6, s * 30, s * -24), 1.1)
     # przednia łapka
-    owal((s * 3.8, 7.6, 4.4), (2.6, 3.4, 2.9))
-    walek((s * 4.0, 7.0, 4.5), (s * 4.15, 4.1, 3.5), 2.1, 1.65)
-    walek((s * 4.15, 4.1, 3.5), (s * 3.75, 1.4, 5.2), 1.6, 1.05)
-    owal((s * 3.7, 0.85, 5.9), (1.2, 0.8, 1.35))
-    for i, (dx, dz) in enumerate(((-1.12, 6.9), (-0.39, 7.55), (0.42, 7.55), (1.15, 6.85))):
-        walek((s * (3.7 + dx * 0.8), 0.72, 6.2), (s * (3.7 + dx * 1.12), 0.5, dz), 0.4, 0.34, 5)
-    # tylna łapka
-    owal((s * 4.6, 5.8, -7.0), (3.2, 4.5, 4.9), (18, 0, 0))
-    walek((s * 5.2, 4.1, -4.2), (s * 5.3, 1.7, -7.8), 1.9, 1.2)
-    walek((s * 5.3, 1.0, -7.8), (s * 5.4, 0.8, -4.6), 0.95, 1.1)
-    for i, (dx, dz) in enumerate(((-1.2, -3.35), (-0.42, -2.6), (0.42, -2.6), (1.2, -3.35))):
-        walek((s * (5.4 + dx * 0.85), 0.72, -4.3), (s * (5.4 + dx * 1.15), 0.5, dz), 0.42, 0.36, 5)
-# loczki i ogonek
-walek((0.0, 18.8, 7.6), (0.5, 20.4, 8.6), 0.75, 0.3, 7)
-walek((0.5, 18.8, 8.2), (1.9, 19.8, 9.3), 0.65, 0.28, 7)
-walek((0, 7.4, -13.6), (0, 8.2, -15.2), 1.2, 0.95, 5)
+    owal((s * 3.7, 7.4, 2.6), (2.5, 3.4, 2.7))
+    walek((s * 3.7, 6.4, 2.6), (s * 3.75, 3.9, 2.5), 2.1, 1.6)
+    walek((s * 3.75, 3.9, 2.5), (s * 3.5, 1.4, 3.5), 1.55, 1.05)
+    owal((s * 3.5, 0.8, 4.2), (1.25, 0.75, 1.3))
+    for dx, dz in ((-1.35, 5.15), (-0.48, 6.0), (0.5, 6.0), (1.4, 5.05)):
+        walek((s * (3.5 + dx * 0.62), 0.72, 4.5), (s * (3.5 + dx * 1.05), 0.46, dz), 0.47, 0.36, 6)
+    # tylna łapka: duże udo i długa stopa
+    owal((s * 4.9, 5.6, -4.6), (3.3, 4.6, 4.2), (14, 0, 0))
+    walek((s * 4.9, 3.6, -3.6), (s * 4.9, 1.6, -5.9), 1.9, 1.25)
+    walek((s * 4.9, 0.95, -6.2), (s * 5.05, 0.8, -3.6), 0.9, 1.15)
+    for dx, dz in ((-1.3, -2.35), (-0.46, -1.6), (0.46, -1.6), (1.3, -2.35)):
+        walek((s * (5.05 + dx * 0.66), 0.72, -3.3), (s * (5.05 + dx * 1.05), 0.46, dz), 0.48, 0.37, 6)
+# czubek na główce i ogonek
+for x0, z0, x1, y1, z1 in ((0.0, 5.2, 0.55, 20.7, 4.3), (0.6, 5.8, 1.6, 20.1, 5.6), (-0.5, 4.9, -0.95, 20.1, 3.7)):
+    walek((x0, 18.6, z0), (x1, y1, z1), 0.7, 0.18, 9)
+walek((0, 6.4, -10.4), (0, 6.2, -13.4), 1.6, 1.0, 8)
 
 
 def aktywny(o):
@@ -151,16 +153,18 @@ def wygladz(waga, ile, sila=(0.6, -0.58)):
 def maska():
     P = punkty(cialko.data)
     x, y, z = np.abs(P[:, 0]), P[:, 1], P[:, 2]
-    lapki = 1 - smooth(y, 1.3, 2.6)
-    uszy = smooth(np.hypot(np.hypot(x - 4.7, y - 18.6), z - 6.4), 3.4, 2.4)
-    czub = smooth(y, 18.9, 19.5) * (x < 2.6)
+    lapki = 1 - smooth(y, 1.2, 2.4)
+    uszy = smooth(np.hypot(np.hypot(x - 5.3, y - 18.1), z - 3.0), 3.1, 2.2)
+    czub = smooth(y, 19.1, 19.6) * (x < 2.6)
     return np.clip(1 - 0.93 * np.maximum(np.maximum(lapki, uszy), czub), 0, 1)
 
 
 m = maska()
 P0 = punkty(cialko.data)
-tulow = smooth(P0[:, 1], 4.5, 7) * np.maximum(1 - smooth(P0[:, 2], 5.5, 8.5), (1 - smooth(P0[:, 2], 8.5, 11)) * (1 - smooth(P0[:, 1], 8.6, 10))) * smooth(P0[:, 2], -13.4, -11.5) * (1 - smooth(P0[:, 1], 14, 15.5))
-wygladz(tulow, 260, (0.6, 0.0))
+tulow = smooth(P0[:, 1], 4.5, 7) * (1 - smooth(P0[:, 2], 2.0, 4.5)) * smooth(P0[:, 2], -11, -9.5) * (1 - smooth(P0[:, 1], 14.5, 16.5))
+wygladz(tulow, 120, (0.6, 0.0))
+glowa_m = smooth(P0[:, 2], 3, 5) * smooth(P0[:, 1], 9, 10.5) * (1 - smooth(P0[:, 1], 18, 19)) * (1 - smooth(np.hypot(np.hypot(np.abs(P0[:, 0]) - 5.3, P0[:, 1] - 18.1), P0[:, 2] - 3.0), 3.2, 2.2))
+wygladz(glowa_m, 24, (0.6, 0.0))
 wygladz(m, 130)
 wygladz(np.ones_like(m), 5)
 for p in cialko.data.polygons:
@@ -178,33 +182,77 @@ def mieszaj(a, b, t):
     return a + (b - a) * np.clip(t, 0, 1)[:, None]
 
 
-cialko.data.calc_loop_triangles()
-N = np.empty(len(P) * 3, "f4")
-cialko.data.vertices.foreach_get("normal", N)
-N = N.reshape(-1, 3)
-N = np.stack([N[:, 0], N[:, 2], -N[:, 1]], 1)
-x, y, z, bok = P[:, 0], P[:, 1], P[:, 2], np.abs(P[:, 0])
-jeden = np.ones(len(P))
-granica = 5.7 + 0.5 * np.sin(z * 0.75 + 0.6) + 2.4 * smooth(z, 2, 6) + 3.2 * smooth(z, 4.6, 7.4)
-kol = mieszaj(jeden[:, None] * FUTRO, GRZBIET, smooth(y, 8.5, 14) * 0.85 * (1 - 0.5 * smooth(z, 4, 9)))
-biale = np.maximum(smooth(granica - y, -0.6, 0.6), smooth(6.8 - y, -0.5, 0.6) * smooth(z, 0, 2))
-kol = mieszaj(kol, BIEL, biale)
-glowka = smooth(z + (y - 12) * 0.35, 3.6, 6.4) * smooth(y, 8.2, 9.6)
-gy, gz = y - 13.2, z - 8.4
-g = mieszaj(jeden[:, None] * FUTRO, GRZBIET, 0.85 * smooth(gy, 0.6, 4.8) * (1 - 0.35 * smooth(gz, 1.5, 4)))
-szer = 0.4 + 1.7 * (1 - smooth(gy, -0.4, 5.2))
-strzalka = smooth(szer - bok, -0.3, 0.3) * smooth(gz, -1.2, 0.8) * (1 - smooth(gy, 4.9, 5.9))
-linia = -1.05 + 0.8 * np.exp(-(((bok - 5.2) / 1.7) ** 2)) + 2.3 * smooth(gz, 3.0, 4.6) - 3.2 * smooth(-gz, 0.6, 4.2)
-g = mieszaj(g, BIEL, np.maximum(strzalka, smooth(linia - gy, -0.3, 0.35) * smooth(gz, -4.6, -2.2)))
-g = mieszaj(g, KROPKA, 0.75 * smooth(1.3 - np.hypot((bok - 5.0) / 1.15, (gy + 1.75) / 0.9), 0, 0.8) * smooth(gz, 0, 1.4))
-kol = mieszaj(kol, g, glowka)
-# uszka różowe w środku, łapki i ogonek różowe
-ucho = smooth(np.hypot(np.hypot(bok - 4.75, y - 18.6), z - 6.6), 2.35, 1.7) * smooth(N[:, 2], 0.15, 0.55)
-kol = mieszaj(kol, ROZ, ucho)
-kol = mieszaj(kol, ROZ, smooth(1.75 - y, -0.25, 0.3) * smooth(bok, 1.6, 2.2) * np.maximum(smooth(z, 3.6, 4.2), smooth(bok, 3.4, 3.9)))
-kol = mieszaj(kol, mieszaj(ROZ[None], BIEL, np.array([0.4])), smooth(-14.3 - z, 0, 0.5) * smooth(1.9 - np.hypot(x, y - 8.0), 0, 0.5))
+def umaszczenie(P, N):
+    """Kolor futerka w każdym punkcie: biała strzałka, biały pyszczek i brzuszek, pomarańczowy grzbiet, różowe kropki."""
+    x, y, z, bok = P[:, 0], P[:, 1], P[:, 2], np.abs(P[:, 0])
+    jeden = np.ones(len(P))[:, None]
+    granica = 5.9 + 0.45 * np.sin(z * 0.8 + 2.0) + 2.0 * smooth(z, 0, 3.5) + 3.0 * smooth(z, 2.8, 5.4)
+    kol = mieszaj(jeden * FUTRO, GRZBIET, smooth(y, 8.5, 15) * 0.85 * (1 - 0.5 * smooth(z, 1, 5)))
+    kol = mieszaj(kol, BIEL, np.maximum(smooth(granica - y, -0.45, 0.45), smooth(6.6 - y, -0.4, 0.5) * smooth(z, -1, 1)))
+    glowka = smooth(z + (y - 12) * 0.35, 0.6, 3.4) * smooth(y, 8.4, 9.8)
+    gy, gz = y - 13.7, z - 4.9
+    g = mieszaj(jeden * FUTRO, GRZBIET, 0.85 * smooth(gy, 0.6, 4.8) * (1 - 0.35 * smooth(gz, 1.5, 4)))
+    szer = 0.35 + 1.75 * (1 - smooth(gy, -0.6, 5.2))
+    strzalka = smooth(szer - bok, -0.22, 0.22) * smooth(gz, -1.6, 0.4) * (1 - smooth(gy, 5.0, 6.0))
+    linia = -0.95 + 0.7 * np.exp(-(((bok - 5.4) / 1.8) ** 2)) + 2.2 * smooth(gz, 3.0, 5.0) - 3.4 * smooth(-gz, 0.2, 3.6)
+    g = mieszaj(g, BIEL, np.maximum(strzalka, smooth(linia - gy, -0.22, 0.26) * smooth(gz, -4.2, -2.0)))
+    g = mieszaj(g, KROPKA, 0.7 * smooth(1.3 - np.hypot((bok - 5.6) / 1.25, (gy + 2.0) / 1.0), 0, 0.8) * smooth(gz, -0.8, 0.8))
+    kol = mieszaj(kol, g, glowka)
+    Ru = np.array(Matrix.Rotation(math.radians(30), 3, "Y") @ Matrix.Rotation(math.radians(-6), 3, "X") @ Matrix.Rotation(math.radians(-24), 3, "Z"))
+    u = np.stack([bok - 5.3, y - 17.9, z - 3.0], 1) @ Ru
+    nu = np.stack([N[:, 0] * np.sign(x), N[:, 1], N[:, 2]], 1) @ Ru
+    ucho = smooth(np.hypot(u[:, 0] / 2.05, u[:, 1] / 2.45), 0.92, 0.74) * smooth(nu[:, 2], 0.0, 0.4) * smooth(np.abs(u[:, 2] + 0.1), 1.0, 0.7)
+    kol = mieszaj(kol, ROZ, ucho)
+    kol = mieszaj(kol, ROZ, smooth(1.7 - y, -0.2, 0.25) * smooth(bok, 1.4, 1.9) * np.maximum(smooth(z, 2.0, 2.5), smooth(bok, 3.0, 3.4)))
+    return mieszaj(kol, mieszaj(ROZ[None], BIEL, np.array([0.35])), smooth(-11.8 - z, -0.3, 0.3) * smooth(2.2 - np.hypot(x, y - 6.3), 0, 0.4))
 
-warstwa = cialko.data.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
+
+def normalne(me):
+    a = np.empty(len(me.vertices) * 3, "f4")
+    me.vertices.foreach_get("normal", a)
+    a = a.reshape(-1, 3).astype("f8")
+    return np.stack([a[:, 0], a[:, 2], -a[:, 1]], 1)
+
+
+def krawedzie(me):
+    a = np.empty(len(me.edges) * 2, "i4")
+    me.edges.foreach_get("vertices", a)
+    return a.reshape(-1, 2)
+
+
+def zapisz_punkty(me, P):
+    me.vertices.foreach_set("co", np.stack([P[:, 0], -P[:, 2], P[:, 1]], 1).astype("f4").ravel())
+    me.update()
+
+
+# oczodoły: miękki wałeczek wokół oka, jak na wzorze
+OKO_KIER, R_OKA = (0.68, 0.17, 1), 1.65
+GLOWA = Vector((0, 13.9, 4.6))
+
+
+def rzut_na(drz, z_punktu, kier):
+    k = Vector(kier).normalized()
+    p, n, *_ = drz.ray_cast(B(Vector(z_punktu) + k * 14), B(-k))
+    return Vector((p.x, p.z, -p.y)), Vector((n.x, n.z, -n.y))
+
+
+drzewo = BVHTree.FromObject(cialko, bpy.context.evaluated_depsgraph_get())
+N = normalne(cialko.data)
+OCZY = {}
+for sg, zn in ((1, "L"), (-1, "P")):
+    p, n = rzut_na(drzewo, GLOWA, (sg * OKO_KIER[0], OKO_KIER[1], OKO_KIER[2]))
+    n = (n + Vector((sg * 0.35, 0.05, 1)) * 0.6).normalized()
+    c = p - n * R_OKA * 0.62
+    OCZY[zn] = (c, n)
+    d = P - np.array(c)
+    wzdluz = d @ np.array(n)
+    odl = np.sqrt(np.maximum(0, (d * d).sum(1) - wzdluz ** 2))
+    P += N * (0.24 * np.exp(-(((odl - R_OKA * 1.02) / 0.34) ** 2)) * (wzdluz > 0))[:, None]
+zapisz_punkty(cialko.data, P)
+N = normalne(cialko.data)
+
+# miękkie cienie w zagłębieniach (Cycles), zapisane w punktach
+warstwa = cialko.data.color_attributes.new("ao", "FLOAT_COLOR", "POINT")
 cialko.data.color_attributes.active_color = warstwa
 scena.render.engine = "CYCLES"
 scena.cycles.samples = 48
@@ -215,18 +263,150 @@ scena.world.light_settings.distance = 7
 aktywny(cialko)
 bpy.ops.object.bake(type="AO", target="VERTEX_COLORS")
 ao = np.empty(len(P) * 4, "f4")
-warstwa.data.foreach_get("color", ao)
+cialko.data.color_attributes["ao"].data.foreach_get("color", ao)
 ao = ao.reshape(-1, 4)[:, 0].astype("f8")
-kr = np.empty(len(cialko.data.edges) * 2, "i4")
-cialko.data.edges.foreach_get("vertices", kr)
-kr = kr.reshape(-1, 2)
+kr = krawedzie(cialko.data)
 st = np.bincount(kr.ravel(), minlength=len(P))
-for _ in range(12):
+for _ in range(10):
     ao = 0.4 * ao + 0.6 * (np.bincount(kr[:, 0], ao[kr[:, 1]], len(P)) + np.bincount(kr[:, 1], ao[kr[:, 0]], len(P))) / st
-cien = 1 - 0.45 * (1 - np.clip(ao / np.percentile(ao, 90), 0, 1))
-# cień na futerku jest cieplejszy, nie szary
-kol = kol * np.stack([cien ** 0.6, cien, cien ** 1.25], 1)
-warstwa.data.foreach_set("color", np.concatenate([kol, jeden[:, None]], 1).astype("f4").ravel())
+ao = np.clip(ao / np.percentile(ao, 90), 0, 1)
+cialko.data.color_attributes["ao"].data.foreach_set("color", np.repeat(ao[:, None], 4, 1).astype("f4").ravel())
+
+# ── 3b. Dokładna rzeźba: gęsta kopia ciałka z pasemkami futerka i uśmiechem; trafia na zwykłą siatkę jako obrazek ──
+rzezba = cialko.copy()
+rzezba.data = cialko.data.copy()
+rzezba.name = "rzezba"
+scena.collection.objects.link(rzezba)
+aktywny(rzezba)
+g_ = rzezba.modifiers.new("gesto", "SUBSURF")
+g_.levels = 2
+bpy.ops.object.modifier_apply(modifier="gesto")
+Q, QN = punkty(rzezba.data).astype("f8"), normalne(rzezba.data)
+print("rzeźba, punkty:", len(Q))
+kdt = cKDTree(Q)
+wgl = np.zeros(len(Q))
+los = np.random.default_rng(7)
+
+
+def kierunek(p, n):
+    """W którą stronę leży futerko: od noska do tyłu i w dół, na piersi w dół i do środka."""
+    if p[2] > 3 and p[1] < 9.2:
+        k = np.array([-0.25 * np.sign(p[0]), -1, 0.1])
+    elif p[2] > 1.5:
+        k = np.array([0.35 * np.sign(p[0]), -0.35, -1])
+    else:
+        k = np.array([0, -0.75, -0.75])
+    k = k - n * (k @ n)
+    return k / (np.linalg.norm(k) + 1e-9)
+
+
+def pasemko(p, n, k, dl, szer, gleb):
+    global wgl
+    i = np.array(kdt.query_ball_point(p, dl * 0.6 + 0.4))
+    if not len(i):
+        return
+    d = Q[i] - p
+    b = np.cross(n, k)
+    u, v, w = d @ k / (dl / 2), d @ b, d @ n
+    t = np.clip(1 - u * u, 0, 1) ** 1.5 * (np.abs(w) < 0.9)
+    wgl[i] += gleb * t * (0.55 * np.exp(-(((v - 1.9 * szer) / (1.5 * szer)) ** 2)) - np.exp(-((v / szer) ** 2)))
+
+
+# kępki po kilka pasemek obok siebie, z gładkimi miejscami pomiędzy
+moze = np.nonzero((Q[:, 1] > 3.2) & (Q[:, 2] < 6.6) & (QN[:, 1] > -0.75) & (Q[:, 0] > 0.2)
+                  & ~((Q[:, 2] > 2) & (Q[:, 1] > 13.2)) & ~((Q[:, 1] > 15.8) & (np.abs(Q[:, 0]) > 2.6)) & (Q[:, 2] > -10.6))[0]
+srodki = []
+for i in los.permutation(moze):
+    if all(np.linalg.norm(Q[i] - q) > 2.6 for q in srodki):
+        srodki.append(Q[i])
+    if len(srodki) > 80:
+        break
+for q in srodki:
+    n = QN[kdt.query(q)[1]]
+    k = kierunek(q, n)
+    b = np.cross(n, k)
+    ile = los.integers(3, 7)
+    for j in range(ile):
+        cel = q + b * (j - ile / 2) * 0.62 + k * los.uniform(-0.35, 0.35)
+        m_ = kdt.query(cel)[1]
+        for lustro in (1, -1):
+            L = np.array([lustro, 1, 1])
+            nn = QN[m_] * L
+            kk = kierunek(Q[m_] * L, nn)
+            pasemko(Q[m_] * L, nn, kk, los.uniform(1.9, 3.2), los.uniform(0.10, 0.14), los.uniform(0.03, 0.05))
+# uśmiech: rowek pod noskiem i dwa łuki z podniesionymi kącikami
+drz = BVHTree.FromObject(rzezba, bpy.context.evaluated_depsgraph_get())
+NOS, NOS_N = rzut_na(drz, (0, 12.75, 6), (0, 0.02, 1))
+usta = [rzut_na(drz, (0, yy, 6), (0, 0, 1))[0] for yy in np.linspace(NOS.y - 0.4, NOS.y - 1.25, 14)]
+for sg in (1, -1):
+    for t in np.linspace(0, 1, 60):
+        usta.append(rzut_na(drz, (sg * 2.55 * t, NOS.y - 1.25 - 0.55 * math.sin(math.pi * min(1, t * 1.05)) + 0.75 * t ** 2.6, 6), (sg * 0.25 * t, 0, 1))[0])
+usta = np.array([tuple(u) for u in usta])
+du, iu = cKDTree(usta).query(Q)
+konce = 1 - 0.55 * smooth(np.abs(usta[iu][:, 0]), 1.9, 2.55)
+kreska = np.exp(-((du / (0.105 * konce)) ** 2))
+wgl += -0.10 * kreska + 0.05 * np.exp(-(((du - 0.32) / 0.2) ** 2)) * konce
+Q2 = Q + QN * wgl[:, None]
+zapisz_punkty(rzezba.data, Q2)
+aoq = np.empty(len(Q) * 4, "f4")
+rzezba.data.color_attributes["ao"].data.foreach_get("color", aoq)
+aoq = aoq.reshape(-1, 4)[:, 0].astype("f8")
+kol = umaszczenie(Q, QN)
+cien = (1 - 0.42 * (1 - aoq)) * (1 + np.clip(wgl * 1.5, -0.10, 0.04))
+kol = kol * np.stack([cien ** 0.55, cien, cien ** 1.25], 1)
+kol = mieszaj(kol, srgb(0x7A3B2E), 0.92 * smooth(kreska, 0.25, 0.7))
+rzezba.data.color_attributes.remove(rzezba.data.color_attributes["ao"])
+wk = rzezba.data.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
+wk.data.foreach_set("color", np.concatenate([np.clip(kol, 0, 1), np.ones((len(Q), 1))], 1).astype("f4").ravel())
+cialko.data.color_attributes.remove(cialko.data.color_attributes["ao"])
+wk = cialko.data.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
+wk.data.foreach_set("color", np.ones(len(P) * 4, "f4"))
+cialko.data.color_attributes.active_color = wk
+cialko.data.color_attributes.render_color_index = 0
+
+swieci = bpy.data.materials.new("swieci")
+swieci.use_nodes = True
+w_ = swieci.node_tree
+w_.nodes.clear()
+at, em, ou = w_.nodes.new("ShaderNodeVertexColor"), w_.nodes.new("ShaderNodeEmission"), w_.nodes.new("ShaderNodeOutputMaterial")
+at.layer_name = "Color"
+w_.links.new(at.outputs[0], em.inputs[0])
+w_.links.new(em.outputs[0], ou.inputs[0])
+rzezba.data.materials.clear()
+rzezba.data.materials.append(swieci)
+
+aktywny(cialko)
+bpy.ops.object.mode_set(mode="EDIT")
+bpy.ops.mesh.select_all(action="SELECT")
+bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.004)
+bpy.ops.object.mode_set(mode="OBJECT")
+SKORA = bpy.data.materials.new("skora")
+SKORA.use_nodes = True
+sn = SKORA.node_tree
+bsdf = next(n for n in sn.nodes if n.type == "BSDF_PRINCIPLED")
+bsdf.inputs["Roughness"].default_value = 0.78
+obrazki = {}
+for nazwa in ("kolor", "rzezba"):
+    im = bpy.data.images.new("skora-" + nazwa, 2048, 2048, is_data=nazwa == "rzezba")
+    no = sn.nodes.new("ShaderNodeTexImage")
+    no.image = im
+    obrazki[nazwa] = no
+cialko.data.materials.append(SKORA)
+bpy.ops.object.select_all(action="DESELECT")
+rzezba.select_set(True)
+cialko.select_set(True)
+bpy.context.view_layer.objects.active = cialko
+scena.cycles.samples = 4
+for nazwa, typ in (("kolor", "EMIT"), ("rzezba", "NORMAL")):
+    sn.nodes.active = obrazki[nazwa]
+    bpy.ops.object.bake(type=typ, use_selected_to_active=True, cage_extrusion=0.25, max_ray_distance=0.6, margin=8)
+    obrazki[nazwa].image.pack()
+nm = sn.nodes.new("ShaderNodeNormalMap")
+sn.links.new(obrazki["kolor"].outputs[0], bsdf.inputs["Base Color"])
+sn.links.new(obrazki["rzezba"].outputs[0], nm.inputs["Color"])
+sn.links.new(nm.outputs[0], bsdf.inputs["Normal"])
+bpy.data.objects.remove(rzezba)
+x, y, z = P[:, 0], P[:, 1], P[:, 2]
 
 
 def material(nazwa, szorstkosc, kolor=None):
@@ -244,12 +424,9 @@ def material(nazwa, szorstkosc, kolor=None):
     return mat
 
 
-SKORA, OKO = material("skora", 0.78), material("oko", 0.08)
-cialko.data.materials.append(SKORA)
+OKO, POWIEKA = material("oko", 0.08), material("powieka", 0.78)
 
 # ── 4. Oczy, powieki, nosek, uśmiech, wąsy: leżą na skórze (rzut na siatkę) ──
-from mathutils.bvhtree import BVHTree
-
 drzewo = BVHTree.FromObject(cialko, bpy.context.evaluated_depsgraph_get())
 
 
@@ -297,14 +474,9 @@ def baza(n):
     return Matrix((r, f.cross(r), f)).transposed()
 
 
-GLOWA = Vector((0, 13.6, 7.6))
-R_OKA = 1.74
-OCZY = {}
 for s, zn in ((1, "L"), (-1, "P")):
-    p, n = na_skorze(GLOWA, (s * 0.6, 0.12, 1))
-    n = (n + Vector((s * 0.25, 0.05, 1)) * 0.6).normalized()
-    M, c = baza(n), p - n * R_OKA * 0.52
-    OCZY[zn] = (c, n)
+    c, n = OCZY[zn]
+    M = baza(n)
     w, sc = kula(48, 40)
     barwy = []
     for v in w:
@@ -324,14 +496,14 @@ for s, zn in ((1, "L"), (-1, "P")):
     w3, s3 = kula(40, 16, 0, math.pi / 2)
     M3 = M @ Matrix.Rotation(math.radians(-160), 3, "X")
     kf = srgb(0xF39A42)
-    dodaj("powieka" + zn, [c + M3 @ (Vector(v) * (R_OKA * 1.03)) for v in w3], s3, [srgb(0x4A2015) if v[2] < 0.05 else kf for v in w3], SKORA, "powieka." + zn)
+    dodaj("powieka" + zn, [c + M3 @ (Vector(v) * (R_OKA * 1.055)) for v in w3], s3, [srgb(0x4A2015) if v[2] < 0.05 else kf for v in w3], POWIEKA, "powieka." + zn)
 
-p, n = na_skorze((0, 12.6, 9), (0, 0.02, 1))
-NOS = p
-w, sc = kula(32, 20)
-Mn = baza((n + Vector((0, 0.35, 1))).normalized())
-nosek = [Vector((v[0] * 0.98 * (1 + 0.22 * v[1]), v[1] * 0.66, v[2] * 0.6)) for v in w]
-dodaj("nosek", [p + Mn @ v for v in nosek], sc, [srgb(0xFF8FA3) * (1 if v[1] > -0.5 else 0.86) for v in w], material("nosek", 0.42), "nosek")
+w, sc = kula(40, 28)
+Mn = baza((NOS_N + Vector((0, 0.45, 1))).normalized())
+nosek = [Vector((v[0] * 0.92 * (1 + 0.28 * v[1]), v[1] * 0.62, v[2] * 0.55)) for v in w]
+dziurka = [math.exp(-(((abs(v[0]) - 0.52) / 0.17) ** 2 + ((v[1] + 0.28) / 0.15) ** 2)) * (v[2] > 0) for v in w]
+nosek = [q * (1 - 0.16 * d) for q, d in zip(nosek, dziurka)]
+dodaj("nosek", [NOS + Mn @ v for v in nosek], sc, [srgb(0xFF8FA3) * (1 - 0.72 * d) for d in dziurka], material("nosek", 0.42), "nosek")
 
 
 def rurka(pkt, r, kolor, kosc, mat):
@@ -348,50 +520,42 @@ def rurka(pkt, r, kolor, kosc, mat):
     dodaj("kreska", w, s, [kolor] * len(w), mat, kosc)
 
 
-BRAZ = srgb(0x7A3B2E)
 KRESKA = material("kreska", 0.7)
 
 
-def rzut(px, py):
-    q, nn = na_skorze((px, py, 9), (0, 0, 1))
-    return q + nn * 0.02
-
-
-rurka([rzut(0, yy) for yy in np.linspace(NOS.y - 0.5, NOS.y - 1.35, 8)], 0.085, BRAZ, "glowa", KRESKA)
 for s in (1, -1):
-    rurka([rzut(s * 2.15 * t, NOS.y - 1.35 - 0.55 * math.sin(math.pi * min(1, t * 1.05)) + 0.42 * t ** 3) for t in np.linspace(0, 1, 18)], 0.095, BRAZ, "glowa", KRESKA)
-    for i, (dy, kat) in enumerate(((0.35, 14), (0, 2), (-0.35, -10))):
-        q, nn = na_skorze((s * 1.55, NOS.y - 0.55 + dy, 9), (s * 0.25, 0, 1))
-        k = Vector((s * math.cos(math.radians(kat)), math.sin(math.radians(kat)), 0.1))
+    for dy, kat in ((0.35, 13), (0, 1), (-0.35, -12)):
+        q, nn = na_skorze((s * 1.6, NOS.y - 0.6 + dy, 6), (s * 0.25, 0, 1))
+        k = Vector((s * math.cos(math.radians(kat)), math.sin(math.radians(kat)), -0.1))
         rurka([q + k * 4.6 * t + Vector((0, -0.55 * t * t, -1.6 * t * t)) for t in np.linspace(0, 1, 9)], 0.035, srgb(0xFFF1DC), "glowa", KRESKA)
 
 # ── 5. Szkielet ──────────────────────────────────────────────────────────────
 KOSCI = {  # nazwa: (początek, koniec, rodzic, czy rusza skórą)
     "root": ((0, 0, 0), (0, 0, 3), None, False),
-    "miednica": ((0, 8.0, -7.6), (0, 8.4, -3.6), "root", True),
-    "ledzwie": ((0, 8.4, -3.6), (0, 8.9, 0.6), "miednica", True),
-    "piers": ((0, 8.9, 0.6), (0, 10.0, 4.8), "ledzwie", True),
-    "szyja": ((0, 10.0, 4.8), (0, 12.2, 7.0), "piers", True),
-    "glowa": ((0, 12.2, 7.0), (0, 13.6, 12.0), "szyja", True),
+    "miednica": ((0, 8.4, -7.6), (0, 9.4, -3.8), "root", True),
+    "ledzwie": ((0, 9.4, -3.8), (0, 10.0, -0.6), "miednica", True),
+    "piers": ((0, 10.0, -0.6), (0, 11.0, 2.3), "ledzwie", True),
+    "szyja": ((0, 11.0, 2.3), (0, 12.4, 3.4), "piers", True),
+    "glowa": ((0, 12.4, 3.4), (0, 13.4, 8.6), "szyja", True),
     "nosek": (tuple(NOS), tuple(NOS + Vector((0, 0, 1))), "glowa", False),
-    "ogon": ((0, 7.4, -13.4), (0, 8.4, -15.6), "miednica", True),
+    "ogon": ((0, 6.5, -10.6), (0, 6.3, -13.0), "miednica", True),
 }
 for s, zn in ((1, "L"), (-1, "P")):
     c, n = OCZY[zn]
     KOSCI |= {
         "powieka." + zn: (tuple(c), tuple(c + n), "glowa", False),
-        "ucho." + zn: ((s * 4.1, 16.9, 6.3), (s * 5.4, 20.6, 6.5), "glowa", True),
-        "policzek." + zn: ((s * 3.0, 11.6, 8.6), (s * 5.6, 10.8, 10.2), "glowa", True),
-        "lopatka." + zn: ((s * 2.8, 10.0, 3.6), (s * 3.9, 7.2, 4.5), "piers", True),
-        "ramie." + zn: ((s * 3.9, 7.2, 4.5), (s * 4.15, 4.0, 3.3), "lopatka." + zn, True),
-        "przedramie." + zn: ((s * 4.15, 4.0, 3.3), (s * 3.75, 1.35, 5.2), "ramie." + zn, True),
-        "dlon." + zn: ((s * 3.75, 1.35, 5.2), (s * 3.7, 0.5, 7.2), "przedramie." + zn, True),
-        "udo." + zn: ((s * 4.2, 7.2, -8.0), (s * 5.2, 4.1, -3.9), "miednica", True),
-        "golen." + zn: ((s * 5.2, 4.1, -3.9), (s * 5.3, 1.5, -7.9), "udo." + zn, True),
-        "stopa." + zn: ((s * 5.3, 1.5, -7.9), (s * 5.4, 0.6, -4.3), "golen." + zn, True),
-        "palce." + zn: ((s * 5.4, 0.6, -4.3), (s * 5.4, 0.45, -2.7), "stopa." + zn, True),
-        "cel_dlon." + zn: ((s * 3.75, 1.35, 5.2), (s * 3.7, 0.5, 7.2), "root", False),
-        "cel_stopa." + zn: ((s * 5.3, 1.5, -7.9), (s * 5.4, 0.6, -4.3), "root", False),
+        "ucho." + zn: ((s * 4.5, 16.3, 3.1), (s * 6.0, 20.0, 3.0), "glowa", True),
+        "policzek." + zn: ((s * 3.0, 12.0, 5.0), (s * 5.8, 11.2, 6.2), "glowa", True),
+        "lopatka." + zn: ((s * 2.2, 11.2, 0.6), (s * 3.4, 9.2, 2.6), "piers", True),
+        "ramie." + zn: ((s * 3.4, 9.2, 2.6), (s * 3.9, 4.9, 1.5), "lopatka." + zn, True),
+        "przedramie." + zn: ((s * 3.9, 4.9, 1.5), (s * 3.5, 1.3, 3.5), "ramie." + zn, True),
+        "dlon." + zn: ((s * 3.5, 1.3, 3.5), (s * 3.5, 0.5, 5.6), "przedramie." + zn, True),
+        "udo." + zn: ((s * 3.6, 8.2, -6.0), (s * 4.9, 4.0, -2.4), "miednica", True),
+        "golen." + zn: ((s * 4.9, 4.0, -2.4), (s * 4.9, 1.4, -6.2), "udo." + zn, True),
+        "stopa." + zn: ((s * 4.9, 1.4, -6.2), (s * 5.05, 0.6, -3.0), "golen." + zn, True),
+        "palce." + zn: ((s * 5.05, 0.6, -3.0), (s * 5.05, 0.45, -1.6), "stopa." + zn, True),
+        "cel_dlon." + zn: ((s * 3.5, 1.3, 3.5), (s * 3.5, 0.5, 5.6), "root", False),
+        "cel_stopa." + zn: ((s * 4.9, 1.4, -6.2), (s * 5.05, 0.6, -3.0), "root", False),
     }
 arm = bpy.data.objects.new("szkielet", bpy.data.armatures.new("szkielet"))
 scena.collection.objects.link(arm)
@@ -418,19 +582,19 @@ for v in cialko.data.vertices:
 bez = sum(W.values()) < 1e-4
 print("punkty bez wagi:", int(bez.sum()))
 # buzia ma być sztywna (oczy i uśmiech nie mogą pływać po skórze), policzki i uszy tylko lekko sprężynują
-buzia = smooth(z + (y - 12) * 0.35, 8.2, 11.0) * smooth(y, 8.6, 10.2)
+buzia = smooth(z + (y - 12) * 0.35, 4.4, 7.0) * smooth(y, 8.6, 10.2)
 W["glowa"] = np.maximum(W["glowa"], 1e-3)
 for zn in "LP":
     s = 1 if zn == "L" else -1
-    W["policzek." + zn] = 0.75 * np.exp(-(((x * s - 5.4) / 2.2) ** 2 + ((y - 10.9) / 2.2) ** 2 + ((z - 9.4) / 2.6) ** 2)) * (x * s > 0)
+    W["policzek." + zn] = 0.75 * np.exp(-(((x * s - 6.2) / 2.3) ** 2 + ((y - 11.0) / 2.2) ** 2 + ((z - 5.2) / 2.8) ** 2)) * (x * s > 0)
 reszta = [n for n in W if n not in ("glowa", "policzek.L", "policzek.P")]
 for n in reszta:
     W[n] *= 1 - buzia
 # grzbiet: szerokie, zachodzące na siebie przejścia między stawami, żeby zginał się w łuk, a nie łamał
 KREG = ["miednica", "ledzwie", "piers", "szyja", "glowa"]
-os_z = z + (y - 9) * 0.30 * smooth(z, 0, 5)  # przy karku granice pochylone jak szyja
+os_z = z + (y - 9) * 0.30 * smooth(z, -1, 3)  # przy karku granice pochylone jak szyja
 kreg, zostalo = {}, np.ones(len(P))
-for n, (od, do) in zip(KREG[:-1], ((-9.6, 1.4), (-4.4, 4.6), (1.2, 7.4), (4.4, 9.4))):
+for n, (od, do) in zip(KREG[:-1], ((-8.0, 0.6), (-4.0, 2.8), (-0.4, 5.0), (1.6, 6.2))):
     kreg[n] = zostalo * (1 - smooth(os_z, od, do))
     zostalo = zostalo - kreg[n]
 kreg["glowa"] = zostalo
@@ -440,6 +604,9 @@ for n in KREG:
 KONCZYNY = [n for n in reszta if n not in KREG]
 for zn in "LP":
     W["lopatka." + zn] *= 0.6
+    # uniesione ramię i udo nie mogą ciągnąć za sobą pleców
+    W["ramie." + zn] *= (1 - smooth(y, 8.6, 11.0)) * smooth(np.abs(x), 1.2, 3.0)
+    W["udo." + zn] *= (1 - smooth(y, 8.6, 11.5)) * smooth(np.abs(x), 1.0, 2.8)
 suma = sum(W[n] for n in KREG) + sum(W[n] for n in KONCZYNY)
 for n in KONCZYNY:
     W[n] = W[n] / suma
@@ -535,7 +702,7 @@ def nowy_ruch(nazwa, klatek):
 
 
 # Chód: cztery takty (tylna, przednia z tej samej strony, druga tylna, druga przednia), łapka stoi 64% czasu.
-CYKL, KROK, STOI = 24, 11.2, 0.64
+CYKL, KROK, STOI = 24, 9.2, 0.64
 FAZA = {"cel_stopa.L": 0.0, "cel_dlon.L": 0.25, "cel_stopa.P": 0.5, "cel_dlon.P": 0.75}
 
 
@@ -561,7 +728,7 @@ for f in range(CYKL + 1):
             dz = zasieg * (-0.5 + lagodnie(u))
             dy = (1.7 if tyl else 2.1) * math.sin(math.pi * u ** 0.85)
             pochyl = (38 if tyl else 26) * (1 - lagodnie(min(1, u * 1.5))) + (30 if not tyl else 8) * math.sin(math.pi * u) - 12 * max(0, (u - 0.6) / 0.4) * (1 - max(0, (u - 0.85) / 0.15))
-        palec, pieta = ((s * 5.4, 0.45, -3.4), (s * 5.3, 1.5, -7.9)) if tyl else ((s * 3.7, 0.4, 6.7), (s * 3.75, 1.35, 5.2))
+        palec, pieta = ((s * 5.05, 0.45, -2.2), (s * 4.9, 1.4, -6.2)) if tyl else ((s * 3.5, 0.4, 5.0), (s * 3.5, 1.3, 3.5))
         stopa(cel, f, (-s * 0.55, dy, dz + (0.6 if tyl else 0.2)), pochyl, palec, pieta)
         if tyl:
             ustaw("palce." + cel[-1], f, obrot(x=-min(pochyl, 38) * (1 if t < STOI else 0.35)))
@@ -595,11 +762,12 @@ def krzywa(klucze):
     return f
 
 
-CZAS = 6.0
-slup = krzywa([(0, 0), (0.9, 0), (1.12, -0.10), (1.62, 1.06), (1.85, 0.98), (2.05, 1), (4.7, 1), (4.95, 1.04), (5.45, -0.05), (5.7, 0), (6, 0)])
-patrzy = krzywa([(0, 0), (0.25, 10), (0.55, 10), (0.85, 0), (2.4, 0), (2.62, 30), (3.2, 30), (3.45, -28), (4.0, -28), (4.3, 0), (6, 0)])
-glowa_x = krzywa([(0, 0), (0.25, -7), (0.7, -4), (1.0, 4), (1.6, -6), (2.0, 0), (4.4, 0), (4.7, 9), (5.3, -4), (5.7, 0), (6, 0)])
-mruga = lambda t: max(0.0, *(1 - abs(t - m) / 0.1 for m in (0.62, 2.5, 3.33, 3.52, 4.6)))
+CZAS = 8.0
+slup = krzywa([(0, 0), (0.9, 0), (1.12, -0.07), (1.7, 1.04), (1.95, 0.985), (2.2, 1), (6.5, 1), (6.7, 1.02), (7.3, -0.04), (7.6, 0), (8, 0)])
+patrzy = krzywa([(0, 0), (0.25, 10), (0.55, 10), (0.85, 0), (2.4, 0), (2.62, 28), (3.15, 28), (3.4, -26), (3.95, -26), (4.25, 0), (8, 0)])
+glowa_x = krzywa([(0, 0), (0.25, -7), (0.7, -4), (1.0, 4), (1.6, -6), (2.1, 0), (2.4, 14), (4.0, 14), (4.5, 1), (6.1, 1), (6.6, 10), (7.2, -3), (7.6, 0), (8, 0)])
+siega = {"L": krzywa([(0, 0), (4.2, 0), (4.6, 1), (5.0, 0.95), (5.35, 0.35), (5.75, 0.9), (6.3, 0), (8, 0)]), "P": krzywa([(0, 0), (4.35, 0), (4.8, 0.4), (5.0, 0.4), (5.35, 1), (5.65, 0.95), (6.25, 0), (8, 0)])}
+mruga = lambda t: max(0.0, *(1 - abs(t - m) / 0.1 for m in (0.62, 2.5, 3.28, 3.47, 6.5)))
 KLATEK = round(CZAS * KLATKI)
 ruch2 = nowy_ruch("slupek", KLATEK)
 for f in range(KLATEK + 1):
@@ -609,13 +777,15 @@ for f in range(KLATEK + 1):
     wech = math.sin(math.tau * t * 5) * (0.5 + 0.5 * math.sin(math.tau * t / 3 + 0.6))
     sp = slup(max(0, t - 0.09))  # opóźnienie dla uszu, policzków i łapek
     pol = max(0, min(1, a))
-    ustaw("miednica", f, obrot(x=-31 * a, y=o * 0.06), (0, -0.9 * a - 0.12 * oddech * (1 - pol), -0.6 * a))
-    ustaw("ledzwie", f, obrot(x=-15 * a, y=o * 0.1), None, (1 + 0.012 * oddech, 1, 1 + 0.012 * oddech))
-    ustaw("piers", f, obrot(x=-11 * a, y=o * 0.12), None, (1 + 0.018 * oddech, 1, 1 + 0.018 * oddech))
-    ustaw("szyja", f, obrot(x=22 * a, y=o * 0.3))
-    ustaw("glowa", f, obrot(x=31 * a + glowa_x(t) + 1.2 * wech, y=o * 0.55, z=-o * 0.16))
+    sL, sP = siega["L"](t), siega["P"](t)
+    si = max(sL, sP)
+    ustaw("miednica", f, obrot(x=-56 * a, y=o * 0.06), (0, -4.0 * a - 0.12 * oddech * (1 - pol), 1.3 * a))
+    ustaw("ledzwie", f, obrot(x=-11 * a - 3 * si, y=o * 0.1), None, (1 + 0.012 * oddech, 1, 1 + 0.012 * oddech))
+    ustaw("piers", f, obrot(x=-6 * a - 4 * si, y=o * 0.12, z=5 * (sL - sP)), None, (1 + 0.018 * oddech, 1, 1 + 0.018 * oddech))
+    ustaw("szyja", f, obrot(x=16 * a, y=o * 0.3))
+    ustaw("glowa", f, obrot(x=30 * a + glowa_x(t) + 1.2 * wech, y=o * 0.55, z=-o * 0.16))
     ustaw("nosek", f, None, (0, 0.09 * wech, 0), (1 + 0.07 * wech, 1, 1 - 0.07 * wech))
-    ustaw("ogon", f, obrot(x=18 * a, y=6 * math.sin(t * 5)))
+    ustaw("ogon", f, obrot(x=62 * a, y=6 * math.sin(t * 5)))
     m = lagodnie(min(1, mruga(t)))
     for s, zn in ((1, "L"), (-1, "P")):
         c, n = OCZY[zn]
@@ -623,10 +793,11 @@ for f in range(KLATEK + 1):
         ustaw("ucho." + zn, f, obrot(x=16 * (sp - a) + 2.5 * wech, z=s * (10 * (a - sp) + 1.5 * math.sin(t * 3 + s))))
         ustaw("policzek." + zn, f, None, (0, 1.6 * (sp - a) + 0.04 * wech, 0))
         # tylne łapki stoją, przednie składa na brzuszku
-        stopa("cel_stopa." + zn, f, (s * 0.35 * pol, 0, 0.8 * pol), 0, (s * 5.4, 0.45, -3.4), (s * 5.3, 1.5, -7.9))
+        stopa("cel_stopa." + zn, f, (s * 0.45 * pol, 0, 1.6 * pol), 0, (s * 5.05, 0.45, -2.2), (s * 4.9, 1.4, -6.2))
         gora = max(0, min(1.05, sp))
         luk = math.sin(math.pi * min(1, gora))
-        ustaw("cel_dlon." + zn, f, obrot(x=48 * gora, y=-s * 24 * gora), (-s * 1.7 * gora, 10.2 * gora + 0.12 * oddech * gora, -1.6 * gora + 1.4 * luk))
+        g2 = siega[zn](max(0, t - 0.03))
+        ustaw("cel_dlon." + zn, f, obrot(x=-52 * gora - 26 * g2, y=-s * 14 * gora), (-s * (0.7 * gora - 0.5 * g2), 12.0 * gora + 6.8 * g2 + 0.12 * oddech * gora, 0.2 * gora - 2.2 * g2 + 2.2 * luk))
 
 for a in (chod, ruch2):
     s = arm.animation_data.nla_tracks.new()
@@ -639,7 +810,7 @@ bpy.ops.object.select_all(action="SELECT")
 bpy.ops.export_scene.gltf(
     filepath=str(TU / "chomik.glb"), export_format="GLB", export_yup=True, export_animations=True,
     export_animation_mode="NLA_TRACKS", export_force_sampling=True, export_def_bones=False, export_optimize_animation_size=True,
-    export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_texcoords=False, export_materials="EXPORT", export_skins=True,
+    export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_texcoords=True, export_image_format="WEBP", export_image_quality=88, export_tangents=False, export_materials="EXPORT", export_skins=True,
 )
 if "--blend" in sys.argv:
     bpy.ops.wm.save_as_mainfile(filepath="/tmp/chomik.blend")

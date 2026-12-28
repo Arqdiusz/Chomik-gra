@@ -18,7 +18,7 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 
 ## Pliki
 - `AGENTS.md` — instrukcja dla innych modeli (np. Google Antigravity): jak zmieniać wygląd chomika. `podglad.html` — obecny chomik i `proba` z `gatunki.js` obok siebie. Zmiany w budowie modelu dopisuj też tam.
-- `blender/` — **próba, nie w grze** (gałąź `proba-blender`): `chomik.py` buduje w Blenderze (`pip install bpy numpy`, ok. 12 s) dorosłego chomika ze szkieletem i ruchami `chod` i `slupek` i zapisuje `chomik.glb`; `podglad.html` pokazuje go obok obecnego. Pyszczek się nie otwiera, brak młodszych etapów i pozostałych ruchów.
+- `blender/` — **próba, nie w grze** (gałąź `proba-blender-2`; pierwsza próba: `proba-blender`): `chomik.py` buduje w Blenderze (`pip install bpy numpy scipy`, ok. minuty) dorosłego chomika według obrazków autora z Meshy (kształt, układ kości, pozy słupka) i zapisuje `chomik.glb`. Pasemka futerka i kolory to obrazki wypalone z gęstej rzeźby. Ruchy: `chod` i `slupek`. `podglad.html` pokazuje go obok obecnego (`?glina=1` = sam kształt). Pyszczek się nie otwiera, brak młodszych etapów i pozostałych ruchów.
 - `index.html`, `style.css` — strona i przyciski.
 - `js/gra.js` — scena, kamera, dotyk, serduszka. `window.CH` służy do testów.
 - `js/gatunki.js` — opisy zwierzątek (kształt, kolory, uszy, ogonek, krok, prędkość). **Nowe zwierzątko = nowy wpis tutaj.** Myszka i szczurek to na razie szkice, podgląd: `?zwierze=myszka`, `?zwierze=szczurek`.
@@ -115,7 +115,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Chomik nie przenika przez rzeczy: `odsunCialo()` odsuwa biodra i głowę od `PRZESZKODY` i kratki, `srodek()` sadza go w naczyniu. Nowe naczynie wymaga wpisów `r`, `sciana`, `h`, `podloga`, ewentualnie `srodek` (przesunięcie środka) i `wejscie`; sprawdź je z dorosłym chomikiem (najdłuższy, ok. 32).
 
 ## Do zrobienia
-- Próba z Blendera: autor zdecydował zostawić obecnego chomika (2026-12-28). Gałąź `proba-blender` odłożona na później, nie łączyć z `main`.
+- Druga próba z Blendera (według obrazków autora): czeka na decyzję autora. Do jego zgody nie łączyć z `main`; w grze zostaje obecny chomik.
 - Próba dla Google Antigravity: bardziej przyjazny pyszczek (życzenie autora), według `AGENTS.md`, na gałęzi `antigravity/pyszczek`. Po wypchnięciu sprawdzić (zasady odbioru w `AGENTS.md`), pokazać autorowi porównanie i dopiero po jego zgodzie przenieść `proba` do `chomik`.
 - Duże przysmaki za serduszka (pomysł autora): liść sałaty, cała marchewka, większy kawałek jabłka; plan podany w wątku o grafice.
 - Powoli dalej ulepszać chomika (życzenie autora), przy okazji sprawdzać, czy szkielet i budowa modelu nie wymagają zmian.

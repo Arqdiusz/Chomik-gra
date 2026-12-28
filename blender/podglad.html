@@ -54,6 +54,10 @@
   m.scale.setScalar(SKALA);
   m.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
   B.obrotowa.add(m);
+  if (q.has("glina")) { // sam kształt, jak na obrazkach wzoru
+    const szary = new T.MeshStandardMaterial({ color: 0xb4b4b4, roughness: 0.75 });
+    m.traverse((o) => { if (o.isMesh) o.material = Object.assign(szary.clone(), { normalMap: o.material.normalMap }); });
+  }
   const mikser = new T.AnimationMixer(m), klipy = Object.fromEntries(glb.animations.map((a) => [a.name, a])), kamera = new T.PerspectiveCamera(20, 1, 1, 900);
   let ruch = q.get("ruch") ?? "chod", obrot = -40, czas = 0, faza = 0;
   const wlacz = (r) => { ruch = r; czas = 0; mikser.stopAllAction(); mikser.clipAction(klipy[r]).reset().play(); };
@@ -65,11 +69,11 @@
       const droga = TEMPO * KROK * dt;
       faza += z.krokZaDroge(droga, 0, 0.75);
       z.poza({ krok: 0.75, faza, t: czas }, dt);
-      mikser.update(TEMPO * dt * klipy.chod.duration);
+      mikser.update((TEMPO * 11.2 / 9.2) * dt * klipy.chod.duration); // krótszy krok (KROK w chomik.py), więc drepcze częściej, żeby iść tak samo szybko
       for (const X of [A, B]) X.tx.offset.y -= -droga / 10;
     } else {
-      const t = czas % 6;
-      z.poza({ siad: +(t > 1.1 && t < 4.8), wech: +(t > 2 && t < 4), t: czas }, dt);
+      const t = czas % 8;
+      z.poza({ siad: +(t > 1.1 && t < 6.6), wech: +(t > 2 && t < 4), t: czas }, dt);
       mikser.update(dt);
     }
   }
