@@ -34,7 +34,7 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 - Nowy domek ma w `DOMKI` wpisy `prog` i `podloga`, nowy kołowrotek `userData.bieznia` (promień) albo `bieg` (miejsce).
 - `js/otoczenie.js` — miękkie otoczenie do odbić na gładkich rzeczach.
 - `js/ekran.js` — pełny ekran po dotknięciu; na iPhonie podpowiedź „Do ekranu początkowego” (`manifest.webmanifest`, `ikony/`).
-- `js/ikony.js`, `ikony/ui/` — ikony interfejsu. WEBP 192 px (serce, przyciski) są od autora, SVG (sklepik, miotła, gwiazdka) do podmiany. `ikony/wytnij.py` tnie arkusz 3×3 z magentowym tłem.
+- `js/ikony.js`, `ikony/ui/` — ikony interfejsu od autora (WEBP 192 px; tylko gwiazdka przy serduszkach to SVG). `ikony/wytnij.py` tnie arkusz 3×3 z magentowym tłem.
 - `js/drobinki.js` — lecące trociny i pył z piasku.
 - `vendor/three.min.js` (Three.js 0.188, bez budowania), `fonts/`.
 
@@ -45,7 +45,8 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.10)
+## Status (v1.11)
+- Ikony sklepiku, miotła i rączka także od autora; rączka stuka w cel i zostawia kółko.
 - Ikony od autora (serce, dźwięk, koszyk, potrzeby, ✕, ✓).
 - Nowy wygląd interfejsu według makiety; imię chomika widać tylko w zbliżeniu.
 - Poidełko ma niebieskawe szkło, korek i podziałkę, więc widać je także puste. Futerko ma jaśniejszy, miękki brzeg.
@@ -92,7 +93,6 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 ### Przegląd v1.1 (od najważniejszych)
 Etap w nawiasie: I = interfejs, G = grafika i animacje, T = test.
 7. (I) Panel sklepiku zasłania pół klatki, a ucięty ostatni kafelek to jedyny znak przewijania. Niższe kafelki i strzałki.
-9. (I) Ikony od autora dla sklepiku (domek, trociny, miska, kołowrotek, kuweta, wanienka, tło), miotły i rączki 👆.
 14. (T) Sprawdzić płynność na średnim telefonie (ok. 260 wywołań rysowania i 1,1 mln trójkątów); dalej można odchudzić drewniany domek.
 15. (I) Desktop 1366×768: przyciski i napisy bardzo małe względem ekranu; skalować interfejs.
 
