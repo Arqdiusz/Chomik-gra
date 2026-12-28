@@ -54,7 +54,8 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.31)
+## Status (v1.32)
+- Dymki (sklepiku i potrzeb) ustawia się przez `style.translate`, nie `transform`: inaczej `scale` przy wciśnięciu uciekało spod palca i kliknięcie ginęło. Testować kliknięciem z przytrzymaniem (mouse down/up), nie `force`.
 - Wanienka, miska i kuweta nie stoją na baczność: są przekręcone i lekko przechylone (`SKOS`, `PRZECHYL` w `dodatki.js`); kierunek wejścia obraca się razem z nimi. Autor chce, żeby rzeczy w klatce wyglądały na ułożone swobodnie, nie sztucznie równo.
 - Pasek wyboru w sklepiku: ✕ stoi w miejscu, przewija się tylko lista; gdy rzeczy się nie mieszczą, po bokach są strzałki (na końcu listy blednieją), przesuwanie palcem zostało.
 - Sklepik: wybór rzeczy zawsze na dole (niższy pasek), a po otwarciu widok wraca na całą klatkę od przodu; obraz podjeżdża nad pasek (`setViewOffset` w `ustawKamere`). W sklepiku nie da się obracać ani przybliżać.

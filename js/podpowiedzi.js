@@ -58,10 +58,14 @@ export function nowePodpowiedzi({ kamera, cele }) {
       for (const c of cele) {
         const tu = (c.tryb ?? "klatka") === tryb, warto = tu && c.gdy();
         const chce = tu && (wskazany ? wskazany === c.id : warto && !poznane[c.id] && (c.guzik ? c === pilny : !pilny && teraz > przerwa));
-        const poz = warto || (chce && !palec) ? naEkranie(c.miejsce()) : null;
+        let poz = warto || (chce && !palec) ? naEkranie(c.miejsce()) : null;
         if (c.guzik) {
           c.guzik.hidden = !(c === pilny && warto && poz);
-          if (!c.guzik.hidden) c.guzik.style.transform = `translate(${ogranicz(poz[0], 34, innerWidth - 34) - 28}px, ${ogranicz(poz[1], 34, innerHeight - 34) - 28}px)`;
+          if (!c.guzik.hidden) {
+            poz = [ogranicz(poz[0], 34, innerWidth - 34), ogranicz(poz[1], 34, innerHeight - 34)]; // rączka wskazuje sam dymek, także przy krawędzi
+            // `translate`, nie `transform`: inaczej `scale` przy wciśnięciu i wyskakiwaniu przesuwa dymek gdzie indziej
+            c.guzik.style.translate = `${poz[0] - 30}px ${poz[1] - 30}px`;
+          }
         }
         if (chce && !palec && poz) palec = poz;
       }

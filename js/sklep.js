@@ -173,7 +173,8 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
       for (const [kat, poz] of Object.entries(DYMKI)) {
         p.set(...poz).project(kamera);
         const x = Math.max(30, Math.min(innerWidth - 30, ((p.x + 1) / 2) * innerWidth)), y = Math.max(30, Math.min(innerHeight - 30, ((1 - p.y) / 2) * innerHeight));
-        przyciski[kat].style.transform = `translate(${x - 30}px, ${y - 30}px)`;
+        // `translate`, nie `transform`: inaczej zmniejszenie wciśniętego przycisku (`scale`) odsuwa go spod palca
+        przyciski[kat].style.translate = `${x - 30}px ${y - 30}px`;
       }
     },
     // przy starcie ustawia to, co dziecko wybrało ostatnio
