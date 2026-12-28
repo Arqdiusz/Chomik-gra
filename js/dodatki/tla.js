@@ -2,7 +2,7 @@
 // więc wysokie rzeczy stoją tu dalej niż 280 od środka. Bliżej krąży kamera: to, co tam wysokie, idzie do `grupa()`,
 // a grupy od strony kamery chowają się same (patrz `ruch` w dodatki.js).
 import * as T from "../../vendor/three.min.js";
-import { mat, kula, v2, dodaj, wiele, rura, obrys, biegunowo, liscGeo } from "./pomoc.js?v=5";
+import { mat, kula, v2, dodaj, wiele, rura, obrys, biegunowo, liscGeo } from "./pomoc.js?v=8";
 
 const { sin, cos, PI, abs, hypot } = Math, Y = -5;
 export const SKALA = 1.222;
@@ -124,7 +124,7 @@ export const TLA = {
     for (const [x, q, k] of [[-68, 82, 0xff9a76], [74, 84, 0xffb84d], [-132, -20, 0xff8fa8], [24, -106, 0xff9a76]]) rozgwiazda(w, x, q, 1.6, k);
     w.drobne(46, (x, q, i) => { if (q > -140) w.daj("drobina", [0xffffff, 0xffc9cf, 0xffd9a8, 0xe9c98f][i % 4], x, Y + 0.6, q, [los(1.2, 2.2), 1, los(1.2, 2)]); });
     w.chmury(); w.koniec();
-  }],
+  }, 0x5fd0de],
   jesien: ["Jesienny park", (scena) => {
     const w = swiat(scena), { los } = w, K = [0xff9d45, 0xf4793f, 0xffc64a, 0xe3603f, 0xd9b545];
     w.niebo("#8fd0f5", "#fff0d6"); w.mgla(0xf9e8cc); w.ziemia(0xc9cf72);
@@ -142,7 +142,7 @@ export const TLA = {
       }
     });
     w.chmury(0xfffaf0); w.koniec();
-  }],
+  }, 0xff9d45],
   zima: ["Zima", (scena) => {
     const w = swiat(scena), { los } = w;
     w.niebo("#9ccdf2", "#f3f9ff"); w.mgla(0xe6f2fb); w.ziemia(0xe3eefa);
@@ -166,7 +166,7 @@ export const TLA = {
     const snieg = [0, 190].map((y) => [y, wiele(scena, new T.SphereGeometry(1, 8, 6), p, new T.MeshBasicMaterial({ color: 0xffffff }))]);
     scena.userData.ruch = (t) => snieg.forEach(([y, o]) => { o.position.y = ((y + 380 - ((t * 9) % 380)) % 380) - 190; o.position.x = sin(t * 0.4) * 4; });
     w.chmury(); w.koniec();
-  }],
+  }, 0xe3eefa],
   dzungla: ["Dżungla", (scena) => {
     const w = swiat(scena), { los } = w, Z = [0x3fa65c, 0x57b85f, 0x2f9560, 0x74c95f];
     w.niebo("#8fe0e6", "#e9fbe0"); w.mgla(0xc4efd2, 380, 1050); w.ziemia(0x7cc862);
@@ -192,7 +192,7 @@ export const TLA = {
       for (const s of [-1, 1]) { dodaj(m, kula(), k, s * 3.2, 1.6, 0).scale.set(3, 3.2, 0.4); dodaj(m, kula(), k, s * 2.5, -2.2, 0).scale.set(2.2, 2.3, 0.4); dodaj(m, kula(), 0xffffff, s * 3.6, 1.8, 0.3).scale.set(1.1, 1.2, 0.3); }
     }
     w.chmury(0xffffff, 5); w.koniec();
-  }],
+  }, 0x2f9560],
   gory: ["Góry i jezioro", (scena) => {
     const w = swiat(scena), { los } = w;
     w.niebo("#79c4fb", "#e6f6ff"); w.mgla(0xd5ebf8, 500, 1500); w.ziemia(0x9bd883);
@@ -219,7 +219,7 @@ export const TLA = {
     });
     w.drobne(50, (x, z, i) => z > -140 && w.kwiat(x, z, 1.4, [0xffffff, 0xc9aef5, 0xffe07a][i % 3]), 1.25, 2.4);
     w.chmury(0xffffff, 5); w.koniec();
-  }],
+  }, 0x8fa9c4],
   wieczor: ["Wieczorna łąka ze świetlikami", (scena) => {
     const w = swiat(scena), { los } = w, Z = [0x5fa88e, 0x6fb890, 0x54998a];
     w.niebo("#4a4f9c", "#8b74c4", "#ffb59c", "#ffd9a8"); w.mgla(0xc79bb8, 420, 1200); w.ziemia(0x93cc8e);
@@ -231,7 +231,7 @@ export const TLA = {
     const swieci = (k, o = 1) => new T.MeshBasicMaterial({ color: k, transparent: o < 1, opacity: o, fog: false, depthWrite: o === 1 });
     const m = dodaj(scena, kula(24), swieci(0xfff3c9), -170, 92, -430); m.castShadow = false;
     const pos = (s) => wiele(scena, new T.SphereGeometry(1, 12, 10), sw.map((p) => [0xffffff, p, s]), swieci(s > 1.5 ? 0xffe98a : 0xfffbd0, s > 1.5 ? 0.28 : 1)), sw = [];
-    for (let i = 0; i < 90; i++) { const a = los(0, 2 * PI), r = los(105, 150); sw.push([sin(a) * r, los(2, 34), cos(a) * r * 0.8]); }
+    for (let i = 0; i < 60; i++) { const a = los(0, 2 * PI), r = los(105, 150); sw.push([sin(a) * r, los(2, 34), cos(a) * r * 0.8]); }
     const swietliki = [pos(1.1), pos(3.2)];
     scena.userData.ruch = (t) => swietliki.forEach((o) => { o.position.set(sin(t * 0.5) * 3, sin(t * 0.8) * 3, cos(t * 0.37) * 3); });
     const gw = []; for (let i = 0; i < 60; i++) { const a = los(0, 2 * PI); gw.push([0xffffff, [sin(a) * 640, los(150, 300), cos(a) * 640], los(1, 2)]); }
@@ -243,5 +243,5 @@ export const TLA = {
     for (const x of [-130, 130]) dodaj(l, new T.CylinderGeometry(1.2, 1.5, 56, 14), 0x8a6a62, x, 27, 0);
     w.koniec();
     return { niebo: 2, slonce: 1.6, barwaNieba: 0xd6ccff, barwaZiemi: 0xffc9b0, barwaSlonca: 0xffc79a };
-  }],
+  }, 0x4a4f9c],
 };

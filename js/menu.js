@@ -1,5 +1,5 @@
 // Tymczasowe menu do przymierzania dodatków. Docelowo zastąpi je sklepik za serduszka.
-import { KATALOG } from "./dodatki.js?v=5";
+import { KATALOG } from "./dodatki.js?v=8";
 
 export function zbudujMenu({ wybrane, ustawDodatek }) {
   const el = (znacznik, klasa, tekst = "") => Object.assign(document.createElement(znacznik), { className: klasa, textContent: tekst });

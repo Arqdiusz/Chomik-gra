@@ -1,23 +1,23 @@
 // Sceneria: łąka z drzewami i krzakami, kolorowa kuweta, trociny z kopcem,
 // domek (domki.js) i poidełko. Resztę ustawia dodatki.js.
 import * as T from "../vendor/three.min.js";
-import { DOMKI } from "./domki.js?v=5";
-import { zbudujDodatki } from "./dodatki.js?v=5";
-import { TROCINY } from "./dodatki/trociny.js?v=5";
+import { DOMKI } from "./domki.js?v=8";
+import { zbudujDodatki, KUWETA } from "./dodatki.js?v=8";
+import { TROCINY } from "./dodatki/trociny.js?v=8";
 
 export const POL = 96, GLEB = 56; // połowa szerokości i głębokości wybiegu
 export const POIDLO = { x: POL - 1, z: 4 };
 export const PRZESZKODY = [ // x, z, promień
   [-68, -34, 19], [62, -41, 16], [-20, 43, 10], [-74, 34, 15], [60, 28, 17],
 ];
-export const KOPIEC = { x: -4, z: -26, r: 20, h: 13 }; // górka trocin; wędruje po klatce, gdy zwierzątko jest w środku
-export { KUWETA, WANIENKA } from "./dodatki.js?v=5";
+export const KOPIEC = { x: -4, z: -26, r: 20, h: 13 }; // górka trocin; wędruje, gdy zwierzątko jest w środku, i rośnie razem z nim
+export { KUWETA, WANIENKA } from "./dodatki.js?v=8";
 export const BARWY_TROCIN = { ...TROCINY.naturalne[1] }; // kolory aktualnie wsypanych trocin
 // wysokość trocin w danym miejscu
 export function wys(x, z) {
   const d = Math.hypot(x - KOPIEC.x, (z - KOPIEC.z) * 1.15) / KOPIEC.r;
   const fale = 0.5 + 0.35 * Math.sin(x * 0.21 + z * 0.13) + 0.35 * Math.sin(z * 0.3 - x * 0.09);
-  return fale + (d < 1 ? KOPIEC.h * Math.cos((d * Math.PI) / 2) ** 2 : 0);
+  return fale + (d < 1 ? KOPIEC.h * Math.cos((d ** 1.55 * Math.PI) / 2) ** 2 : 0);
 }
 const mat = (color, inne = {}) => new T.MeshStandardMaterial({ color, roughness: 0.8, ...inne });
 
@@ -157,9 +157,9 @@ export function zbudujKlatke(scena) {
   dodaj(sciolka, mat(0xffffff, { vertexColors: true, roughness: 1 }), 0, 0, 0, scena).frustumCulled = false;
 
   // pierwsze NA_KOPCU płatków jedzie razem z kopcem, reszta leży i tylko się na nim unosi
-  const PLATKI = 1500, NA_KOPCU = 260, platki = new T.InstancedMesh(new T.SphereGeometry(1, 8, 5), mat(0xffffff), PLATKI), o = new T.Object3D(), opis = [];
+  const PLATKI = 1500, NA_KOPCU = 340, platki = new T.InstancedMesh(new T.SphereGeometry(1, 8, 5), mat(0xffffff), PLATKI), o = new T.Object3D(), opis = [];
   const polozPlatek = (i) => {
-    const f = opis[i], x = f.x + (i < NA_KOPCU ? KOPIEC.x : 0), z = f.z + (i < NA_KOPCU ? KOPIEC.z : 0);
+    const f = opis[i], x = i < NA_KOPCU ? f.x * KOPIEC.r + KOPIEC.x : f.x, z = i < NA_KOPCU ? f.z * KOPIEC.r + KOPIEC.z : f.z;
     o.position.set(x, wys(x, z) + 0.15, z);
     o.rotation.set(f.rx, f.ry, f.rz);
     o.scale.set(f.sx, 0.28, f.sz);
@@ -169,7 +169,7 @@ export function zbudujKlatke(scena) {
   for (let i = 0; i < PLATKI; i++) {
     let x, z;
     if (i < NA_KOPCU) {
-      const a = los(0, 6.28), r = Math.sqrt(Math.random()) * KOPIEC.r * 0.9;
+      const a = los(0, 6.28), r = Math.sqrt(Math.random()) * 0.9; // w promieniach kopca
       x = Math.cos(a) * r;
       z = Math.sin(a) * r;
     } else do {
@@ -199,9 +199,9 @@ export function zbudujKlatke(scena) {
     platki.instanceColor.needsUpdate = true;
   }
   // przesuwa kopiec; przelicza tylko trociny w starym i nowym miejscu
-  function przesunKopiec(x, z, h = KOPIEC.h) {
-    const s = { ...KOPIEC }, r = KOPIEC.r + 2;
-    Object.assign(KOPIEC, { x, z, h });
+  function przesunKopiec(x, z, h = KOPIEC.h, pr = KOPIEC.r) {
+    const s = { ...KOPIEC }, r = Math.max(KOPIEC.r, pr) + 2;
+    Object.assign(KOPIEC, { x, z, h, r: pr });
     const x0 = Math.min(s.x, x) - r, x1 = Math.max(s.x, x) + r, z0 = Math.min(s.z, z) - r, z1 = Math.max(s.z, z) + r;
     const dx = (X * 2) / KOL, dz = (Z * 2) / RZ, k = KOL + 1;
     const c0 = Math.max(0, Math.floor((x0 + X) / dx)), c1 = Math.min(KOL, Math.ceil((x1 + X) / dx));

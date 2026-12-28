@@ -1,6 +1,6 @@
 // misek, kuwet i wanienek. Każde naczynie to jedna bryła, z wnętrzem wydrążonym w środku.
 import * as T from "../../vendor/three.min.js";
-import { mat, kula, v2, dodaj, wiele, rura, obrys, biegunowo, wielokat, odsun, naczynie, piasek, karma, lisc, liscGeo, los } from "./pomoc.js?v=5";
+import { mat, kula, v2, dodaj, wiele, rura, obrys, biegunowo, wielokat, odsun, naczynie, piasek, karma, lisc, liscGeo, los } from "./pomoc.js?v=8";
 
 const { sin, cos, PI, abs, hypot, sqrt } = Math;
 const serce = (s) => obrys((a) => [s * 16 * sin(a) ** 3, -s * (13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a) + 2.5)], 60);
@@ -105,7 +105,7 @@ export const KUWETY = {
     kopula(g, 18.75, 1.6, 9, 6.4, 0x9be0d6);
     pole(g, obrys(biegunowo(() => 17)), 1.9);
     return g;
-  }, { r: 19, podloga: 1.9, wejscie: [0.56, 0.83], obrot: 0.6, kryje: 19 }],
+  }, { r: 19, podloga: 1.9, wejscie: [0.81, 0.586], obrot: 0.945, kryje: 19 }],
 };
 // Kopuła, w której wejście jest dziurą w samej bryle: siatka biegnie od łuku wejścia, przez czubek, do podstawy z tyłu.
 function kopula(rodzic, R, grub, w, h, kolor) {

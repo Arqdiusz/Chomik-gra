@@ -1,12 +1,12 @@
 // Wyposażenie klatki, które można podmieniać: trociny, miska, kołowrotek, kuweta, wanienka, domek i tło.
 // `KATALOG` to spis, `ustawDodatek(kategoria, klucz)` podmienia. Nowa rzecz do wyboru = nowy wpis w odpowiednim pliku w js/dodatki/ (domki są w domki.js).
 import * as T from "../vendor/three.min.js";
-import { DOMKI } from "./domki.js?v=5";
-import { TROCINY } from "./dodatki/trociny.js?v=5";
-import { MISKI, KUWETY, WANIENKI } from "./dodatki/naczynia.js?v=5";
-import { KOLOWROTKI } from "./dodatki/kolowrotki.js?v=5";
-import { TLA, SKALA } from "./dodatki/tla.js?v=5";
-import { dodaj, kula, sprzatnij, wSrodku } from "./dodatki/pomoc.js?v=5";
+import { DOMKI } from "./domki.js?v=8";
+import { TROCINY } from "./dodatki/trociny.js?v=8";
+import { MISKI, KUWETY, WANIENKI } from "./dodatki/naczynia.js?v=8";
+import { KOLOWROTKI } from "./dodatki/kolowrotki.js?v=8";
+import { TLA, SKALA } from "./dodatki/tla.js?v=8";
+import { dodaj, kula, sprzatnij, wSrodku } from "./dodatki/pomoc.js?v=8";
 
 // Miejsca zabawy. Reszta pól (r, podloga, h, sciana, obrot, wejscie, kryje) zależy od wybranego przedmiotu.
 export const KUWETA = { x: -74, z: 34, r: 15, podloga: 2.1, obrot: 0 };
@@ -14,7 +14,8 @@ export const WANIENKA = { x: 60, z: 28, r: 17, podloga: 4.6, h: 12, sciana: 12.5
 const MISKA = { x: -20, z: 43 }, KOLO = { x: 62, z: -41 };
 
 // Co można wstawić do klatki. Pierwszy wariant w każdej grupie to wygląd na start.
-const warianty = (lista) => Object.fromEntries(Object.entries(lista).map(([k, w]) => [k, { nazwa: w.nazwa ?? w[0] }]));
+// Rzeczy mają `zbuduj()` (nowa grupa z samym modelem), trociny i tła `kolor` do obrazka.
+const warianty = (lista) => Object.fromEntries(Object.entries(lista).map(([k, w]) => [k, w.nazwa ? w : { nazwa: w[0], ...(typeof w[1] === "function" ? { zbuduj: w[1] } : { kolor: w[1].ciemny }) }]));
 export const KATALOG = {
   domki: { nazwa: "Domek", warianty: warianty(DOMKI) },
   trociny: { nazwa: "Trociny", warianty: warianty(TROCINY) },
@@ -22,7 +23,7 @@ export const KATALOG = {
   kolowrotki: { nazwa: "Kołowrotek", warianty: warianty(KOLOWROTKI) },
   kuwety: { nazwa: "Kuweta", warianty: warianty(KUWETY) },
   wanienki: { nazwa: "Wanienka", warianty: warianty(WANIENKI) },
-  tla: { nazwa: "Tło", warianty: { las: { nazwa: "Las" }, ...warianty(TLA) } },
+  tla: { nazwa: "Tło", warianty: Object.fromEntries(Object.entries({ las: ["Las", null, 0x74c465], ...TLA }).map(([k, [nazwa, , kolor]]) => [k, { nazwa, kolor }])) },
 };
 
 export function zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, postawDomek }) {
@@ -107,11 +108,22 @@ export function zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, po
     }
   }
 
+  // ── Karma: chrupki są osobno od miski i znikają, gdy jej ubywa (poziom 0..1) ──
+  let karma = null, pelnaKarma = 0, poziomKarmy = 1;
+  function ustawKarme(poziom) {
+    poziomKarmy = poziom;
+    karma.count = Math.round(pelnaKarma * poziom);
+  }
+
   // ── Podmiana ──
   const zamien = {
     domki: postawDomek,
     trociny: (k) => kolorTrocin(TROCINY[k][1]),
-    miski: (k) => postaw(miska, MISKA, MISKI[k], 10),
+    miski(k) {
+      karma = postaw(miska, MISKA, MISKI[k], 10)[0].userData.karma;
+      pelnaKarma = karma.count;
+      ustawKarme(poziomKarmy);
+    },
     kolowrotki(k) {
       postaw(kolo, KOLO, KOLOWROTKI[k], 16);
       odswiez(zaslonaKola);
@@ -149,7 +161,7 @@ export function zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, po
 
   const kierunek = new T.Vector2();
   return {
-    toaleta, wybrane, ustawDodatek,
+    toaleta, wybrane, ustawDodatek, ustawKarme,
     // ożywia tło i chowa jego wysokie ozdoby, gdy kamera przelatuje obok nich
     ruch(dt, t, kamera, blisko) {
       tlo.userData.ruch?.(t);

@@ -91,10 +91,10 @@ export function piasek(rodzic, p, y, ile = 150) {
   wiele(rodzic, new T.SphereGeometry(1, 6, 4), l);
 }
 export function karma(rodzic, p, y, ile = 90) {
-  plaska(rodzic, p, 0xd9a060, y - 0.3);
+  plaska(rodzic, p, 0xfff1dc, y - 0.3); // dno, widoczne, gdy karmy ubywa
   const l = [];
   rozrzuc(odsun(p, -0.7), ile, (x, z, i) => p.every((q) => Math.hypot(q.x - x, q.y - z) > 1) && l.push([[0xffd97a, 0xc98a55, 0xffb765, 0x9bd68a][i % 4], [x, y + los(0, 0.7), z], [1.25, 0.8, 0.9], [los(-0.4, 0.4), los(0, 6), 0]]));
-  wiele(rodzic, new T.SphereGeometry(1, 12, 8), l);
+  rodzic.userData.karma = wiele(rodzic, new T.SphereGeometry(1, 12, 8), l);
 }
 // Zaokrąglony listek w płaszczyźnie x, y, z nerwem; wygięty do przodu
 export function liscGeo(dl, szer, wygiecie = 0.15) {
