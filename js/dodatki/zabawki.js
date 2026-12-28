@@ -1,6 +1,6 @@
 // Modele zabawek, które na chwilę pojawiają się w klatce. Kiedy i gdzie się pojawia: js/zabawki.js.
 import * as T from "../../vendor/three.min.js";
-import { dodaj, mat } from "./pomoc.js?v=51";
+import { dodaj, mat } from "./pomoc.js?v=52";
 
 const KORA = 0x9a6a45, JASNE = 0xf3d09a, LISC = 0x86bf5a;
 
@@ -222,6 +222,57 @@ function hustawka() {
   return g;
 }
 
+// ── Piłeczka: gałązki i sianko splecione w ażurową kulę, w środku złoty dzwonek. Toczy się po klatce ──
+export const PILKA = { r: 9 };
+function pilka() {
+  const g = new T.Group(), kula = new T.Group(), { r } = PILKA, pos = [], nor = [], kol = [], idx = [];
+  const doloz = (geo, kolor) => { // wszystko trafia do jednej siatki
+    const c = new T.Color(kolor), od = pos.length / 3;
+    pos.push(...geo.attributes.position.array);
+    nor.push(...geo.attributes.normal.array);
+    for (let i = 0; i < geo.attributes.position.count; i++) kol.push(c.r, c.g, c.b);
+    for (const i of geo.index.array) idx.push(od + i);
+  };
+  // obręcz po powierzchni kuli, lekko falująca; `ile` < 1 to źdźbło, które nie domyka się i odstaje końcem
+  const os = new T.Vector3(), a = new T.Vector3(), b = new T.Vector3();
+  function pasmo(n, ile, grubosc, promien, kolor, fala, odstaje = 0) {
+    const z = 1 - 2 * mieszaj(n, 1, 7), f = mieszaj(n, 5, 3) * 6.283, s = Math.sqrt(1 - z * z), pkt = [], N = 26;
+    os.set(s * Math.cos(f), z, s * Math.sin(f));
+    a.set(os.y, -os.x, 0.3).cross(os).normalize();
+    b.crossVectors(os, a);
+    const start = mieszaj(n, 2, 9) * 6.283;
+    for (let i = 0; i < N + (ile < 1 ? 1 : 0); i++) {
+      const q = i / N, t = start + q * ile * 6.283, w = Math.sin(t * 3 + n) * fala, R = promien + Math.sin(t * 5 + n * 2) * 0.22 + odstaje * Math.max(0, (q - 0.75) * 4) ** 2;
+      pkt.push(new T.Vector3().addScaledVector(a, Math.cos(t)).addScaledVector(b, Math.sin(t)).addScaledVector(os, w).normalize().multiplyScalar(R));
+    }
+    doloz(new T.TubeGeometry(new T.CatmullRomCurve3(pkt, ile >= 1), ile >= 1 ? 72 : 40, grubosc, 8, ile >= 1), kolor);
+  }
+  for (let i = 0; i < 13; i++) pasmo(i + 1, 1, 0.52 + (i % 3) * 0.09, r - 0.75 + (i % 2) * 0.35, [0xb57a45, 0xcf955a, 0x9c6638, 0xdba769][i % 4], 0.1);
+  for (let i = 0; i < 34; i++) pasmo(i + 40, 0.35 + (i % 4) * 0.1, 0.2, r - 0.35, [0xa9c25a, 0xe6cf6e, 0x8fb14c, 0xf0dd8f][i % 4], 0.16, 0.9);
+  const geo = new T.BufferGeometry();
+  geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("normal", new T.Float32BufferAttribute(nor, 3));
+  geo.setAttribute("color", new T.Float32BufferAttribute(kol, 3));
+  geo.setIndex(idx);
+  dodaj(kula, geo, mat(0xffffff, { vertexColors: true, roughness: 0.85 }));
+  // dzwonek: złota kuleczka z paskiem i szczeliną
+  const zloto = mat(0xffc531, { roughness: 0.25, metalness: 0.35, emissive: 0x7a4a00, emissiveIntensity: 0.35 });
+  dodaj(kula, new T.SphereGeometry(4, 32, 24), zloto);
+  dodaj(kula, new T.TorusGeometry(4, 0.36, 10, 40).rotateX(Math.PI / 2), 0xf0a81e);
+  dodaj(kula, new T.CapsuleGeometry(0.42, 3.4, 6, 12).rotateZ(Math.PI / 2), 0x6b4320, 0, -2.6, 2.75);
+  for (const x of [-1.9, 1.9]) dodaj(kula, new T.SphereGeometry(0.72, 14, 10), 0x6b4320, x, -2.6, 2.6);
+  // dwie stokrotki wplecione w gałązki
+  for (const [k, kolor] of [[new T.Vector3(0.5, 0.75, 0.62), 0xffffff], [new T.Vector3(-0.8, 0.1, 0.6), 0xffc2d6], [new T.Vector3(0.3, -0.5, -0.8), 0xffffff]]) {
+    k.normalize();
+    const o = stokrotka(kula, k.x * r, k.y * r, k.z * r, 1.25, kolor);
+    o.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), k);
+  }
+  kula.position.y = r - 0.5;
+  g.add(kula);
+  g.userData.kula = kula;
+  return g;
+}
+
 // Wszystkie zabawki w jednostkach zwierzątka: pół długości, pół szerokości, środek i pół wysokości (dla czarów).
 // Nowa zabawka = wpis tutaj, trasa w TRASY (js/mieszkaniec.js) i obrazek ikony/ui/zabawka-<nazwa>.webp (ikony/zabawki.cjs).
 export const ZABAWKI = {
@@ -229,5 +280,6 @@ export const ZABAWKI = {
   hustawka: { nazwa: "Huśtawka", zbuduj: hustawka, pol: 22, szer: 18, srodek: 24, wys: 20 },
   rownowaznia: { nazwa: "Równoważnia", zbuduj: rownowaznia, pol: WAZKA.pol, szer: 13, srodek: 8, wys: 6 },
   mostek: { nazwa: "Giętki mostek", zbuduj: mostek, pol: MOSTEK.pol, szer: 14, srodek: 8, wys: 6 },
+  pilka: { nazwa: "Piłeczka z dzwonkiem", zbuduj: pilka, pol: 12, szer: 10, srodek: 9, wys: 8 },
 };
 export const WLOT = 16; // tyle przed zabawką chomik staje, zanim na nią wejdzie

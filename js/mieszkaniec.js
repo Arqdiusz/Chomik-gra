@@ -1,11 +1,11 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=51";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=51";
-import { nowySen } from "./sen.js?v=51";
-import { SMAKOLYKI } from "./smakolyki.js?v=51";
-import { TUNEL, HUSTAWKA, WLOT } from "./dodatki/zabawki.js?v=51";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=51";
+import { GATUNKI } from "./gatunki.js?v=52";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=52";
+import { nowySen } from "./sen.js?v=52";
+import { SMAKOLYKI } from "./smakolyki.js?v=52";
+import { TUNEL, HUSTAWKA, PILKA, WLOT } from "./dodatki/zabawki.js?v=52";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=52";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -404,6 +404,97 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
         },
       }, { x, y: wys(x, z), z, gora: 5 * k, postoj: 0.35 }];
     },
+  };
+  // Piłeczka: goni ją po całej klatce i popycha noskiem, czasem celuje i rzuca się na nią, a czasem wbiega na nią z rozpędu
+  // i robi fikołka. Przy pierwszej zabawie fikołek jest zawsze.
+  let fikolkow = 0;
+  TRASY.pilka = () => {
+    const k = zw.skala, m = zabawki.miejsce, S = zabawki.stan, r = zw.grupa.rotation, R = PILKA.r * k, { smoothstep } = T.MathUtils;
+    const PCHNIEC = 4 + Math.floor(Math.random() * 3), zFikolkiem = !fikolkow || Math.random() < 0.6;
+    let co = "goni", t0 = 0, calosc = 0, pchniec = 0, v = 0, bezPilki = 0, a = null, b = null, nast = 0;
+    const przejdz = (n) => { co = n; t0 = 0; };
+    const ziemia = () => { p.y = wys(p.x, p.z); };
+    return [{ jazda: (dt, ku, doKamery) => {
+      t0 += dt;
+      calosc += dt;
+      bezPilki += dt;
+      zabawki.licz(dt);
+      const dx = m.x - p.x, dz = m.z - p.z, d = Math.hypot(dx, dz), styk = R + 15.5 * k, vPilki = Math.hypot(S.vx, S.vz);
+      if (co === "goni") {
+        const doFikolka = zFikolkiem && pchniec >= PCHNIEC - 1;
+        omijaj(p.x, p.z, m.x, m.z, 10 * k);
+        const skret = obroc(Math.atan2(D.x, D.y), dt, 9), chce = zw.predkosc * (doFikolka ? 1.9 : 1.75) * Math.max(0.15, Math.cos(Math.min(1.5, skret)));
+        v += (chce - v) * Math.min(1, dt * 7);
+        const krok = Math.max(0, Math.min(v * dt, d - styk * 0.9));
+        p.x += Math.sin(r.y) * krok;
+        p.z += Math.cos(r.y) * krok;
+        odsunCialo();
+        ziemia();
+        ku.galop = zw.wspina ? 1 : 0;
+        faza += zw.krokZaDroge(krok, poza.galop, poza.krok);
+        ku.krok = Math.min(1, krok / Math.max(dt, 0.001) / (zw.predkosc * 0.6));
+        const patrzy = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - r.y), Math.cos(Math.atan2(dx, dz) - r.y)));
+        if (calosc > 26) przejdz("cieszy");
+        else if (d < styk * 1.12 && patrzy < 0.6 && bezPilki > 0.35) {
+          bezPilki = 0;
+          // miejsce na lądowanie po drugiej stronie piłki
+          const gx = m.x + (dx / d) * (R + 19 * k), gz = m.z + (dz / d) * (R + 19 * k);
+          if (doFikolka && vPilki < 30 && zabawki.wolneDlaPilki(gx, gz, 11 * k) && Math.abs(gx) < POL - 22) {
+            a = p.clone();
+            b = { x: gx, z: gz };
+            S.vx = S.vz = 0;
+            zw.ugnij(0.8);
+            przejdz("fikolek");
+          } else if (pchniec >= PCHNIEC + (fikolkow ? 3 : 6) || (!zFikolkiem && pchniec >= PCHNIEC)) przejdz("cieszy");
+          else {
+            pchniec++;
+            zabawki.kopnij(Math.atan2(dx, dz), los(62, 86) * (0.55 + 0.45 * k), los(8, 26));
+            zw.ugnij(0.35);
+            nast = Math.random();
+            przejdz(nast < 0.4 ? "celuje" : "odprowadza");
+          }
+        } else if (bezPilki > 5) { bezPilki = 0; zabawki.kopnij(Math.atan2(-m.x, -m.z), 45, 26); } // utknęła w kącie: sama wyskakuje na środek
+      } else if (co === "odprowadza" || co === "celuje") { // patrzy, jak się toczy; celując przysiada i kręci kuperkiem
+        v = 0;
+        obroc(Math.atan2(dx, dz), dt, 7);
+        ziemia();
+        if (co === "celuje") {
+          ku.kuli = +(t0 > 0.25);
+          r.z = Math.sin(t0 * 26) * 0.07 * smoothstep(t0, 0.3, 0.5);
+        } else ku.czujny = 1;
+        if (t0 > (co === "celuje" ? 1.15 : 0.3)) { if (co === "celuje") { v = zw.predkosc * 1.6; zw.ugnij(0.5); } r.z = 0; bezPilki = 0.3; przejdz("goni"); }
+      } else if (co === "fikolek") { // wbiega na piłkę i przetacza się przez nią na drugą stronę
+        const w = Math.min(1, t0 / 1.05), u = w * w * (3 - 2 * w) * 0.6 + w * 0.4, leci = smoothstep(w, 0.16, 0.84);
+        obroc(Math.atan2(b.x - a.x, b.z - a.z), dt, 14);
+        p.set(a.x + (b.x - a.x) * u, 0, a.z + (b.z - a.z) * u);
+        const odSrodka = Math.hypot(p.x - m.x, p.z - m.z) / (R + 9 * k);
+        p.y = wys(p.x, p.z) + 2 * R * 0.96 * Math.sqrt(Math.max(0, 1 - odSrodka * odSrodka));
+        poza.fikol = ku.fikol = w > 0.86 ? 0 : Math.PI * 2 * leci;
+        poza.kulka = ku.kulka = smoothstep(w, 0.06, 0.24) * (1 - smoothstep(w, 0.8, 0.95));
+        ku.siad = +(w > 0.8);
+        if (w === 1) {
+          fikolkow++;
+          zw.ugnij(1);
+          zabawki.kopnij(Math.atan2(a.x - b.x, a.z - b.z), 30 * k, 14); // piłka ucieka mu spod łapek do tyłu
+          for (let i = 0; i < 16; i++) drobinki.sypnij(p.x, p.y + 0.5, p.z, { sila: 9 });
+          przejdz("kreci");
+        }
+      } else if (co === "kreci") { // siedzi zdziwiony i kręci mu się w główce
+        ziemia();
+        obroc(doKamery, dt, 2.5);
+        ku.siad = 1;
+        ku.zawrot = 1 - smoothstep(t0, 1.5, 1.9);
+        ku.wygiecie = Math.sin(t0 * 6) * 0.2 * ku.zawrot;
+        if (t0 > 1.9) przejdz("cieszy");
+      } else {
+        ziemia();
+        obroc(doKamery, dt, 5);
+        ku.siad = ku.radosc = 1;
+        ku.macha = +(t0 > 0.4 && Math.sin(t0 * 11) > -0.2);
+        return t0 > 1.8;
+      }
+      return false;
+    } }];
   };
   function zacznijZabawke() {
     const l = TRASY[zabawki.miejsce.rodzaj]();
