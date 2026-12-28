@@ -1,12 +1,12 @@
 // Wyposażenie klatki, które można podmieniać: trociny, miska, kołowrotek, kuweta, wanienka, domek i tło.
 // `KATALOG` to spis, `ustawDodatek(kategoria, klucz)` podmienia. Nowa rzecz do wyboru = nowy wpis w odpowiednim pliku w js/dodatki/ (domki są w domki.js).
 import * as T from "../vendor/three.min.js";
-import { DOMKI } from "./domki.js?v=36";
-import { TROCINY } from "./dodatki/trociny.js?v=36";
-import { MISKI, KUWETY, WANIENKI } from "./dodatki/naczynia.js?v=36";
-import { KOLOWROTKI } from "./dodatki/kolowrotki.js?v=36";
-import { TLA, SKALA } from "./dodatki/tla.js?v=36";
-import { dodaj, kula, kopczyk, sprzatnij, wSrodku } from "./dodatki/pomoc.js?v=36";
+import { DOMKI } from "./domki.js?v=37";
+import { TROCINY } from "./dodatki/trociny.js?v=37";
+import { MISKI, KUWETY, WANIENKI } from "./dodatki/naczynia.js?v=37";
+import { KOLOWROTKI } from "./dodatki/kolowrotki.js?v=37";
+import { TLA, SKALA } from "./dodatki/tla.js?v=37";
+import { dodaj, kula, kopczyk, sprzatnij, wSrodku } from "./dodatki/pomoc.js?v=37";
 
 // Miejsca zabawy. Reszta pól (r, podloga, h, sciana, obrot, wejscie, kryje) zależy od wybranego przedmiotu.
 export const KUWETA = { x: -74, z: 34, r: 15, podloga: 2.1, obrot: 0 };

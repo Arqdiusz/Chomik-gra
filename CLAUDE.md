@@ -41,6 +41,7 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 - `js/ekran.js` — pełny ekran po dotknięciu; na iPhonie podpowiedź „Do ekranu początkowego” (`manifest.webmanifest`, `ikony/`).
 - `js/ikony.js`, `ikony/ui/` — ikony interfejsu od autora (WEBP 192 px). `js/efekty.js` puszcza w scenie unoszące się obrazki. `ikony/wytnij.py` tnie arkusz 3×3 z magentowym tłem.
 - `js/smakolyki.js` — 9 smakołyków jako bryły 3D według obrazków autora (`WZORY`; jabłko celowo największe). `nadgryziony(nazwa, n)` odcina `n` kęsów od góry i pokazuje miąższ. Te same bryły są w łapkach, w misce (`karma()` w `pomoc.js`, jedna siatka) i w locie (`efekty.js`).
+- `js/okruszki.js` — okruszki i łupinki po jedzeniu (barwy: `OKRUCHY` w `smakolyki.js`); leżące pamięta `opieka.stan.okruszki`.
 - `js/drobinki.js` — lecące trociny i pył z piasku.
 - `vendor/three.min.js` (Three.js 0.188, bez budowania), `fonts/`.
 
@@ -51,7 +52,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.26)
+## Status (v1.27)
 - Sklepik: wybór rzeczy zawsze na dole (niższy pasek), a po otwarciu widok wraca na całą klatkę od przodu; obraz podjeżdża nad pasek (`setViewOffset` w `ustawKamere`). W sklepiku nie da się obracać ani przybliżać.
 - Kuweta ma trzy fazy (`MAX_KUPEK` = 3, jedna kupka = trzy bobki). Do pełnej chomik nie wchodzi: czeka smutny (stan `smutny`), a po sprzątnięciu cieszy się i od razu wskakuje. Dymek 🧹 od 2 kupek.
 - Piasek w wanience ubywa po kąpieli (`sypki` w `opieka.js`, −0,34). Po trzech chomik zagląda (`zaglada`) i czeka; dymek wanienki albo dotknięcie (poniżej połowy) dosypuje z woreczka (`sypPiasek()` w `gra.js`), 1 serduszko.
@@ -62,9 +63,10 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Wyjście ze zbliżenia (✕) i ze sklepiku (✓) to duży, pulsujący przycisk 108 px; w sklepiku przycisk dźwięku jest schowany.
 - Bajkowy wygląd zatwierdzony przez autora (v1.23): okrągła główka i pupa, duże oczy, rumiane policzki (`rumieniec` w `gatunki.js`), dwa loczki, ogonek-pomponik. Zmianę wyglądu najpierw pokazać autorowi na porównaniu.
 - Nowy chomik z jednej gładkiej bryły, bez futerka: ciałko się nie rozłącza, łapki otulają główkę przy myciu i jedzeniu, pyszczek się otwiera, przez brzegi wchodzi na łapkach. Maluszek (63% wielkości dorosłego, wielka główka, małe uszka), podrostek (82%, duże uszy, rozczochrana grzywka) i dorosły różnią się kształtem, kolorem i wielkością.
-- 9 rodzajów smakołyków 3D wyskakuje z miski przy jedzeniu i dosypywaniu.
+- 9 rodzajów smakołyków 3D wpada z góry do miski przy dosypywaniu. Przy jedzeniu nic z niej nie wyskakuje (autorowi się nie podobało).
+- Przy skubaniu z pyszczka lecą okruszki i łupinki w kolorach smakołyka i zostają koło miski (najwyżej 40). Palec zmiata te, po których przejedzie (`zmiecOkruszki()` w `gra.js`), a od 8 sztuk pojawia się miotełka. Za posprzątane do czysta 1 serduszko, nie częściej niż co 5 minut.
 - Kłąb piasku odbija się lustrzanie w stronę lotu; w wannie leci tam, gdzie chomik chlapnął.
-- Efekty z obrazków autora: serduszka, iskierki i gwiazdki przy nagrodach, „Zzz” przy spaniu, kłęby piasku przy kąpieli i sprzątaniu, pianka po kąpieli, nasionka przy jedzeniu, korona przy wzroście.
+- Efekty z obrazków autora: serduszka, iskierki i gwiazdki przy nagrodach, „Zzz” przy spaniu, kłęby piasku przy kąpieli i sprzątaniu, pianka po kąpieli, korona przy wzroście.
 - Ikony sklepiku, miotła i rączka także od autora; rączka stuka w cel i zostawia kółko.
 - Ikony od autora (serce, dźwięk, koszyk, potrzeby, ✕, ✓).
 - Nowy wygląd interfejsu według makiety; imię chomika widać tylko w zbliżeniu.
@@ -105,6 +107,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Chomik nie przenika przez rzeczy: `odsunCialo()` odsuwa biodra i głowę od `PRZESZKODY` i kratki, `srodek()` sadza go w naczyniu. Nowe naczynie wymaga wpisów `r`, `sciana`, `h`, `podloga`, ewentualnie `srodek` (przesunięcie środka) i `wejscie`; sprawdź je z dorosłym chomikiem (najdłuższy, ok. 29).
 
 ## Do zrobienia
+- Duże przysmaki za serduszka (pomysł autora): liść sałaty, cała marchewka, większy kawałek jabłka; plan podany w wątku o grafice.
 - Powoli dalej ulepszać chomika (życzenie autora), przy okazji sprawdzać, czy szkielet i budowa modelu nie wymagają zmian.
 - Sekcja gier: autor chce ją dodać, nie wie jeszcze, co w niej ma być.
 - Myszka i szczurek: dopracować wygląd i dodać wybór zwierzątka.

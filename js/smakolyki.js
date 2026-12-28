@@ -76,6 +76,12 @@ const WZORY = {
   } },
 };
 export const SMAKOLYKI = Object.keys(WZORY);
+// co z nich spada przy jedzeniu: `lupiny` = jaka część to łupinki, barwy: [łupinka, okruszki…]
+export const OKRUCHY = {
+  slonecznik: { lupiny: 0.75, barwy: [0x4b4440, 0xfff6e0] }, dynia: { lupiny: 0.7, barwy: [0xfffaf0, 0xb9cf62] }, kukurydza: { lupiny: 0.15, barwy: [0xffd24a, 0xffd24a, 0xfff0b8] },
+  owies: { lupiny: 0.75, barwy: [0xf0c052, 0xfffaf0] }, orzeszek: { lupiny: 0.7, barwy: [0xe0a055, 0xffe2b0, 0xd08a40] }, laskowy: { lupiny: 0.65, barwy: [0xc0622c, 0xf6e4c2] },
+  marchew: { lupiny: 0, barwy: [0xff8a2b, 0xff8a2b, 0xffb055] }, groszek: { lupiny: 0.3, barwy: [0x6cbf4e, 0x8fd66c] }, jablko: { lupiny: 0.35, barwy: [0xe2434f, 0xfff0cc, 0xffe2b0] },
+};
 export const szerokosc = (nazwa) => WZORY[nazwa].w;
 export const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, color: new T.Color(1.28, 1.28, 1.24) });
 

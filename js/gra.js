@@ -1,20 +1,21 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=36";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=36";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=36";
-import { zbudujDrobinki } from "./drobinki.js?v=36";
-import { KATALOG } from "./dodatki.js?v=36";
-import { nowaOpieka } from "./opieka.js?v=36";
-import { nowySklep } from "./sklep.js?v=36";
-import { wczytajSiatke } from "./zapas.js?v=36";
-import { otoczenie } from "./otoczenie.js?v=36";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=36";
-import { noweEfekty } from "./efekty.js?v=36";
-import { SMAKOLYKI } from "./smakolyki.js?v=36";
-import { pelnyEkran } from "./ekran.js?v=36";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=36";
-import { TROCINY } from "./dodatki/trociny.js?v=36";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=36";
+import { GATUNKI } from "./gatunki.js?v=37";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=37";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=37";
+import { zbudujDrobinki } from "./drobinki.js?v=37";
+import { KATALOG } from "./dodatki.js?v=37";
+import { nowaOpieka } from "./opieka.js?v=37";
+import { nowySklep } from "./sklep.js?v=37";
+import { wczytajSiatke } from "./zapas.js?v=37";
+import { otoczenie } from "./otoczenie.js?v=37";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=37";
+import { noweEfekty } from "./efekty.js?v=37";
+import { SMAKOLYKI } from "./smakolyki.js?v=37";
+import { noweOkruszki } from "./okruszki.js?v=37";
+import { pelnyEkran } from "./ekran.js?v=37";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=37";
+import { TROCINY } from "./dodatki/trociny.js?v=37";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=37";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -51,7 +52,8 @@ const chciany = new URLSearchParams(location.search).get("zwierze"); // podgląd
 const gatunek = Object.hasOwn(GATUNKI, chciany ?? "") ? chciany : "chomik";
 const plikSiatki = (e) => (GATUNKI[gatunek].etapy?.[e]?.bryla ?? GATUNKI[gatunek].bryla)?.plik;
 await wczytajSiatke(plikSiatki(etap));
-const pupil = nowyMieszkaniec({ scena, klatka, drobinki, gatunek, etap, opieka });
+const okruszki = noweOkruszki(scena, opieka, miska);
+const pupil = nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek, etap, opieka });
 const swiat = { kamera: kamera.position, blisko: false, przodem: 0, wlos: 1 }; // przodem: w zbliżeniu siedzi zwrócony w tę stronę, żeby dało się go obejrzeć dookoła
 function ustawEtap(e) {
   if (e !== etap) pupil.ustawEtap(e);
@@ -63,6 +65,7 @@ ustawEtap(etap);
 function zachowanie(dt, t) {
   pupil.ruch(dt, t, swiat);
   drobinki.ruch(dt);
+  okruszki.ruch(dt);
   pokazPiasek(dt);
   sypPiasek(dt);
 }
@@ -110,8 +113,28 @@ function zmiecPiasek() {
   nagroda(opieka.zamiecPiasek(), x, y + 3, z);
   for (let i = 0; i < 22; i++) drobinki.sypnij(x + (Math.random() - 0.5) * 7, y + 1, z + (Math.random() - 0.5) * 6, { piasek: true, sila: 11 });
 }
-// zwraca true, gdy pod palcem była górka albo kupka piasku
+// ── Okruszki przy misce: palec zmiata te, po których przejedzie; za posprzątane do czysta jest serduszko ──
+const DO_ZAMIECENIA = 8; // od tylu okruszków miotełka woła
+let miecie = 0;
+function zmiecOkruszki(x, z, r) {
+  const [sx, sz] = okruszki.srodek(), wszystkie = okruszki.ile, n = okruszki.zamiec(x, z, r);
+  if (!n) return false;
+  if (performance.now() > miecie) { graj("zamiatanie"); miecie = performance.now() + 260; }
+  drgnij();
+  if (okruszki.ile > 3 || wszystkie < 4) return true;
+  okruszki.zamiec(sx, sz); // ostatnie dwa, trzy znikają same, żeby nie trzeba było celować
+  pomoce.zrobione("okruszki");
+  iskry(sx, 9, sz, 4);
+  nagroda(opieka.zamiecOkruszki(), sx, 7, sz);
+  opieka.zapisz();
+  return true;
+}
+// zwraca true, gdy pod palcem była górka, kupka piasku albo okruszki
 function zgarnij(e) {
+  if (okruszki.ile && (palec?.zamiata || (!naChomiku(e) && !trafiony(miska.x, 4, miska.z, 6.5)))) {
+    const m = wKlatce(e.clientX, e.clientY);
+    if (m && zmiecOkruszki(m.x, m.z, 6)) return true;
+  }
   celuj(e);
   const g = gorki.find((g) => g.visible && trafiony(g.position.x, -2, g.position.z, 12));
   if (!g) {
@@ -205,11 +228,11 @@ function nagroda(ile, x, y, z) {
   $("#serca").animate([{ scale: 1 }, { scale: 1.35 }, { scale: 1 }], 500);
   odswiez();
 }
-// losowy smakołyk z karmy wyskakuje z miski
-function ziarno(vx, po = 0) {
-  efekty.pusc(SMAKOLYKI[Math.floor(Math.random() * SMAKOLYKI.length)], miska.x + vx, 8, miska.z + 4, { s: 3.4, vx, vy: rnd(14, 19), g: 30, ile: 1.1, po, kolysz: 0, obrot: 5 });
+// dosypywany smakołyk wpada z góry do miski
+function ziarno(po) {
+  efekty.pusc(SMAKOLYKI[Math.floor(Math.random() * SMAKOLYKI.length)], miska.x + rnd(-4, 4), 28, miska.z + rnd(-3, 3), { s: 3, vy: -4, g: 60, ile: 0.75, po, kolysz: 0, obrot: 4 });
 }
-// kąpiel kłębi piaskiem i kończy się pianką, przy jedzeniu wyskakują nasionka
+// kąpiel kłębi piaskiem i kończy się pianką
 let wozilo = false, stanPrzed = "", nastepnyEfekt = 0, ostatniChlap = null;
 function efektyZachowan(t) {
   const { zw, pozycja: p } = pupil, k = zw.skala, stan = pupil.stan;
@@ -220,10 +243,6 @@ function efektyZachowan(t) {
     ostatniChlap = ch;
     const dx = Math.sin(ch.kat), dz = Math.cos(ch.kat);
     efekty.pusc("piasek", p.x + dx * 11 * k, WANIENKA.podloga + rnd(8, 12), p.z + dz * 11 * k + 3, { s: rnd(6, 9) * k, vx: dx * 9, vz: dz * 9, vy: 4, ile: 0.8, kolysz: 0, rosnie: 0.5 });
-  }
-  if (stan === "je" && t > nastepnyEfekt) {
-    nastepnyEfekt = t + 2.4;
-    ziarno(rnd(-6, 6));
   }
   if (stanPrzed === "kapie" && stan !== "kapie") {
     efekty.pusc("babelki", p.x, pupil.gruntY() + zw.wysokosc * 0.8, p.z + 6, { s: 10 * k, vy: 5, ile: 1.6 });
@@ -402,7 +421,7 @@ function dolej() {
 }
 function dosyp() {
   graj("karma");
-  for (let i = 0; i < 6; i++) ziarno(rnd(-8, 8), i * 0.06); // dosypywane smakołyki
+  for (let i = 0; i < 9; i++) ziarno(i * 0.07);
   pomoce.zrobione("karma");
   nagroda(opieka.dosyp(), miska.x, 6, miska.z);
   odswiez();
@@ -452,6 +471,7 @@ $("#smakolyk").onclick = poczestuj;
 $("#trociny").onclick = () => {
   graj("trociny");
   nagroda(opieka.wymienTrociny(), 0, 20, 0);
+  okruszki.zamiec(0, 0);
   for (let i = 0; i < 140; i++) drobinki.sypnij((Math.random() - 0.5) * 170, 12 + Math.random() * 14, (Math.random() - 0.5) * 100, { sila: 10 });
 };
 
@@ -494,6 +514,7 @@ const pomoce = nowePodpowiedzi({
   nagroda(opieka.zamiec(), g.position.x, 4, g.position.z);
     } },
     { id: "piasek", nazwa: "Zamieć piasek", dymek: "miotla", gdy: () => !!opieka.stan.piasek && kupka.visible, miejsce: () => [kupka.position.x, kupka.position.y + 8, kupka.position.z], zrob: zmiecPiasek },
+    { id: "okruszki", nazwa: "Zamieć okruszki", dymek: "miotla", gdy: () => okruszki.ile >= DO_ZAMIECENIA && opieka.okruszkiZaSerce() && pupil.stan !== "je", miejsce: () => { const [x, z] = okruszki.srodek(); return [x, 13, z]; }, zrob: () => zmiecOkruszki(...okruszki.srodek()) },
     { id: "sklep", gdy: () => opieka.stan.serca >= 15 && !Object.keys(opieka.stan.kupione).length, miejsce: () => $("#otworz-sklep") },
     { id: "chomik", gdy: () => true, miejsce: uChomika(0.5) },
     { id: "glaskanie", tryb: "blisko", gdy: () => true, miejsce: uChomika(0.4) },
@@ -645,4 +666,4 @@ renderer.setAnimationLoop((ms) => {
 const krok = (dt, t) => { zachowanie(dt, t); ustawKamere(dt); kratka.ruch(dt, kamera.position); efektyZachowan(t); efekty.ruch(dt, kamera); };
 const rysuj = () => { odslon(0.2); renderer.render(scena, kamera); sklep.ruch(); pomoce.ruch(sklep.wlaczony ? "sklep" : swiat.blisko ? "blisko" : "klatka"); };
 for (let e = etap + 1; e < 3; e++) wczytajSiatke(plikSiatki(e)); // następne etapy w tle, żeby wzrost nie zacinał gry
-window.CH = { krok, rysuj, renderer, opieka, odswiez, sklep, gorki, pupil, klatka, KOPIEC, toaleta, przybliz, zachowanie, ustawEtap, obroc: (o, p = pionKu) => { obrotKu = o; pionKu = p; }, get kamera() { return { obrot: obrotKu, pion: pionKu, blisko: swiat.blisko, zoom, zoomBlisko, dal }; } };
+window.CH = { okruszki, kam: kamera, krok, rysuj, renderer, opieka, odswiez, sklep, gorki, pupil, klatka, KOPIEC, toaleta, przybliz, zachowanie, ustawEtap, obroc: (o, p = pionKu) => { obrotKu = o; pionKu = p; }, get kamera() { return { obrot: obrotKu, pion: pionKu, blisko: swiat.blisko, zoom, zoomBlisko, dal }; } };

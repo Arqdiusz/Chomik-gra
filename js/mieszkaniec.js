@@ -1,10 +1,10 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=36";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=36";
-import { nowySen } from "./sen.js?v=36";
-import { SMAKOLYKI } from "./smakolyki.js?v=36";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=36";
+import { GATUNKI } from "./gatunki.js?v=37";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=37";
+import { nowySen } from "./sen.js?v=37";
+import { SMAKOLYKI } from "./smakolyki.js?v=37";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=37";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -28,7 +28,7 @@ const CZEKA = { kuweta: "smutny", wanienka: "zaglada" }; // tak czeka, gdy nie d
 const KAPIEL = { myje: 3, drapie: 1.9, kreci: 2, plecki: 4.2, turla: 3.6, fikolek: 2.9, wywrotka: 4.4, otrzepuje: 1.2 };
 const WYGLUPY = ["kreci", "plecki", "turla", "fikolek", "wywrotka"];
 
-export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", etap = 0, opieka }) {
+export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "chomik", etap = 0, opieka }) {
   const { poidelko, miska, toaleta, przesunKopiec, kolowrotek } = klatka, sen = nowySen(scena);
   let ostatniChlap = null;
   let zw, stan = "siedzi", czas = 2, poCelu = null, radosc = 0, blisko = false;
@@ -39,6 +39,12 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
   const cel = new T.Vector2(), D = new T.Vector2(), p = new T.Vector3(0, 0, 8), bokS = new T.Vector3();
   const poza = { siad: 0, krok: 0, mycie: 0, wech: 0, pije: 0, radosc: 0, kuli: 0, macha: 0, otrzep: 0, lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: 0, siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0, galop: 0, ciag: 0, ziewa: 0, boczek: 0, kulka: 0, fikol: 0, trzyma: 0, zawrot: 0, gryzie: 0, przebiera: 0 };
   let smak = "slonecznik", ktorySmak = -1, obrotSmaku = 0;
+  // przy skubaniu z pyszczka lecą okruszki i łupinki
+  function okruszek(dt, ku, zostaje) {
+    if (!ku.gryzie || Math.random() > dt * 4) return;
+    const k = zw.skala, kat = zw.grupa.rotation.y;
+    okruszki?.sypnij(p.x + Math.sin(kat) * 8.5 * k, p.y + 11 * k, p.z + Math.cos(kat) * 8.5 * k, kat, smak, k, zostaje);
+  }
   // przenosi plan jedzenia na pozę; kęsy i obrót bez wygładzania
   function skub(u, ku) {
     const s = skubanie(u);
@@ -709,6 +715,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
       ku.siad = 1;
       ku.wech = +(u < 0.7);
       skub(u - 0.6, ku);
+      okruszek(dt, ku, false);
       ku.policzki = smoothstep(u, 1.6, 4.6) * (0.85 + 0.15 * Math.sin(t * 21));
     },
     czapka: (dt, ku, kat) => {
@@ -883,7 +890,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
       obroc(f > 0.6 && f < 4.75 ? 0.95 : 0, dt, 5); // ze zdobyczą odwraca się bokiem, żeby miska jej nie zasłaniała
       skub(f - 0.45, ku);
       ku.policzki = Math.min(1, (u + 1) / (KESY * NA_KES)) * (0.85 + 0.15 * Math.sin(t * 21));
-      if (ku.gryzie && Math.random() < dt * 9) drobinki.sypnij(p.x + Math.sin(r.y) * 9 * zw.skala, p.y + 12 * zw.skala, p.z + Math.cos(r.y) * 9 * zw.skala, { sila: 3.5, duze: 0.45 });
+      okruszek(dt, ku, true);
     }
     else if (stan === "otrzep") {
       if (Math.random() < dt * 40) drobinki.sypnij(p.x + los(-2, 2), p.y + 8 * zw.skala, p.z + los(-2, 2), { sila: 8 });

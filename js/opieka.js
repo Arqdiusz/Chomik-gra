@@ -5,10 +5,10 @@ export const MAX_KUPEK = 3, MAX_GOREK = 4, GLASKI_DZIENNIE = 5, TROCINY_CO = 72 
 export const PROGI = [0, 30, 120]; // od tylu zarobionych serduszek chomik jest większy
 const PELNE_NA = 4 * GODZINA; // po takim czasie miska i poidełko są puste
 const NISKO = 0.4; // dosypanie i dolanie poniżej tego poziomu daje serduszka
-const CO_KUPKE = GODZINA / 6, CO_GORKE = GODZINA / 12, CO_PIASEK = GODZINA / 12;
+const CO_KUPKE = GODZINA / 6, CO_GORKE = GODZINA / 12, CO_PIASEK = GODZINA / 12, CO_OKRUSZKI = GODZINA / 12;
 
 const nowy = (teraz) => ({
-  serca: 0, razem: 0, karma: 0.2, woda: 0.3, kupki: 2, gorki: 2, piasek: 0, sypki: 1,
+  serca: 0, razem: 0, karma: 0.2, woda: 0.3, kupki: 2, gorki: 2, piasek: 0, sypki: 1, okruszki: [], okruszkiOd: 0,
   zapasKupek: 0, gorkaOd: teraz, piasekOd: 0, trocinyOd: teraz - TROCINY_CO + 24 * GODZINA,
   glaski: { dzien: "", ile: 0, od: 0 }, kupione: {}, wybrane: {}, czas: teraz,
 });
@@ -18,6 +18,7 @@ export function nowaOpieka(pamiec = globalThis.localStorage, zegar = Date.now) {
   let s = nowy(zegar());
   try { Object.assign(s, JSON.parse(pamiec.getItem(KLUCZ)) ?? {}); } catch {}
   s.kupki = licz(s.kupki, 0, MAX_KUPEK, 0); // dawniej kupek mogło być więcej
+  s.okruszki = Array.isArray(s.okruszki) ? s.okruszki.filter((o) => Array.isArray(o) && o.every(Number.isFinite)).slice(0, 40) : [];
   s.sypki = licz(s.sypki, 0, 1, 1); // ile piasku jest w wanience
   const zapisz = () => { try { pamiec.setItem(KLUCZ, JSON.stringify(s)); } catch {} };
 
@@ -56,6 +57,14 @@ export function nowaOpieka(pamiec = globalThis.localStorage, zegar = Date.now) {
     posprzataj() { const ile = s.kupki; s.kupki = 0; return dodaj(ile); },
     zamiec() { if (!s.gorki) return 0; s.gorki--; return dodaj(1); },
     zamiecPiasek() { if (!s.piasek) return 0; s.piasek = 0; s.piasekOd = zegar(); return dodaj(1); },
+    zgubOkruszek(wpis) { const i = s.okruszki.indexOf(wpis); if (i >= 0) s.okruszki.splice(i, 1); },
+    // serduszko za czysto wokół miski, nie częściej niż co kilka minut; sprzątać można zawsze
+    okruszkiZaSerce: () => zegar() - s.okruszkiOd >= CO_OKRUSZKI,
+    zamiecOkruszki() {
+      if (!this.okruszkiZaSerce()) return dodaj(0);
+      s.okruszkiOd = zegar();
+      return dodaj(1);
+    },
     poglaszcz() {
       const teraz = zegar(), dzien = new Date(teraz).toDateString(), g = s.glaski;
       if (g.dzien !== dzien) Object.assign(g, { dzien, ile: 0, od: 0 });
