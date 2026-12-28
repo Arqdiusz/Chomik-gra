@@ -1,4 +1,4 @@
-# Tnie arkusz 3×3 ikon na magentowym tle: python3 ikony/wytnij.py arkusz.jpg 1|2
+# Tnie arkusz 3×3 ikon na magentowym tle: python3 ikony/wytnij.py arkusz.jpg 1|2|3
 # Numer to arkusz autora; kolejność ikon w każdym jest w ARKUSZE.
 import sys
 import numpy as np
@@ -7,6 +7,7 @@ from PIL import Image, ImageDraw, ImageFilter
 ARKUSZE = {
     "1": ["serce", "dzwiek", "cisza", "koszyk", "karma", "woda", "czysto", "zamknij", "gotowe"],
     "2": ["domek", "trociny", "miska", "kolowrotek", "kuweta", "wanienka", "tlo", "miotla", "raczka"],
+    "3": ["serduszko", "skrzydlate", "gwiazdka", "iskierka", "zzz", "piasek", "babelki", "nasionko", "korona"],
 }
 NAZWY = ARKUSZE[sys.argv[2]]
 arkusz = Image.open(sys.argv[1]).convert("RGB")
@@ -17,7 +18,7 @@ for i, nazwa in enumerate(NAZWY):
     nie_tlo = (np.minimum(a[..., 0], a[..., 2]) - a[..., 1]) < 130
     maska = Image.fromarray((nie_tlo * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(5))
     ramka = maska.getbbox()
-    if nazwa in ("serce", "raczka"):  # kształt z koloru, o 3 px ciaśniej, żeby nie została różowa obwódka
+    if sys.argv[2] == "3" or nazwa in ("serce", "raczka"):  # kształt z koloru, o 3 px ciaśniej, żeby nie została różowa obwódka
         alfa = maska.filter(ImageFilter.MinFilter(7)).filter(ImageFilter.GaussianBlur(1))
     else:  # przyciski są okrągłe: gładkie koło tuż wewnątrz zewnętrznego rantu
         duza = Image.new("L", (k * 2, k * 2))

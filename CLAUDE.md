@@ -34,7 +34,7 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 - Nowy domek ma w `DOMKI` wpisy `prog` i `podloga`, nowy kołowrotek `userData.bieznia` (promień) albo `bieg` (miejsce).
 - `js/otoczenie.js` — miękkie otoczenie do odbić na gładkich rzeczach.
 - `js/ekran.js` — pełny ekran po dotknięciu; na iPhonie podpowiedź „Do ekranu początkowego” (`manifest.webmanifest`, `ikony/`).
-- `js/ikony.js`, `ikony/ui/` — ikony interfejsu od autora (WEBP 192 px; tylko gwiazdka przy serduszkach to SVG). `ikony/wytnij.py` tnie arkusz 3×3 z magentowym tłem.
+- `js/ikony.js`, `ikony/ui/` — ikony interfejsu od autora (WEBP 192 px). `js/efekty.js` puszcza w scenie unoszące się obrazki. `ikony/wytnij.py` tnie arkusz 3×3 z magentowym tłem.
 - `js/drobinki.js` — lecące trociny i pył z piasku.
 - `vendor/three.min.js` (Three.js 0.188, bez budowania), `fonts/`.
 
@@ -45,7 +45,8 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.11)
+## Status (v1.12)
+- Efekty z obrazków autora: serduszka (też ze skrzydełkami), iskierki i gwiazdki przy nagrodach, „Zzz” przy spaniu, kłęby piasku przy kąpieli i sprzątaniu, pianka po kąpieli, nasionka przy jedzeniu, korona przy wzroście.
 - Ikony sklepiku, miotła i rączka także od autora; rączka stuka w cel i zostawia kółko.
 - Ikony od autora (serce, dźwięk, koszyk, potrzeby, ✕, ✓).
 - Nowy wygląd interfejsu według makiety; imię chomika widać tylko w zbliżeniu.
