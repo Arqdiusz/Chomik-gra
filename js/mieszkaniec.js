@@ -262,6 +262,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   function popros(co) {
     const robi = zajecie();
     if (robi) return robi === co ? null : { robi };
+    if (zabawki?.zaprasza) { if (stan !== "podziwia") naZabawke(); return { robi: "zabawka" }; } // zabawka czeka: najpierw ona
     // nie odmawia dwa razy pod rząd, a pierwsze prośby po włączeniu gry zawsze spełnia
     const dosc = syty(co), wolno = dosc || (++prosby > 2 && zadbany() && !(odmowil && odmowilOd < 25));
     const szansa = Math.min(0.7, Math.max(0.12, 0.75 - 0.65 * ochota[co]));
