@@ -1,8 +1,8 @@
 // Okruszki i łupinki: lecą z pyszczka przy skubaniu i zostają na trocinach koło miski, aż ktoś je zamiecie palcem.
 // Leżące pamięta opieka.stan.okruszki jako [x, z, smakołyk, łupinka 0/1].
 import * as T from "../vendor/three.min.js";
-import { wys } from "./klatka.js?v=52";
-import { SMAKOLYKI, OKRUCHY } from "./smakolyki.js?v=52";
+import { wys } from "./klatka.js?v=53";
+import { SMAKOLYKI, OKRUCHY } from "./smakolyki.js?v=53";
 
 const ILE = 72; // tyle naraz w locie i na ziemi
 export const NAJWIECEJ = 40;
