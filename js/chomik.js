@@ -70,9 +70,10 @@ export function zbudujChomika(etap) {
   const roz = new T.MeshStandardMaterial({ color: ROZ, roughness: 0.6 });
   const futro = new T.Color(FUTRO[etap]), grzbiet = new T.Color(GRZBIET[etap]), krem = new T.Color(KREM);
 
-  const grupa = new T.Group(), tulow = new T.Group(), glowa = new T.Group();
+  const grupa = new T.Group(), cialo = new T.Group(), tulow = new T.Group(), glowa = new T.Group();
   grupa.scale.setScalar(skala);
-  grupa.add(tulow);
+  grupa.add(cialo);
+  cialo.add(tulow);
   tulow.add(glowa);
 
   // ── Tułów: zadek z udami, brzuszek, pierś ──
@@ -168,12 +169,16 @@ export function zbudujChomika(etap) {
     n.rotation.y = s * 0.2;
     owal(n, roz, [1.35, 0.8, 2.8], [0, 0, 0.6]);
     paluszki(n, -0.1, 3.2, 0.5, 0.8);
-    grupa.add(n);
+    cialo.add(n);
     tylne.push(n);
   }
 
   // Poza: siad 0 = na czterech łapach, 1 = słupek; krok 0..1 = siła chodu; mycie 0..1
-  function poza({ siad = 0, krok = 0, faza = 0, t = 0, mycie = 0, wech = 0, skret = 0, pije = 0, radosc = 0 }) {
+  function poza({ siad = 0, krok = 0, faza = 0, t = 0, mycie = 0, wech = 0, skret = 0, pije = 0, radosc = 0, tarza = 0 }) {
+    // tarzanie: obrót na plecki wokół środka tułowia i wiercenie się
+    const fik = tarza * (Math.PI + Math.sin(t * 6) * 0.55), SR = 5.6;
+    cialo.rotation.z = fik;
+    cialo.position.set(Math.sin(fik) * SR, (1 - Math.cos(fik)) * SR, 0);
     const kat = -1.0 * siad, oddech = Math.sin(t * 3) * 0.012;
     tulow.position.set(0, 5.6 + siad * 0.7 + krok * Math.abs(Math.sin(faza)) * 0.5, -5);
     tulow.rotation.set(kat + Math.sin(faza * 2) * 0.02 * krok, 0, Math.sin(faza) * 0.05 * krok);
@@ -190,7 +195,7 @@ export function zbudujChomika(etap) {
       uszy[i].rotation.x = -0.1 + Math.max(0, Math.sin(t * 1.3 + i * 0.4) - 0.96) * 8 * Math.sin(t * 40) * 0.3;
     });
     const mruga = t % 3.7 < 0.13 ? 0.1 : 1;
-    const wesole = Math.max(radosc, mycie) > 0.5;
+    const wesole = Math.max(radosc, mycie, tarza) > 0.5;
     oczy.forEach(([oko, luk]) => {
       oko.visible = !wesole;
       luk.visible = wesole;

@@ -13,22 +13,29 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 
 - Chomik ma być **zwierzątkiem**, nie kulką: podłużny tułów na 4 łapkach, osobna głowa z pyszczkiem i wąsami, siada słupka.
 - Sceneria wesoła, dla dzieci: pastele, łąka, drzewa, krzaki, domek-grzybek. **Bez tęczy**, tło ma być naturalne. Bez szarych krat.
+- Klatka ma przypominać prawdziwą, domową klatkę autora: duża, pełna trocin, z kuwetą z drobnym piaskiem i otwartym od góry słoikiem z piaskiem.
 
 ## Pliki
 - `index.html`, `style.css` — strona i przyciski.
 - `js/gra.js` — zachowanie, kamera, dotyk, serduszka. `window.CH` służy do testów.
 - `js/chomik.js` — model chomika i funkcja `poza({siad, krok, mycie, wech, pije, radosc, …})`.
-- `js/klatka.js` — sceneria, poidełko, `PRZESZKODY` (omijane przez chomika; dodaj tu każdy nowy duży przedmiot), `zaslony` (przedmioty robiące się przezroczyste, gdy zasłaniają chomika), `przyroda()` (drzewa, krzaki, pagórki dookoła; wysokie rzeczy dalej niż 215 od środka, bo bliżej krąży kamera).
+- `js/klatka.js` — sceneria, poidełko, `PRZESZKODY` (omijane przez chomika; dodaj tu każdy nowy duży przedmiot), `zaslony` (przedmioty robiące się przezroczyste, gdy zasłaniają chomika), `przyroda()` (drzewa, krzaki, pagórki dookoła; wysokie rzeczy dalej niż 290 od środka, bo bliżej krąży kamera).
+- `wys(x, z)` w `klatka.js` to wysokość trocin; chomik i nowe przedmioty muszą z niej korzystać. `KOPIEC`, `KUWETA`, `SLOIK` to położenie miejsc zabawy.
+- `js/drobinki.js` — lecące trociny i pył z piasku.
 - `vendor/three.min.js` (Three.js 0.188, bez budowania), `fonts/`.
 
-Po zmianie kodu podbij `?v=N` (index.html i importy w gra.js) oraz wersję w `<title>`.
+Po zmianie kodu podbij `?v=N` (index.html i importy w gra.js oraz drobinki.js) oraz wersję w `<title>`.
 Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader --enable-unsafe-swiftshader`, ekran 844×390.
 
 ## Praca w kilku czatach naraz
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v0.3)
+## Status (v0.4)
+- Klatka jest większa (160×90), z warstwą trocin i kopcem. Chomik kopie, chowa się pod trocinami, ryje i wystawia głowę.
+- Kuweta z piaskiem: chomik robi siusiu i kupki, kliknięcie w brudną sprząta, w czystą woła chomika.
+- Słoik z piaskiem: chomik wskakuje, tarza się na plecach i wyskakuje. Kliknięcie w słoik lub kopiec woła chomika.
+- Zbliżenie nie przerywa zabawy w trocinach i piasku, głaskanie tak.
 - Przeciągnięcie palcem lub myszką obraca widok wokół klatki, w zbliżeniu wokół chomika. Krótkie dotknięcie to nadal kliknięcie.
 - Domek i kołowrotek robią się przezroczyste, gdy zasłaniają chomika.
 - Dookoła klatki drzewa, krzaki i pagórki, bez tęczy.
