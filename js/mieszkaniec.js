@@ -22,7 +22,8 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
   let kop = null, gl = 0, vGl = 0; // zabawa w kopcu i głębokość zakopania
   let katPrzed = 0, zakret = 0;
   const cel = new T.Vector2(), D = new T.Vector2(), p = new T.Vector3(0, 0, 8), bokS = new T.Vector3();
-  const poza = { siad: 0, krok: 0, mycie: 0, wech: 0, pije: 0, radosc: 0, kuli: 0, macha: 0, otrzep: 0, lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: 0, siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0, galop: 0, ciag: 0, ziewa: 0, boczek: 0 };
+  const poza = { siad: 0, krok: 0, mycie: 0, wech: 0, pije: 0, radosc: 0, kuli: 0, macha: 0, otrzep: 0, lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: 0, siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0, galop: 0, ciag: 0, ziewa: 0, boczek: 0, wisi: 0 };
+  let chwyt = null; // brzeg, którego trzyma się przy wspinaniu
   let stanBoku = null; // które futerko myje i od jak dawna
   let zastyga = false, zryw = 1, postawa = null; // przystanek: nieruchomieje albo węszy; tempo bieżącego zrywu; postawa w słupku
 
@@ -55,7 +56,8 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     },
     kolowrotek: {
       stan: "biega", ile: 11, przed: () => przed(KOLO), get podloga() { return KOLO.bieg.y; },
-      droga: () => [{ x: KOLO.bieg.x, y: KOLO.bieg.y, z: KOLO.bieg.z, gora: 6 }],
+      droga: () => [{ x: KOLO.bieg.x, y: KOLO.bieg.y, z: KOLO.bieg.z, gora: 6, przezRant: true }],
+      powrot: () => ({ gora: 9, przezRant: true }),
     },
     kopiec: {
       stan: "kopiec", ile: 999, przed: () => {
@@ -287,6 +289,57 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     p.y = wys(p.x, p.z) - gl;
   }
 
+  // ── Wchodzenie przez brzeg ──
+  // Najwyższe miejsce między punktami a i c: brzeg naczynia, a w kołowrotku przednia obręcz.
+  const odwrotnie = new T.Quaternion(), promienW = new T.Raycaster(), wDolR = new T.Vector3(0, -1, 0);
+  function znajdzBrzeg(a, c) {
+    const dl = Math.hypot(c.x - a.x, c.z - a.z) || 1, kx = (c.x - a.x) / dl, kz = (c.z - a.z) / dl;
+    if (c.przezRant) {
+      const z = KOLO.bieg.z + 5 * KOLO.skala; // obręcz jest o tyle przed bieżnią
+      return { d: dl * Math.min(0.95, Math.max(0.05, (z - a.z) / (c.z - a.z))), y: KOLO.bieg.y + 1.2, dl, kx, kz };
+    }
+    const w = klatka.dodatki.naczynia, naj = { d: dl / 2, y: Math.max(a.y, c.y) + 2 };
+    let y = -1;
+    for (let d = 0; d <= dl; d += 0.6) {
+      promienW.set(q.set(a.x + kx * d, 60, a.z + kz * d), wDolR);
+      const t = promienW.intersectObjects(w, true).find((h) => !h.object.isSprite);
+      if (t && t.point.y > y) { y = t.point.y; naj.d = d; naj.y = y; }
+    }
+    return { ...naj, dl, kx, kz };
+  }
+  // Staje słupka przy brzegu, chwyta go łapkami, podciąga się, przewiesza na brzuszku i schodzi główką w dół.
+  function wspinaj(s, c, a, u, ku) {
+    const { smoothstep, lerp } = T.MathUtils, k = zw.skala, B = s.brzeg, wyz = (B.y - a.y) / k, wDol = (B.y - c.y) / k;
+    const duzy = smoothstep(wyz, 3, 12), stromo = smoothstep(wDol, 2, 11), przy = Math.max(0, B.d - (7 + 3.8 * duzy) * k);
+    // [chwila, droga, wysokość, pochylenie, siad, wisi, chwyt]
+    const K = [
+      [0, 0, a.y, 0, 0, 0, 0],
+      [0.16, przy, a.y, 0, duzy, 0, 1],
+      [0.3, przy + 0.6 * k, Math.max(a.y, B.y - 13.8 * k), 0, duzy, 0.25 * duzy, 1],
+      [0.52, B.d - 3 * k, Math.max(a.y, B.y - 2.6 * k), -0.35 * duzy, 0.1 * duzy, duzy, 1],
+      [0.68, B.d + 2.5 * k, B.y - 1.6 * k, 0.4 * stromo, 0, 0.8 * duzy, 0.5],
+      [0.85, Math.min(B.dl, B.d + 8.5 * k), s.nowe ? Math.max(c.y, B.y - 5.5 * k) : c.y + 2 * k * stromo, 0.6 * stromo, 0, 0.4 * stromo, 0],
+      [1, B.dl, c.y, 0, +!!s.nowe && !c.przezRant ? 0.8 : 0, 0, 0],
+    ];
+    const i = Math.max(0, Math.min(K.length - 2, K.findIndex((x) => x[0] > u) - 1)), n = u >= 1 ? K.length - 2 : i;
+    const w = (u - K[n][0]) / (K[n + 1][0] - K[n][0]), g = lerp(w, smoothstep(w, 0, 1), 0.7);
+    const [, d, y, kat, siad, wisi, ile] = K[n].map((v, j) => lerp(v, K[n + 1][j], g));
+    const szedl = Math.hypot(p.x - a.x, p.z - a.z);
+    p.set(a.x + B.kx * d, y, a.z + B.kz * d);
+    zw.grupa.rotation.x = kat;
+    if (u < 0.16 || u > 0.85) { ku.krok = 0.55; faza += zw.krokZaDroge(Math.max(0, d - szedl), 0, poza.krok); }
+    ku.siad = siad;
+    ku.wisi = wisi;
+    ku.skret = u > 0.17 && u < 0.32 ? Math.sin((u - 0.17) * 42) * 0.25 * duzy : 0; // zagląda przez brzeg
+    chwyt = { x: a.x + B.kx * B.d, y: B.y, z: a.z + B.kz * B.d, ile };
+  }
+  // miejsce chwytu w układzie zwierzątka
+  function chwytLokalnie() {
+    if (!chwyt?.ile) return null;
+    q.set(chwyt.x, chwyt.y, chwyt.z).sub(p).applyQuaternion(odwrotnie.copy(zw.grupa.quaternion).invert()).divideScalar(zw.skala);
+    return { x: q.x, y: q.y, z: q.z, ile: chwyt.ile, kat: -zw.grupa.rotation.x };
+  }
+
   // ── Kąpiel w piasku: myje łebek, drapie się pod paszkami, kręci się w kółko, tarza na pleckach i otrzepuje ──
   let turlanie = null; // { kat, strona }
   function kapiel(dt, ku, kat) {
@@ -344,7 +397,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     obroc(Math.PI / 2, dt, 8);
     kolowrotek.napedzaj(vB);
     ku.galop = smoothstep(tempo, 0.45, 0.8);
-    faza += zw.krokZaDroge(vB * dt, poza.galop);
+    faza += zw.krokZaDroge(vB * dt, poza.galop, poza.krok);
     // im szybciej biegnie, tym wyżej wspina się po bieżni
     const wspina = pochyl ? 0 : 0.2 * tempo + Math.sin(u * 3.1) * 0.05 * tempo, luz = 3.5 * zw.skala;
     p.x = bieg.x + Math.sin(wspina) * promien - Math.cos(wspina) * luz;
@@ -460,8 +513,9 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     }
     const ku = {
       siad: +["siedzi", "myje", "pije", "je"].includes(stan), krok: 0, mycie: +(stan === "myje"), wech: +(stan === "wacha"), pije: +(stan === "pije"),
-      radosc: +(radosc > 0), kuli: 0, macha: 0, otrzep: +(stan === "otrzep"), lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: +(stan === "spi"), siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0, galop: 0, ciag: 0, ziewa: 0, boczek: 0,
+      radosc: +(radosc > 0), kuli: 0, macha: 0, otrzep: +(stan === "otrzep"), lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: +(stan === "spi"), siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0, galop: 0, ciag: 0, ziewa: 0, boczek: 0, wisi: 0,
     };
+    chwyt = null;
     let ukryte = false;
     // przerwane fikołki wracają na łapki najkrótszą drogą
     if (stan !== "kapie" && stan !== "laskotki" && poza.przechyl > Math.PI) poza.przechyl -= Math.PI * 2;
@@ -498,24 +552,30 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
         const droga = Math.min(d, v * dt);
         p.x += kx * droga;
         p.z += kz * droga;
-        ku.galop = T.MathUtils.smoothstep(v / zw.predkosc, 0.8, 1.15); // dopiero gdy pędzi
-        faza += zw.krokZaDroge(droga, poza.galop);
+        ku.galop = zw.wspina ? (zryw > 1 && v > zw.predkosc * 0.5 ? 1 : 0) : T.MathUtils.smoothstep(v / zw.predkosc, 0.8, 1.15); // dopiero gdy pędzi
+        faza += zw.krokZaDroge(droga, poza.galop, poza.krok);
         ku.krok = Math.min(1, v / (zw.predkosc * 0.6));
         ku.wech = +(stoi && !zastyga);
         ku.czujny = +(stoi && zastyga);
       }
     } else v = 0;
 
-    if (stan !== "biega") { r.x -= r.x * Math.min(1, dt * 9); r.z -= r.z * Math.min(1, dt * 9); }
+    if (stan !== "biega" && !skok?.brzeg) { r.x -= r.x * Math.min(1, dt * 9); r.z -= r.z * Math.min(1, dt * 9); }
     if (stan === "skacze") {
       const s = skok, c = s.droga[s.i], a = s.z0;
       obroc(c.kat ?? Math.atan2(c.x - a.x, c.z - a.z), dt, 12); // kat: np. pod daszek wchodzi tyłem
+      const przezBrzeg = zw.wspina && (c.brzeg !== undefined || c.przezRant);
+      if (przezBrzeg && !s.brzeg) {
+        s.brzeg = znajdzBrzeg(a, c);
+        s.ile = 1.5 + 1.3 * T.MathUtils.smoothstep((s.brzeg.y - a.y) / zw.skala, 4, 15);
+      }
       s.ile ??= c.ile ? c.ile : c.brzeg !== undefined ? 0.85 : !c.gora ? 1.5 : 0.36 + Math.hypot(c.x - a.x, c.z - a.z) * 0.007;
       s.t += dt / (s.t < 0 ? 1 : s.ile);
-      if (s.t < 0) { ku.kuli = 1; ku.siad = +(!!c.siad || !!c.wstaje); }
+      if (s.t < 0) { ku.kuli = +!przezBrzeg; ku.siad = +(!!c.siad || !!c.wstaje); }
       else {
         const u = Math.min(1, s.t);
-        if (c.brzeg !== undefined) {
+        if (przezBrzeg) wspinaj(s, c, a, u, ku);
+        else if (c.brzeg !== undefined) {
           // nad brzegiem: najpierw w górę, potem na drugą stronę i w dół
           const { smoothstep } = T.MathUtils, w = smoothstep(u, 0.14, 0.74), szczyt = c.brzeg + 2.5, wGore = smoothstep(u, 0, 0.34), wDol = smoothstep(u, 0.72, 1);
           p.set(a.x + (c.x - a.x) * w, wDol > 0 ? szczyt + (c.y - szczyt) * wDol : a.y + (szczyt - a.y) * wGore, a.z + (c.z - a.z) * w);
@@ -532,8 +592,8 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
           ku.lot = Math.max(-1, Math.min(1, (c.y - a.y) / 25 + (1 - 2 * u) * 0.9));
         }
         if (u === 1) {
-          zw.ugnij(1);
-          if (++s.i < s.droga.length) Object.assign(s, { t: -(c.postoj ?? 0.2), z0: p.clone(), ile: undefined });
+          zw.ugnij(przezBrzeg ? 0.4 : 1);
+          if (++s.i < s.droga.length) Object.assign(s, { t: -(c.postoj ?? 0.2), z0: p.clone(), ile: undefined, brzeg: undefined });
           else {
             miejsce = s.nowe;
             skok = null;
@@ -605,8 +665,8 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     for (const k in ku) poza[k] += (ku[k] - poza[k]) * Math.min(1, dt * (["lot", "kuli", "ped", "czujny"].includes(k) ? 18 : k === "krok" ? 11 : k === "boczek" ? 4.5 : 7));
     // zerka na gracza, z bliska częściej
     const gracz = { bok: roznica(doKamery, r.y) - poza.skret, gora: Math.atan2(swiat.kamera.y - p.y - 15 * zw.skala, Math.hypot(swiat.kamera.x - p.x, swiat.kamera.z - p.z)), chec: blisko ? 0.55 : 0.25 };
-    zw.poza({ ...poza, faza, zakret, t, gracz }, dt);
     zw.grupa.position.copy(p);
+    zw.poza({ ...poza, faza, zakret, t, gracz, chwyt: chwytLokalnie() }, dt);
     zw.grupa.visible = !ukryte;
     zw.puszek(swiat.wlos - swiat.wlos * T.MathUtils.smoothstep(swiat.kamera.distanceTo(p) / zw.skala, 130, 300)); // włoski tylko z bliska
     sen(dt, t, poza.spi > 0.8, p.x + Math.sin(r.y) * 14 * zw.skala, p.y + 11 * zw.skala, p.z + Math.cos(r.y) * 14 * zw.skala, zw.skala);

@@ -441,6 +441,7 @@ export function zbudujZwierzatko(g, etap) {
   grupa.scale.setScalar(skala);
 
   // ── Ruch ──
+  const dlugoscKroku = (krok, galop) => g.krok * lerp(0.75, 1.05, krok) * (1 + SUS * galop); // wolniej = krótsze kroczki
   const spr = { ugiecie: sprezyna(320, 15), skretT: sprezyna(70, 13), glX: sprezyna(110, 15), glY: sprezyna(110, 15), glZ: sprezyna(70, 13), ucho: sprezyna(220, 11), ogon: sprezyna(30, 6) };
   const zycie = noweZycie();
   let zwrotGlowy = 0;
@@ -448,9 +449,9 @@ export function zbudujZwierzatko(g, etap) {
   // krok jednej łapki: przez część `stoi` stoi na ziemi i cofa się względem ciała, potem przenosi się do przodu; dl = droga ciała w całym cyklu
   const stawiaj = (faza, dl, stoi) => {
     const f = (((faza / (Math.PI * 2)) % 1) + 1) % 1, zasieg = dl * stoi;
-    if (f < stoi) return [zasieg * 0.5 - f * dl, 0];
+    if (f < stoi) return [zasieg * 0.5 - f * dl, 0, smoothstep(f / stoi, 0.7, 1)]; // na koniec odbija się z paluszków
     const u = (f - stoi) / (1 - stoi);
-    return [zasieg * (smoothstep(u, 0, 1) - 0.5), Math.sin(u * Math.PI)];
+    return [zasieg * (smoothstep(u, 0, 1) - 0.5), Math.sin(u * Math.PI), 1 - smoothstep(u, 0, 0.45)];
   };
 
   // Jedna skóra: ramię i przedramię zginają się w łokciu między barkiem a dłonią, udo idzie za stopą.
@@ -536,11 +537,12 @@ export function zbudujZwierzatko(g, etap) {
   // czujny = nagle zastyga i nasłuchuje (na czterech łapkach unosi jedną, w słupku się wyciąga), ped = -1..1 hamuje/rusza z miejsca,
   // galop = bieg susami: przednie łapki sięgają razem, potem tylne, a ciałko się wyciąga i zbiera,
   // ciag = przeciąganie z łapkami daleko z przodu, ziewa = otwarty pyszczek, boczek = -1..1 myje futerko na boku,
+  // chwyt = { x, y, z, ile, kat }: brzeg, którego trzymają się przednie łapki (w jednostkach zwierzątka), wisi = tylne łapki w powietrzu,
   // gracz = { bok, gora, chec }: skąd patrzy gracz (zycie.js),
   // drapie = -1..1 tylna łapka drapie pod paszką (znak: która strona), zwin = zwinięcie brzuszkiem do środka
   function poza({ t = 0, siad = 0, krok = 0, faza = 0, mycie = 0, wech = 0, pije = 0, radosc = 0, kuli = 0, macha = 0, otrzep = 0,
     zakret = 0, lot = 0, przechyl = 0, wygiecie = 0, skret = 0, drapie = 0, zwin = 0, spi = 0, siega = 0, je = 0, kes = 0, policzki = 0,
-    czujny = 0, ped = 0, gracz = null, smutek = 0, czapka = 0, galop = 0, ciag = 0, ziewa = 0, boczek = 0 }, dt = 0) {
+    czujny = 0, ped = 0, gracz = null, smutek = 0, czapka = 0, galop = 0, ciag = 0, ziewa = 0, boczek = 0, wisi = 0, chwyt = null }, dt = 0) {
     const bok = Math.abs(boczek);
     siega *= 1 - (g.glowaSkala[etap] - 1) * 1.5; // maluszek ledwie sięga nad brzeg miski
     const sin = Math.sin, cos = Math.cos, drap = Math.abs(drapie), skrob = sin(t * 38) * drap;
@@ -589,6 +591,16 @@ export function zbudujZwierzatko(g, etap) {
       szyja.rotation.x -= je * 0.12;
     }
 
+    if (bryla) { // w chodzie idzie nisko, barki i biodra kołyszą się na zmianę, a główka płynie prosto
+      const ch = krok * (1 - galop);
+      biodra.position.y -= ch * 0.55;
+      biodra.position.x = sin(faza + 0.4) * 0.28 * ch;
+      biodra.rotation.y += sin(faza) * 0.05 * ch;
+      piers.rotation.z += sin(faza + 1.4) * 0.05 * ch;
+      glowa.rotation.y += sin(faza) * 0.07 * ch;
+      glowa.position.y += ch * 0.35;
+    }
+
     // łapki
     biodra.updateMatrix();
     piers.updateMatrix();
@@ -596,9 +608,9 @@ export function zbudujZwierzatko(g, etap) {
     szyja.updateMatrix();
     glowa.updateMatrix();
     M3.multiplyMatrices(M1, szyja.matrix).multiply(glowa.matrix);
-    const dl = g.krok * krok * (1 + SUS * galop), stoi = 0.5 - 0.12 * galop;
+    const dl = bryla ? dlugoscKroku(krok, galop) * smoothstep(krok, 0, 0.3) : g.krok * krok * (1 + SUS * galop), stoi = lerp(bryla ? 0.64 : 0.5, 0.38, galop);
     for (const { stopa, ramie, s } of przednie) {
-      const [kz, ky] = stawiaj(faza + (s > 0 ? lerp(Math.PI, 0.55, galop) : 0), dl, stoi);
+      const [kz, ky, od] = stawiaj(faza + (bryla ? lerp(s > 0 ? Math.PI * 1.5 : Math.PI / 2, s > 0 ? 0.55 : 0, galop) : s > 0 ? lerp(Math.PI, 0.55, galop) : 0), dl, stoi);
       ziemia.set(s * (rece?.stopa[0] ?? szer) * (1 - spi * 0.25), 0.6 + ky * (1.7 + galop * 0.5) * krok - lot * 0.6, (rece ? rece.stopa[1] + BIODRA_Z : 4.9) + spi * 3.6 + kz + Math.abs(lot) * 2.2 + wech * 0.3 + ky * galop * 2.4 + galop * 0.8 + ciag * 4.6);
       if (czujny && s === zy.lapka) { // znieruchomiał z uniesioną łapką
         const w = czujny * (1 - krok) * (1 - spi);
@@ -625,6 +637,11 @@ export function zbudujZwierzatko(g, etap) {
       stopa.position.copy(ziemia);
       stopa.rotation.set(Math.max(siad, macha) * 0.5 - mycie * 0.9 - ky * 0.5 * krok, 0, 0);
       if (bryla) {
+        stopa.rotation.x += od * 0.45 * krok;
+        if (chwyt?.ile > 0) { // trzyma się brzegu
+          stopa.position.lerp(ziemia2.set(chwyt.x + s * 2.7, chwyt.y + 0.55, chwyt.z).sub(cialo.position), chwyt.ile);
+          stopa.rotation.x = lerp(stopa.rotation.x, chwyt.kat + 0.3, chwyt.ile);
+        }
         lapkaPrzyGlowie(receB[s < 0 ? 0 : 1], t, mycie, je, kes);
         continue;
       }
@@ -647,9 +664,14 @@ export function zbudujZwierzatko(g, etap) {
     czaszka.scale.set(1 + policzki * 0.11, 1, 1);
     for (const p of policzkiB) p.scale.setScalar(1 + policzki * 0.22);
     for (const { stopa, udo, s } of tylne) {
-      const [kz, ky] = stawiaj(faza + (s > 0 ? lerp(0, Math.PI + 0.35, galop) : Math.PI), dl, stoi);
+      const [kz, ky, od] = stawiaj(faza + (bryla ? lerp(s > 0 ? Math.PI : 0, Math.PI + (s > 0 ? 0.35 : 0), galop) : s > 0 ? lerp(0, Math.PI + 0.35, galop) : Math.PI), dl, stoi);
       stopa.position.set(s * (rece?.tyl[0] ?? szerT), 0.75 + ky * 1.5 * krok + macha * (1.2 + sin(t * 15 + s * 2)) - zwin * 2.4, (rece ? rece.tyl[1] + BIODRA_Z : -3.8) + siad * 1.7 + kz - Math.abs(lot) * 2.4 - ky * galop * 1.6 - ciag * 0.8);
       stopa.rotation.x = ky * 0.5 * krok + Math.abs(lot) * 0.7 - macha * 0.5;
+      if (bryla) {
+        stopa.rotation.x += od * 0.55 * krok + wisi * (0.9 + sin(t * 16 + s * 1.6) * 0.35);
+        stopa.position.y += od * 0.35 * krok - wisi * (1.6 + sin(t * 16 + s * 1.6) * 0.9); // wisząc na brzegu przebiera nóżkami
+        stopa.position.z -= wisi * 2.4;
+      }
       // drapanie: łapka unosi się w bok pod paszkę i szybko skrobie
       const d = clamp(drapie * s, 0, 1);
       if (udo) udo.visible = d > 0.05;
@@ -757,7 +779,8 @@ export function zbudujZwierzatko(g, etap) {
       }
     },
     predkosc: g.predkosc[etap],
-    krokZaDroge: (droga, galop = 0) => (droga / (g.krok * (1 + SUS * galop) * skala)) * Math.PI * 2, // faza chodu z przebytej drogi, żeby łapki się nie ślizgały
+    wspina: !!bryla, // umie wchodzić przez brzeg na łapkach
+    krokZaDroge: (droga, galop = 0, krok = 1) => (droga / ((bryla ? dlugoscKroku(krok, galop) : g.krok * (1 + SUS * galop)) * skala)) * Math.PI * 2, // faza chodu z przebytej drogi, żeby łapki się nie ślizgały
     ugnij: (sila = 1) => (spr.ugiecie.v -= 3 * sila), // lądowanie, podskok z radości
     usun() {
       grupa.removeFromParent();

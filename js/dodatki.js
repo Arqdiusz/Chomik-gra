@@ -232,7 +232,7 @@ export function zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, po
 
   const kierunek = new T.Vector2();
   return {
-    toaleta, kolowrotek, wybrane, ustawDodatek, ustawKarme, ustawPiasek,
+    naczynia: [kuweta, wanienka], toaleta, kolowrotek, wybrane, ustawDodatek, ustawKarme, ustawPiasek,
     // ożywia tło i chowa jego wysokie ozdoby, gdy kamera przelatuje obok nich
     ruch(dt, t, kamera, blisko) {
       kolowrotek.ruch(dt);
