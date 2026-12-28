@@ -14,8 +14,13 @@ body.urzadzanie #glos{display:none}
 #smakolyk{right:max(16px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:88px;height:88px;padding:12px;border-radius:50%}
 /* telefon w pionie: chomik podbiega, przepycha telefon na bok i cieszy się na nim. Całość trwa --o; obrazki: ikony/obroc/zrob.cjs */
 #obroc{--o:8s;display:none;position:fixed;inset:0;z-index:5;overflow:hidden;background:#a4e57a url(ikony/obroc/laka.webp) center 62%/cover}
-#obroc .napis{position:absolute;top:max(9vh,env(safe-area-inset-top) + 16px);left:50%;translate:-50%;padding:12px 28px 14px;border-radius:99px;background:#fff6ec;border:5px solid #ff9db4;box-shadow:0 5px 0 #e97f9a,0 10px 18px #3a4a2a44;color:#c94f72;font-size:clamp(26px,7.6vw,54px);white-space:nowrap;animation:o-napis 2s ease-in-out infinite}
+#obroc .napis{position:absolute;top:max(9vh,env(safe-area-inset-top) + 16px);left:50%;translate:-50%;display:flex;align-items:center;gap:.45em;padding:8px 26px 9px 18px;border-radius:99px;background:#fff6ec;border:5px solid #ff9db4;box-shadow:0 5px 0 #e97f9a,0 10px 18px #3a4a2a44;color:#c94f72;font-size:clamp(26px,7.6vw,54px);white-space:nowrap;animation:o-napis 2s ease-in-out infinite}
 .scenka{position:absolute;left:50%;bottom:20vh;width:360px;height:300px;margin-left:-180px;scale:min(calc(100vw / 380px),1.7);transform-origin:50% 100%}
+/* znaczek: telefon obraca się w stronę strzałek */
+.napis svg{width:2em;height:2em;overflow:visible;fill:none;stroke:#c94f72;stroke-linecap:round;stroke-linejoin:round}
+.strzalki{stroke:#ff8fa9;stroke-width:4.500}
+.obraca{stroke-width:4;transform-origin:32px 32px;animation:o-znak 2.600s ease-in-out infinite}
+.obraca rect{fill:#8fd0f5}
 @supports not (scale:min(calc(100vw / 380px),1.7)){.scenka{scale:1.02}}
 .scenka>*,.skok>*{position:absolute}
 .telefon{left:150px;bottom:0;width:116px;height:232px;animation:o-telefon var(--o) infinite}
@@ -39,6 +44,7 @@ body.urzadzanie #glos{display:none}
 .s3{--x:96px;animation-delay:.12s}
 .pyl{left:262px;bottom:-6px;width:56px;opacity:0;animation:o-pyl var(--o) infinite}
 @keyframes o-napis{50%{transform:scale(1.05)}}
+@keyframes o-znak{0%,22%{transform:none}52%,84%{transform:rotate(90deg)}100%{transform:none}}
 @keyframes o-klatki{to{transform:translateX(-100%)}}
 @keyframes o-idzie{0%{transform:translateX(-190px)}16%,18%{transform:translateX(47px)}21%{transform:translateX(57px)}24%{transform:translateX(50px)}29%{transform:translateX(65px)}32%{transform:translateX(55px)}38%,43%{transform:translateX(80px)}49%,86%{transform:translateX(105px)}88%{transform:translateX(105px)}100%{transform:translateX(330px)}}
 @keyframes o-skok{0%,43%{transform:none;animation-timing-function:ease-out}46.500%{transform:translateY(-178px);animation-timing-function:ease-in}50%,54%{transform:translateY(-90px);animation-timing-function:ease-out}57%{transform:translateY(-124px);animation-timing-function:ease-in}60%,63%{transform:translateY(-90px);animation-timing-function:ease-out}66%{transform:translateY(-124px);animation-timing-function:ease-in}69%,74%{transform:translateY(-90px);animation-timing-function:ease-out}77%{transform:translateY(-118px);animation-timing-function:ease-in}80%,85%{transform:translateY(-90px);animation-timing-function:ease-in}90%,100%{transform:none}}
