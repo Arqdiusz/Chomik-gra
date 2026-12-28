@@ -173,6 +173,11 @@ function celuj(e) {
 function dotkniecie(e) {
   celuj(e);
   const { zw, pozycja: p } = pupil, { blisko } = swiat;
+  // gdy chomik siedzi w kopcu, kliknięcie w kopiec go zaczepia
+  if (pupil.kop && trafiony(p.x, pupil.gruntY() + zw.wysokosc * 0.3, p.z, KOPIEC.r * 0.75)) {
+    if (pupil.zaczepWKopcu() === "wyskok") for (let i = 0; i < 4; i++) serduszko(i);
+    return;
+  }
   // hojny obszar trafienia, żeby dziecko łatwo kliknęło także maluszka
   if (trafiony(p.x, pupil.gruntY() + zw.wysokosc * 0.45, p.z, Math.max(10, zw.wysokosc * 0.6))) {
     if (!blisko) return przybliz(true);
