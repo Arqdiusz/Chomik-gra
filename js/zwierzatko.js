@@ -453,7 +453,7 @@ export function zbudujZwierzatko(g, etap) {
     if (w < 0.001) return;
     let przodem = 0; // przy samym pyszczku paluszki leżą obok siebie, do przodu
     if (je > mycie) {
-      naGl.set(s * (1.05 + 0.75 * kes), -4.35 + Math.sin(t * 21) * 0.1, 6.5);
+      naGl.set(s * (1.05 + 0.75 * kes), -4.15 + Math.sin(t * 21) * 0.1, 6.35);
       nGl.set(s, -0.35, 0.1).normalize();
     } else {
       const pociera = smoothstep(Math.sin(t * 1.25), -0.5, 0), f = (((t * 1.25 + (s > 0 ? 0.5 : 0)) % 1) + 1) % 1;
@@ -560,8 +560,11 @@ export function zbudujZwierzatko(g, etap) {
       mycie * sin(t * 4.5) * 0.2 + radosc * sin(t * 8) * 0.13 - gY * 0.12 + gZ + boczek * 0.3 - drz * 0.25 - drapie * 0.3 + skrob * 0.05);
 
     if (bryla) { // do mycia i jedzenia chyli główkę do łapek
-      glowa.rotation.x += mycie * 0.3 + je * 0.16;
-      glowa.position.y -= mycie * 0.7 + je * 0.3;
+      glowa.rotation.x += mycie * 0.3 + je * 0.06;
+      glowa.position.y -= mycie * 0.7 + je * 0.5;
+      biodra.rotation.x += je * 0.2; // jedząc garbi się nad chrupką
+      piers.rotation.x += je * 0.16;
+      szyja.rotation.x -= je * 0.12;
     }
 
     // łapki
@@ -656,7 +659,7 @@ export function zbudujZwierzatko(g, etap) {
     wasy.forEach(([w, z, s], i) => (w.rotation.z = z + s * (zy.was * (0.09 + (i % 3) * 0.02) + zy.niuch * 0.06)));
     nos.scale.x = nosR[0] * (1 + zy.nos * 0.09);
     nos.scale.y = nosR[1] * (1 - zy.nos * 0.07);
-    nos.position.y = nosY + zy.nos * 0.1 + zy.niuch * 0.06;
+    nos.position.y = nosY + (bryla ? je * sin(t * 21) * 0.06 : 0) + zy.nos * 0.1 + zy.niuch * 0.06;
     const og = spr.ogon.do(-zk * 0.8, dt);
     ogon.forEach((o, i) => {
       const n = ogon.length, fala = n > 1 ? 1 / Math.sqrt(n) : 0.6;
@@ -665,7 +668,7 @@ export function zbudujZwierzatko(g, etap) {
     });
 
     for (const o of galki) o.rotation.set(zy.oko.x, zy.oko.y, 0);
-    const wesole = Math.max(radosc, mycie, macha, otrzep, drap, je) > 0.5;
+    const wesole = Math.max(radosc, mycie, macha, otrzep, drap, bryla ? 0 : je) > 0.5; // żywy chomik je z otwartymi oczami
     const zamkniete = spi > 0.5 || ziewa > 0.45 || bok > 0.6;
     const zamk = wesole || zamkniete ? 1 : Math.max(1 - zy.powieka, smutek * 0.4, ziewa);
     for (const [o, k] of powieki) o.rotation.x = k > 0 ? lerp(-1.15, 0.78, zamk) : lerp(1.45, 0.8, zamk);
@@ -688,7 +691,10 @@ export function zbudujZwierzatko(g, etap) {
       paszcza.scale.set(0.55 + 0.45 * ziewa, ziewa, 0.4 + 0.6 * ziewa);
       zuchwa.position.y = -3.3 * ziewa; // broda opada razem z pyszczkiem
     }
-    for (const l of linie) l.visible = ziewa < 0.12;
+    for (const l of linie) {
+      l.visible = ziewa < 0.12;
+      if (bryla) l.position.y = je * (0.5 + 0.5 * sin(t * 21)) * -0.16; // żuje
+    }
     jezyk.visible = pije > 0.5;
     jezyk.scale.z = 0.7 + sin(t * 12) * 0.4;
   }
