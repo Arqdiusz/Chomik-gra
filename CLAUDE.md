@@ -12,7 +12,7 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 - Czcionka: Fredoka. Nie używać Ranchers (z gry o jamniku).
 
 - Chomik ma być **zwierzątkiem**, nie kulką: podłużny tułów na 4 łapkach, osobna głowa z pyszczkiem i wąsami, siada słupka.
-- Sceneria wesoła, dla dzieci: pastele, łąka, drzewa, krzaki, domek-grzybek. **Bez tęczy**, tło ma być naturalne. Bez szarych krat.
+- Sceneria wesoła, dla dzieci: pastele, łąka, drzewa, krzaki, drewniany domek z bali (autor wybrał go zamiast grzybka). **Bez tęczy**, tło ma być naturalne. Bez szarych krat.
 - Klatka ma przypominać prawdziwą, domową klatkę autora: duża, pełna trocin, z kuwetą z drobnym piaskiem i otwartym od góry słoikiem z piaskiem.
 
 ## Pliki
@@ -21,7 +21,7 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 - `js/chomik.js` — model chomika i funkcja `poza({siad, krok, mycie, wech, pije, radosc, …})`.
 - `js/klatka.js` — sceneria, poidełko, `PRZESZKODY` (omijane przez chomika; dodaj tu każdy nowy duży przedmiot), `zaslony` (przedmioty robiące się przezroczyste, gdy zasłaniają chomika), `przyroda()` (drzewa, krzaki, pagórki dookoła; wysokie rzeczy dalej niż 290 od środka, bo bliżej krąży kamera).
 - `wys(x, z)` w `klatka.js` to wysokość trocin; chomik i nowe przedmioty muszą z niej korzystać. `KOPIEC`, `KUWETA`, `SLOIK` to położenie miejsc zabawy.
-- `js/domki.js` — propozycje domku (jabłko, drewniany, kokos, pieniek), jeszcze nieużywane w grze. Podgląd: `szkice/domki.html?domek=kokos&ujecie=klatka`.
+- `js/domek.js` — drewniany domek.
 - `js/drobinki.js` — lecące trociny i pył z piasku.
 - `vendor/three.min.js` (Three.js 0.188, bez budowania), `fonts/`.
 
@@ -44,10 +44,9 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Kliknięcie w chomika przybliża, kolejne to głaskanie (serduszka, wesołe oczy), ✕ wraca.
 - Kliknięcie w poidełko dolewa wody i woła chomika. Rurka dopasowuje wysokość do etapu wzrostu.
 - Trzy etapy wzrostu, przełączane przyciskiem testowym. W pionie prośba o obrócenie telefonu.
-- Gotowe są cztery szkice nowego domku (autor nie chce grzybka), gra jest bez zmian.
+- Drewniany domek z turkusowym dachem, kominem i okienkiem-serduszkiem stoi w miejscu grzybka.
 
 ## Do zrobienia
-- Po wyborze autora wstawić domek z `js/domki.js` w miejsce grzybka w `klatka.js`, resztę propozycji i `szkice/` usunąć, poprawić „domek-grzybek” w Stylu.
 - Poczekać na uwagi autora po teście na telefonie (wygląd, płynność, wygoda obracania).
 - Ustalić, od czego chomik rośnie (czas, karmienie, zabawa) i usunąć przycisk testowy.
 - Pomysły: jedzenie z miski, spanie w domku, bieg w kołowrotku, dźwięki.

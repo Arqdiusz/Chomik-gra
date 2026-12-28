@@ -1,6 +1,7 @@
 // Sceneria: łąka z drzewami i krzakami, kolorowa kuweta, trociny z kopcem,
-// domek-grzybek, kołowrotek, miska, poidełko, kuweta i słoik z piaskiem.
+// drewniany domek, kołowrotek, miska, poidełko, kuweta i słoik z piaskiem.
 import * as T from "../vendor/three.min.js";
+import { zbudujDomek } from "./domek.js?v=4";
 
 export const POL = 80, GLEB = 45; // połowa szerokości i głębokości wybiegu
 export const POIDLO = { x: POL - 1, z: 4 };
@@ -122,32 +123,11 @@ export function zbudujKlatke(scena) {
   platki.receiveShadow = true;
   scena.add(platki);
 
-  // ── Domek-grzybek ──
-  const dom = new T.Group();
+  // ── Drewniany domek ──
+  const dom = zbudujDomek();
   dom.position.set(-55, 0, -24);
-  scena.add(dom);
-  const profil = [[0, 0], [13, 0], [13.5, 3], [12.2, 9], [11.4, 16], [0, 17]].map(([x, y]) => new T.Vector2(x, y));
-  dodaj(new T.LatheGeometry(new T.SplineCurve(profil.slice(1, 5)).getPoints(20), 40), mat(0xfff6e6, { side: T.DoubleSide }), 0, 0, 0, dom);
-  dodaj(new T.SphereGeometry(19, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), 0xff7f8e, 0, 14.5, 0, dom).scale.y = 0.78;
-  const spod = dodaj(new T.SphereGeometry(19, 40, 12), 0xffe6e0, 0, 14.5, 0, dom);
-  spod.scale.y = 0.1;
-  for (const [a, b, r] of [[0.1, 0.75, 3.6], [0.9, 0.95, 2.7], [-0.75, 0.9, 3], [0.55, 0.3, 2.6], [-0.35, 0.28, 2.3], [2, 0.7, 3.4], [-2, 0.7, 3.4]]) {
-    const n = new T.Vector3(Math.sin(a) * Math.sin(b * 1.4), Math.cos(b * 1.4), Math.cos(a) * Math.sin(b * 1.4));
-    const k = dodaj(kula(r), 0xffffff, n.x * 18.6, 14.5 + n.y * 18.6 * 0.78, n.z * 18.6, dom);
-    k.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), n);
-    k.scale.z = 0.25;
-  }
-  const luk = (w, h) => {
-    const s = new T.Shape();
-    s.moveTo(-w, 0); s.lineTo(-w, h); s.absarc(0, h, w, Math.PI, 0, true); s.lineTo(w, 0);
-    return s;
-  };
-  const drzwi = new T.Group();
-  drzwi.position.set(0, 0, 12.2);
-  dom.add(drzwi);
-  dodaj(new T.ExtrudeGeometry(luk(7.4, 5.4), { depth: 1.2, bevelSize: 0.5, bevelThickness: 0.5 }), 0xffc27a, 0, 0, 0, drzwi);
-  dodaj(new T.ShapeGeometry(luk(5.8, 5)), new T.MeshBasicMaterial({ color: 0x8a5a4a }), 0, 0, 1.9, drzwi, false);
   dom.rotation.y = 0.35;
+  scena.add(dom);
 
   // ── Kołowrotek ──
   const kolo = new T.Group();
@@ -217,7 +197,7 @@ export function zbudujKlatke(scena) {
   };
   // duże przedmioty, które mogą zasłonić chomika: środek, promień, grupa
   const zaslony = [
-    { srodek: new T.Vector3(-55, 13, -24), r: 19, grupa: dom },
+    { srodek: new T.Vector3(-55, 15, -24), r: 19, grupa: dom },
     { srodek: new T.Vector3(46, 16, -31), r: 16, grupa: stojak },
   ];
   // ── Kuweta z drobnym piaskiem: na siusiu i kupki ──
