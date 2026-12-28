@@ -1,9 +1,9 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=22";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=22";
-import { nowySen } from "./sen.js?v=22";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=22";
+import { GATUNKI } from "./gatunki.js?v=23";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=23";
+import { nowySen } from "./sen.js?v=23";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=23";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -14,6 +14,7 @@ const KAPIEL = { myje: 0.6, drapie: 4, drugaLapka: 5.9, kreci: 7.8, turla: 9.6, 
 
 export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", etap = 0, opieka }) {
   const { poidelko, miska, toaleta, przesunKopiec, kolowrotek } = klatka, sen = nowySen(scena);
+  let ostatniChlap = null;
   let zw, stan = "siedzi", czas = 2, poCelu = null, radosc = 0, blisko = false;
   let miejsce = null, skok = null; // gdzie teraz jest (kuweta, wanienka, kopiec) i ewentualny skok
   let v = 0, faza = 0, doPrzerwy = 2, przerwa = 0, najblizej = 0, bezPostepu = 0; // chód: prędkość, faza łapek, krótkie przystanki
@@ -285,6 +286,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     const chlap = (ile, sila) => {
       if (Math.random() > dt * ile) return;
       const bok = r.y + (Math.random() < 0.5 ? 1 : -1) * Math.PI / 2;
+      ostatniChlap = { kat: bok }; // dla obrazka kłębu piasku
       drobinki.sypnij(p.x + Math.sin(bok) * 4 * zw.skala, WANIENKA.podloga + 1.5, p.z + Math.cos(bok) * 4 * zw.skala, { piasek: true, kierunek: bok, rozrzut: 0.6, sila, duze: 1.3 });
     };
     ku.siad = 1;
@@ -500,6 +502,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
   return {
     ruch, ustawEtap, idzDo, idzPic, idzJesc, nowyStan, losujCel,
     pozycja: p,
+    get chlap() { return ostatniChlap; },
     get cel() { return [cel.x, cel.y, poCelu]; },
     get stan() { return stan; }, get czas() { return czas; }, get zw() { return zw; }, get kop() { return kop; },
     get chrupie() { return stan === "je" && poza.kes > 0.05 && poza.kes < 0.98; },

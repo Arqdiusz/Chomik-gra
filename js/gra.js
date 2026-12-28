@@ -1,18 +1,18 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=22";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=22";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=22";
-import { zbudujDrobinki } from "./drobinki.js?v=22";
-import { KATALOG } from "./dodatki.js?v=22";
-import { nowaOpieka } from "./opieka.js?v=22";
-import { nowySklep } from "./sklep.js?v=22";
-import { otoczenie } from "./otoczenie.js?v=22";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=22";
-import { noweEfekty } from "./efekty.js?v=22";
-import { pelnyEkran } from "./ekran.js?v=22";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=22";
-import { TROCINY } from "./dodatki/trociny.js?v=22";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=22";
+import { GATUNKI } from "./gatunki.js?v=23";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=23";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=23";
+import { zbudujDrobinki } from "./drobinki.js?v=23";
+import { KATALOG } from "./dodatki.js?v=23";
+import { nowaOpieka } from "./opieka.js?v=23";
+import { nowySklep } from "./sklep.js?v=23";
+import { otoczenie } from "./otoczenie.js?v=23";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=23";
+import { noweEfekty } from "./efekty.js?v=23";
+import { pelnyEkran } from "./ekran.js?v=23";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=23";
+import { TROCINY } from "./dodatki/trociny.js?v=23";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=23";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -151,13 +151,16 @@ function nagroda(ile, x, y, z) {
   odswiez();
 }
 // kąpiel kłębi piaskiem i kończy się pianką, przy jedzeniu wyskakują nasionka
-let stanPrzed = "", nastepnyEfekt = 0;
+let stanPrzed = "", nastepnyEfekt = 0, ostatniChlap = null;
 function efektyZachowan(t) {
   const { zw, pozycja: p } = pupil, k = zw.skala, stan = pupil.stan;
-  if (stan === "kapie" && t > nastepnyEfekt) {
-    nastepnyEfekt = t + 0.9;
-    const strona = Math.random() < 0.5 ? -1 : 1;
-    efekty.pusc("piasek", p.x + strona * 11 * k, WANIENKA.podloga + rnd(8, 12), p.z + 6, { s: rnd(6, 9) * k, vx: strona * 7, vy: 4, ile: 0.9, kolysz: 0, rosnie: 0.5 });
+  // kłąb leci tam, gdzie chomik właśnie chlapnął piaskiem
+  const ch = pupil.chlap;
+  if (stan === "kapie" && ch && ch !== ostatniChlap && t > nastepnyEfekt) {
+    nastepnyEfekt = t + 0.45;
+    ostatniChlap = ch;
+    const dx = Math.sin(ch.kat), dz = Math.cos(ch.kat);
+    efekty.pusc("piasek", p.x + dx * 11 * k, WANIENKA.podloga + rnd(8, 12), p.z + dz * 11 * k + 3, { s: rnd(6, 9) * k, vx: dx * 9, vz: dz * 9, vy: 4, ile: 0.8, kolysz: 0, rosnie: 0.5 });
   }
   if (stan === "je" && t > nastepnyEfekt) {
     nastepnyEfekt = t + 1.4;
@@ -523,7 +526,7 @@ renderer.setAnimationLoop((ms) => {
   kratka.ruch(dt, kamera.position);
   klatka.dodatki.ruch(dt, t, kamera.position, swiat.blisko);
   efektyZachowan(t);
-  efekty.ruch(dt);
+  efekty.ruch(dt, kamera);
   renderer.render(scena, kamera);
   sklep.ruch();
   pomoce.ruch(sklep.wlaczony ? "sklep" : swiat.blisko ? "blisko" : "klatka");
@@ -536,6 +539,6 @@ renderer.setAnimationLoop((ms) => {
 
 // do testów
 // krok bez rysowania i samo rysowanie: testy przewijają nimi czas
-const krok = (dt, t) => { zachowanie(dt, t); ustawKamere(dt); kratka.ruch(dt, kamera.position); efektyZachowan(t); efekty.ruch(dt); };
+const krok = (dt, t) => { zachowanie(dt, t); ustawKamere(dt); kratka.ruch(dt, kamera.position); efektyZachowan(t); efekty.ruch(dt, kamera); };
 const rysuj = () => { odslon(0.2); renderer.render(scena, kamera); sklep.ruch(); pomoce.ruch(sklep.wlaczony ? "sklep" : swiat.blisko ? "blisko" : "klatka"); };
 window.CH = { krok, rysuj, renderer, opieka, odswiez, sklep, gorki, pupil, klatka, KOPIEC, toaleta, przybliz, zachowanie, ustawEtap, obroc: (o, p = pionKu) => { obrotKu = o; pionKu = p; }, get kamera() { return { obrot: obrotKu, pion: pionKu, blisko: swiat.blisko, zoom, zoomBlisko, dal }; } };
