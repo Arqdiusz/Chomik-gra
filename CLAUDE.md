@@ -21,6 +21,7 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 - `js/gra.js` — scena, kamera, dotyk, serduszka. `window.CH` służy do testów.
 - `js/gatunki.js` — opisy zwierzątek (kształt, kolory, uszy, ogonek, krok, prędkość). **Nowe zwierzątko = nowy wpis tutaj.** Myszka i szczurek to na razie szkice, podgląd: `?zwierze=myszka`, `?zwierze=szczurek`.
 - `js/zwierzatko.js` — wspólny model: giętka skóra na kościach (biodra, pierś, szyja), łapki stawiane na ziemi, sprężynki. Ruchy w `poza({siad, krok, mycie, wech, pije, macha, lot, przechyl, drapie, zwin, spi, siega, je, kes, policzki, …}, dt)`.
+- `js/futerko.js` — puszyste futerko: warstwy włosków nad skórą (`warstwy()`), rysowane tylko z bliska (`zw.puszek()`), na wolnym telefonie połowa. Geometria musi mieć atrybuty `color` i `dlugosc`.
 - `js/mieszkaniec.js` — wspólne zachowania: chodzenie, skoki, zabawy (`MIEJSCA`: kuweta, wanienka, miska, domek, kołowrotek, kopiec).
 - `js/klatka.js` — sceneria, poidełko, `PRZESZKODY` (omijane przez chomika; dodaj tu każdy nowy duży przedmiot), `zaslony` (przedmioty robiące się przezroczyste, gdy zasłaniają chomika), `kratka` (16 kawałków, te między kamerą a wnętrzem są zawsze wygaszone), `przyroda()` (drzewa, krzaki, pagórki dookoła; wysokie rzeczy dalej niż 340 od środka, bo bliżej krąży kamera).
 - `wys(x, z)` w `klatka.js` to wysokość trocin; chomik i nowe przedmioty muszą z niej korzystać. `KOPIEC`, `KUWETA`, `WANIENKA` to położenie miejsc zabawy. Kopiec wędruje: przesuwa go `przesunKopiec(x, z, h, r)`.

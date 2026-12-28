@@ -3,41 +3,77 @@
 //
 // Układ: przód to +z, środek bioder to 0,0,0. Owale: [[środek x,y,z], [promienie x,y,z]].
 // Tablice trzech wartości odpowiadają etapom wzrostu.
+import * as T from "../vendor/three.min.js";
+
 const lustro = ([x, y, z], r) => [[[-x, y, z], r], [[x, y, z], r]];
 
+const { smoothstep } = T.MathUtils;
+const plamka = (a, b) => Math.exp(-(a * a) - b * b);
+
+// Wygląd według arkusza autora: przysadzisty, puszyste policzki, kremowy brzuszek i pyszczek, uszy jak miseczki.
 const chomik = {
   nazwy: ["Maluszek", "Podrostek", "Dorosły chomik"],
-  skala: [0.66, 0.79, 0.92],
-  glowaSkala: [1.32, 1.14, 1.02],
-  futro: [0xffcf9e, 0xffb765, 0xf9a54a],
-  grzbiet: [0xf9bf88, 0xf09c48, 0xe0832f],
-  brzuch: 0xfffaf0,
-  roz: 0xffa3b5,
-  strzalka: [0, 0.6, 1], // jasna strzałka na czole
-  biodra: 6.3, // wysokość bioder nad ziemią
+  skala: [0.6, 0.71, 0.82],
+  glowaSkala: [1.16, 1.07, 1],
+  futro: [0xfbd9a8, 0xf8ca8c, 0xf3b76e],
+  grzbiet: [0xecbb85, 0xe5aa6a, 0xd8934e],
+  brzuch: 0xfdf0dc,
+  roz: 0xf2a49c,
+  biodra: 7.3, // wysokość bioder nad ziemią
+  biodraZ: -1.6, // przesunięcie bioder, żeby środek ciała był blisko środka modelu
+  szyjaZ: 8, // staw szyi licząc od bioder
   tulow: [
-    [[0, 0.3, 0], [6.4, 5.9, 6.6]],
-    [[0, 0.1, 6.5], [5.6, 5.2, 6]],
-    [[0, 1.4, 11], [4.4, 4.2, 3.6]], // szyja
-    ...lustro([4.5, -1.9, 0.4], [2.9, 3.8, 4.4]), // uda
+    [[0, 0.9, 0], [6.6, 6.2, 6.8]],
+    [[0, 1.5, 5.4], [5.5, 5.7, 4.9]],
+    [[0, 2.3, 7], [4.7, 4.4, 3.6]], // szyja
+    ...lustro([5.1, -2, -1.2], [2.4, 4.5, 4.4]), // uda
   ],
-  glowaPoz: [0, 2.4, 12.4],
+  // kolor futerka w danym miejscu: 0 = rude, 1 = kremowe; ciemniej = pręga na grzbiecie
+  krem: ({ x, y, z }) => {
+    const bok = Math.abs(x);
+    return Math.max(smoothstep(z, 6.6, 8.4) * smoothstep(4.3 - bok, 0, 1.3) * smoothstep(4.5 - y, 0, 1.5), smoothstep(-y, 3.7, 4.7) * smoothstep(5 - bok, 0, 1.6));
+  },
+  ciemniej: ({ x, y, z }) => {
+    const udo = Math.hypot((y + 2) / 4.7, (z + 1.2) / 4.6); // cień dookoła uda, żeby było je widać
+    return Math.min(1, smoothstep(y, 2.5, 7) * (0.4 + 0.4 * plamka(x / 3, 0)) + 0.6 * plamka((udo - 1.06) / 0.13, 0) * smoothstep(Math.abs(x), 3.5, 5) * smoothstep(z, -3, 1) + 0.5 * smoothstep(y + z * 0.5, 7, 9.5));
+  },
+  glowaPoz: [0, 5.9, 8.8],
+  glowaSiad: [2.1, 10.2], // y i z głowy, gdy siedzi słupka
   glowa: [
-    [[0, 0.3, 0], [5.6, 5.1, 5.4]],
-    ...lustro([3.3, -1.9, 1.5], [3.1, 2.7, 3.2]), // policzki
-    [[0, -1.2, 4.6], [2.5, 2, 2.6]], // pyszczek
+    [[0, 0.6, -0.4], [5.3, 4.6, 4.9]],
+    ...lustro([4, -2.4, 0.2], [3.6, 3.1, 3.7]), // policzki
+    [[0, -0.8, 3.6], [2.6, 2.3, 2.5]], // nasada pyszczka
+    ...lustro([1.05, -2.15, 4.9], [1.55, 1.25, 1.35]), // poduszeczki
   ],
-  oczy: { kier: [0.62, 0.2, 0.86], r: 1.25 },
-  uszy: { kier: [0.72, 0.9, -0.25], r: [1.9, 2.1], pochyl: 0.5 },
-  wasy: 4.6,
-  ogon: { dlugosc: 2.4, grubosc: 0.75, czlony: 1 },
-  krok: 10, // długość pełnego kroku (4 łapki)
+  zlewanieGlowy: 1.7,
+  kremGlowy: ({ x, y, z }) => {
+    const bok = Math.abs(x), linia = -2.2 + 1.7 * plamka((z + 0.4) / 1.9, 0) + 1.9 * smoothstep(z, 4, 5.6);
+    const policzek = smoothstep(linia - y, -0.35, 0.55) * smoothstep(z, -3.2, -1.6);
+    const brew = 0.75 * plamka((bok - 2.6) / 1.1, (y - 3.05 + 0.12 * (bok - 2.6) ** 2) / 0.5) * smoothstep(z, 1, 2.5);
+    return Math.max(policzek, brew, 0.55 * plamka(x / 0.9, (y + 0.5) / 1.1) * smoothstep(z, 3, 4.5));
+  },
+  ciemniejGlowy: ({ x, y, z }) => 0.55 * plamka(x / 1.1, 0) * smoothstep(y, 2.6, 5) + 0.45 * smoothstep(-z, 0, 4) + 0.4 * plamka((Math.abs(x) - 3.2) / 1.5, (y - 0.9) / 1.5) * smoothstep(z, 1, 3),
+  oczy: { kier: [0.7, 0.17, 0.86], r: 1.12, teczowka: 0x7a4322 },
+  nosek: { kier: [0, -0.21, 1], r: [0.85, 0.58, 0.5] },
+  usmiech: true,
+  bezRumiencow: true,
+  uszy: { kier: [0.98, 0.86, -0.3], r: [1.65, 1.95], pochyl: 0.5, obrot: 0.72, miseczki: 0xe0aa94 },
+  wasy: 4.2,
+  kolorWasow: 0xfff1dc,
+  czub: true,
+  ogon: { dlugosc: 1.7, grubosc: 0.9, czlony: 1, futro: 0xf6cf9a },
+  rece: { bark: [4.5, 0.2, 1.6], gruby: 2.5, stopa: [3.5, 7.4], tyl: [5.3, -1.4], siad: [2.3, -5.6, 2.2] },
+  krok: 8.6, // długość pełnego kroku (4 łapki)
   predkosc: [17, 20, 23],
+  obrys: [[-1.6, 7.6], [5.6, 7.2]], // koła otaczające ciało: [z, promień]
 };
 
 // Szkice na później: działają na tych samych ruchach co chomik, wygląd jest do dopracowania.
 const myszka = {
-  ...chomik,
+  brzuch: 0xfffaf0,
+  roz: 0xffa3b5,
+  biodra: 6.3,
+  oczy: { kier: [0.62, 0.2, 0.86], r: 1.25 },
   nazwy: ["Myszątko", "Mała myszka", "Myszka"],
   skala: [0.42, 0.52, 0.64],
   glowaSkala: [1.2, 1.05, 0.95],

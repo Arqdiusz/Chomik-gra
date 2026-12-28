@@ -47,7 +47,7 @@ etap = Math.max(etap, opieka.etap); // nigdy nie maleje
 const chciany = new URLSearchParams(location.search).get("zwierze"); // podgląd szkiców: ?zwierze=myszka
 const gatunek = Object.hasOwn(GATUNKI, chciany ?? "") ? chciany : "chomik";
 const pupil = nowyMieszkaniec({ scena, klatka, drobinki, gatunek, etap, opieka });
-const swiat = { kamera: kamera.position, blisko: false, przodem: 0 }; // przodem: w zbliżeniu siedzi zwrócony w tę stronę, żeby dało się go obejrzeć dookoła
+const swiat = { kamera: kamera.position, blisko: false, przodem: 0, wlos: 1 }; // przodem: w zbliżeniu siedzi zwrócony w tę stronę, żeby dało się go obejrzeć dookoła
 function ustawEtap(e) {
   if (e !== etap) pupil.ustawEtap(e);
   etap = e;
@@ -481,6 +481,7 @@ function pilnujPlynnosci(ms) {
     slonce.shadow.mapSize.set(1024, 1024);
     slonce.shadow.map?.dispose();
     slonce.shadow.map = null;
+    swiat.wlos = 0.5; // połowa warstw futerka
   } else if (ostrosc > 1) {
     ostrosc = Math.max(1, ostrosc - 0.25);
     renderer.setPixelRatio(ostrosc);

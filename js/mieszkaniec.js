@@ -219,7 +219,8 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
   const q = new T.Vector3();
   function odsunCialo() {
     const s = zw.skala, kat = zw.grupa.rotation.y;
-    for (const [przod, promien] of [[-4 * s, 7.5 * s], [11.5 * s, 7.5 * s]]) {
+    for (const [zO, rO] of zw.obrys) {
+      const przod = zO * s, promien = rO * s;
       const dx = Math.sin(kat) * przod, dz = Math.cos(kat) * przod;
       q.set(p.x + dx, 0, p.z + dz);
       wypchnij(q, promien);
@@ -492,6 +493,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     zw.poza({ ...poza, faza, zakret, t }, dt);
     zw.grupa.position.copy(p);
     zw.grupa.visible = !ukryte;
+    zw.puszek(swiat.wlos - swiat.wlos * T.MathUtils.smoothstep(swiat.kamera.distanceTo(p) / zw.skala, 130, 300)); // włoski tylko z bliska
     sen(dt, t, poza.spi > 0.8, p.x + Math.sin(r.y) * 14 * zw.skala, p.y + 11 * zw.skala, p.z + Math.cos(r.y) * 14 * zw.skala, zw.skala);
     poidelko.ruch(dt, t, poza.pije > 0.8);
   }
