@@ -54,7 +54,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.36)
+## Status (v1.38)
 - Dymki (sklepiku i potrzeb) ustawia się przez `style.translate`, nie `transform`: inaczej `scale` przy wciśnięciu uciekało spod palca i kliknięcie ginęło. Testować kliknięciem z przytrzymaniem (mouse down/up), nie `force`.
 - Wanienka, miska i kuweta nie stoją na baczność: są przekręcone i lekko przechylone (`SKOS`, `PRZECHYL` w `dodatki.js`); kierunek wejścia obraca się razem z nimi. Autor chce, żeby rzeczy w klatce wyglądały na ułożone swobodnie, nie sztucznie równo.
 - Pasek wyboru w sklepiku: ✕ stoi w miejscu, przewija się tylko lista; gdy rzeczy się nie mieszczą, po bokach są strzałki (na końcu listy blednieją), przesuwanie palcem zostało.
@@ -63,6 +63,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Sprzątanie i dosypywanie **nie wołają** chomika (życzenie autora): `porzadki()` w `gra.js` na 3 s wyłącza wołanie po dosypaniu piasku, sprzątnięciu kuwety, okruszków, piasku i górek. Woła dopiero dotknięcie czystej kuwety, pełnej wanienki, pełnej miski lub poidełka. Głodny albo spragniony (poniżej 40%) po dosypaniu przybiega.
 - Kuweta ma trzy fazy (`MAX_KUPEK` = 3, jedna kupka = trzy bobki). Do pełnej chomik nie wchodzi: czeka smutny (stan `smutny`), a po sprzątnięciu cieszy się i idzie dalej po swojemu. Dymek 🧹 od 2 kupek.
 - Piasek w wanience ubywa po kąpieli (`sypki` w `opieka.js`, −0,34). Po trzech chomik zagląda (`zaglada`) i czeka; dymek wanienki albo dotknięcie (poniżej połowy) dosypuje z woreczka (`sypPiasek()` w `gra.js`), 1 serduszko.
+- Skok do kopca to nurkowanie (`zaplanujNurka()`, `nurkuj()` w `mieszkaniec.js`): staje kawałek przed kopcem, przysiada i kręci kuperkiem, skacze łukiem główką w dół, trociny pryskają, a kopiec się ugina. W ok. 70% skoków kuperek jeszcze chwilę wystaje i się wierci, zanim wsunie się cały. Głębokie trociny z przezroczystym przodem autor odrzucił (gałąź `proba-norka`).
 - Kopiec: pierwsze kliknięcie wystawia główkę, kolejne losowo: wyskok z płatkami na głowie, „a kuku” w innym miejscu albo wynurzenie z nasionkiem (`zaczepWKopcu()`).
 - W zbliżeniu: stuknięcie w chomika to łaskotki (fika na plecach), przeciąganie palcem po nim to głaskanie, przycisk ze słonecznikiem to smakołyk z ręki. Stany i ich czasy: `STANY` i `DODATKOWE` w `mieszkaniec.js`.
 - Kamera chodzi za chomikiem (`ujecie()` w `gra.js`): przy całej klatce lekko, po przybliżeniu trzyma go na środku; przybliżanie dwoma palcami zawsze celuje w chomika (przesuwania kadru dwoma palcami już nie ma). W sklepiku kamera stoi na środku.
@@ -80,7 +81,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Poidełko ma niebieskawe szkło, korek i podziałkę, więc widać je także puste.
 - Jedzenie jak na nagraniach autora: sięga do miski, odwraca się bokiem ze smakołykiem w łapkach i skubie go seriami; między seriami żuje, zerka na boki i obraca go w łapkach, a ostatni kęs ląduje w policzku (3 różne smakołyki po 5,2 s: `KESY`, `NA_KES`, `SERIE`, `skubanie()` w `mieszkaniec.js`). Zbliżenie nie przerywa jedzenia ani picia, a kamera zagląda wtedy z boku miski (`zBoku` w `gra.js`). Mycie: liże łapki i przeciąga nimi od uszu po policzkach. Główka wystaje z kopca wyżej.
 - Płynność: gdy telefon nie nadąża, `pilnujPlynnosci()` w `gra.js` zmniejsza najpierw cienie i futerko, potem ostrość obrazu.
-- Kołowrotek (powiększony, `KOLO.skala`): chomik wskakuje, rozpędza się i biegnie, koło kręci się zgodnie z biegiem (`wKolowrotku()`, `klatka.kolowrotek`). Domek: wchodzi tyłem i zasypia z główką na progu, nad nim literki „z” (`js/sen.js`); podglądany i głaskany śpi dalej. Oba miejsca woła też kliknięcie.
+- Kołowrotek (powiększony, `KOLO.skala`): chomik wskakuje, rozpędza się i biegnie, koło kręci się zgodnie z biegiem (`wKolowrotku()`, `klatka.kolowrotek`). Domek (`zaplanujKolko()`, `wDomku()`): wchodzi cały główką naprzód, schylając się w wejściu, robi w środku kółeczko, wystawia pyszczek, rozgląda się i zasypia z główką na progu, nad nim literki „z” (`js/sen.js`); podglądany i głaskany śpi dalej. Oba miejsca woła też kliknięcie.
 - Światło: ciepłe słońce z boku, słabsze niebo, odbicia z `js/otoczenie.js` i `NeutralToneMapping` (`gra.js`; tła przeliczają swoje światło w `postawTlo`). Miękki cień klatki na trawie i ciemniejsze trociny wokół rzeczy (`klatka.cienPrzyRzeczach()`, wołać po podmianie wyposażenia).
 - Kwiatki i kule drzew rysowane zbiorczo: ok. 260 wywołań i 1,2 mln trójkątów na klatkę obrazu (w zbliżeniu z futerkiem ok. 1,6 mln).
 - Przybliżanie i oddalanie: dwa palce lub kółko myszy; w zbliżeniu chomika też.
