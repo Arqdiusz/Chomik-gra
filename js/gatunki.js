@@ -182,4 +182,37 @@ const szczurek = {
   krok: 12,
 };
 
-export const GATUNKI = { chomik, myszka, szczurek };
+// Próba (podgląd ?zwierze=pierwszy): umaszczenie pierwszego chomika autora na obecnym ciałku. Biała strzałka na czole,
+// biały pyszczek z policzkami i biały brzuszek, soczyście pomarańczowy grzbiet, różowe kropki na policzkach.
+const BIEL = new T.Color(0xfffaf0), ROZ = new T.Color(0xffa3b5), KROPKA = new T.Color(0xff9aae);
+const umaszczenie = (b, futro, grzbiet, st) => {
+  const F = new T.Color(futro), G = new T.Color(grzbiet), uszko = F.clone().lerp(G, 0.5);
+  return { ...b, plik: null, kolor(c, x, y, z, czesc, glebia, gl) {
+    const bok = Math.abs(x);
+    if (czesc === "dlon" || czesc === "stopa") return c.copy(ROZ);
+    if (czesc === "jama") return b.kolor(c, x, y, z, czesc, glebia, gl);
+    if (czesc === "ucho") return plynnie(c.copy(uszko), ROZ, smoothstep(-glebia, -0.35, -0.1));
+    if (czesc === "ogon") return c.copy(ROZ).lerp(BIEL, 0.45);
+    // tułów: pomarańczowy grzbiet, biały brzuszek z wyraźną, falującą granicą na bokach
+    const granica = 5.6 + 0.5 * Math.sin(z * 0.75 + 0.6) + 2.4 * smoothstep(z, 2, 6);
+    c.copy(F).lerp(G, smoothstep(y, 8.5, 13.5) * 0.9 * (1 - 0.5 * smoothstep(z, 3, 8)));
+    plynnie(c, BIEL, Math.max(smoothstep(granica - y, -0.55, 0.55), czesc === "ramie" ? smoothstep(6.6 - y, -0.5, 0.6) : 0));
+    if (gl) {
+      const gy = y - 13.2, gz = z - 7.2, k = F.clone().lerp(G, 0.9 * smoothstep(gy, 0.6, 4.2) * (1 - 0.35 * smoothstep(gz, 1.5, 4)));
+      // strzałka: szeroka nad noskiem, zwęża się ku czubkowi główki
+      const szer = 0.35 + 1.55 * (1 - smoothstep(gy, -0.4, 4.9)), strz = smoothstep(szer - bok, -0.3, 0.3) * smoothstep(gz, -1.2, 0.6) * (1 - smoothstep(gy, 4.7, 5.6));
+      const linia = -1.15 + 0.75 * plamka((bok - 5) / 1.7, 0) + 2.1 * smoothstep(gz, 3.1, 4.6);
+      const dol = smoothstep(linia - gy, -0.25, 0.3) * smoothstep(gz, -3.2, -1.8);
+      plynnie(k, BIEL, Math.max(strz, dol));
+      plynnie(k, KROPKA, 0.8 * smoothstep(1.3 - Math.hypot((bok - 4.75) / 1.05, (gy + 1.7) / 0.82), 0, 0.75) * smoothstep(gz, 0, 1.6));
+      c.lerp(k, gl);
+    }
+    return c;
+  } };
+};
+const FUTRA = [[0xffcf9e, 0xf9bf88], [0xffb765, 0xf09c48], [0xf9a54a, 0xe0832f]];
+const pierwszy = {
+  ...chomik, bryla: umaszczenie(chomik.bryla, ...FUTRA[2]), powieki: 0xf39a42, roz: 0xffa3b5, brzuch: 0xfffaf0,
+  etapy: chomik.etapy.map((e, i) => ({ ...e, bryla: umaszczenie(e.bryla, ...FUTRA[i]), powieki: [0xfdc793, 0xfbad58][i] })),
+};
+export const GATUNKI = { chomik, myszka, szczurek, pierwszy };

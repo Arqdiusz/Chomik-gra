@@ -107,6 +107,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Chomik nie przenika przez rzeczy: `odsunCialo()` odsuwa biodra i głowę od `PRZESZKODY` i kratki, `srodek()` sadza go w naczyniu. Nowe naczynie wymaga wpisów `r`, `sciana`, `h`, `podloga`, ewentualnie `srodek` (przesunięcie środka) i `wejscie`; sprawdź je z dorosłym chomikiem (najdłuższy, ok. 29).
 
 ## Do zrobienia
+- Umaszczenie pierwszego chomika (biała strzałka, pomarańczowy grzbiet) na obecnym modelu: próba na gałęzi `pierwszy-chomik`, podgląd `?zwierze=pierwszy`. Czeka na wybór autora; jeśli wejdzie, trzeba zapisać siatki i zrobić na nowo `ikony/obroc`.
 - Duże przysmaki za serduszka (pomysł autora): liść sałaty, cała marchewka, większy kawałek jabłka; plan podany w wątku o grafice.
 - Powoli dalej ulepszać chomika (życzenie autora), przy okazji sprawdzać, czy szkielet i budowa modelu nie wymagają zmian.
 - Sekcja gier: autor chce ją dodać, nie wie jeszcze, co w niej ma być.
