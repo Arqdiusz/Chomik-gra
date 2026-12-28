@@ -1,8 +1,8 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=6";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=6";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, SLOIK } from "./klatka.js?v=6";
+import { GATUNKI } from "./gatunki.js?v=7";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=7";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, SLOIK } from "./klatka.js?v=7";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -356,12 +356,23 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
       if (skok) { if (!skok.nowe) nowyStan("siedzi", 2); }
       else if (!ZABAWY.includes(stan)) nowyStan("siedzi", ile);
     },
+    // Kliknięcie w kopiec: najpierw wystawia główkę, a gdy już wystaje, wyskakuje i kończy zabawę.
+    // Oddaje "glowka", "wyskok" albo null, gdy zwierzątka nie ma w kopcu.
+    zaczepWKopcu() {
+      if (!kop || skok) return null;
+      if (kop.faza !== "glowka") {
+        Object.assign(kop, { faza: "glowka", t: 0.01, ile: 4, v: 0 });
+        return "glowka";
+      }
+      radosc = 1.6;
+      wyskocz(() => nowyStan("siedzi", 3));
+      return "wyskok";
+    },
     poglaszcz() {
       radosc = 1.6;
       if (skok) return;
       zw.ugnij(0.7);
-      if (kop) Object.assign(kop, { faza: "glowka", t: 0.01, ile: 2.5, v: 0 }); // wystawia główkę do głaskania
-      else nowyStan("siedzi", 3);
+      nowyStan("siedzi", 3);
     },
   };
 }
