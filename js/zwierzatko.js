@@ -4,6 +4,7 @@
 import * as T from "../vendor/three.min.js";
 import { skoraMat, warstwy } from "./futerko.js?v=29";
 import { noweZycie } from "./zycie.js?v=29";
+import { zbudujBryle, STAWY } from "./bryla.js?v=29";
 
 const OKO = 0x2b1a1c, SUS = 0.75; // o tyle dłuższy jest krok w galopie
 const { smoothstep, lerp, clamp } = T.MathUtils;
@@ -114,6 +115,8 @@ export function zbudujZwierzatko(g, etap) {
   const grupa = new T.Group(), cialo = new T.Group();
   grupa.add(cialo);
 
+  const bryla = g.bryla ? zbudujBryle(g.bryla) : null; // całe zwierzątko z jednej siatki
+
   // ── Tułów: skóra przypięta do trzech stawów ──
   const biodra = new T.Bone(), piers = new T.Bone(), szyja = new T.Bone();
   biodra.position.set(0, H, BIODRA_Z);
@@ -121,35 +124,38 @@ export function zbudujZwierzatko(g, etap) {
   szyja.position.set(0, 0, SZYJA - PIERS);
   biodra.add(piers);
   piers.add(szyja);
-  const geo = skora(ksztalt(g.tulow, 3), v3(0, 0, SZYJA * 0.38), (p, c) => {
-    if (g.krem) return void c.copy(futro).lerp(grzbiet, g.ciemniej(p)).lerp(brzuch, g.krem(p));
-    c.copy(futro).lerp(grzbiet, smoothstep(p.y, 2.5, 6) * 0.9);
-    c.lerp(brzuch, smoothstep(-p.y + p.z * 0.1 - Math.abs(p.x) * 0.25, 0.9, 2));
-  });
-  const wagi = [], stawy = [];
-  for (let i = 0; i < geo.attributes.position.count; i++) {
-    const z = geo.attributes.position.getZ(i), a = smoothstep(z, SZYJA * 0.095, SZYJA * 0.857), b = smoothstep(z, SZYJA * 0.81, SZYJA * 1.24);
-    wagi.push(1 - a, a * (1 - b), a * b, 0);
-    stawy.push(0, 1, 2, 0);
-  }
-  geo.setAttribute("skinWeight", new T.Float32BufferAttribute(wagi, 4));
-  geo.setAttribute("skinIndex", new T.Uint16BufferAttribute(stawy, 4));
-  geo.translate(0, H, BIODRA_Z);
-  const tulow = new T.SkinnedMesh(geo, futroMat);
-  tulow.castShadow = true;
-  tulow.frustumCulled = false;
-  cialo.add(biodra, tulow);
-  cialo.updateMatrixWorld(true);
-  const szkielet = new T.Skeleton([biodra, piers, szyja]);
-  tulow.bind(szkielet);
-  const wlos = [];
-  {
-    const [wg, wm] = warstwy(geo, { dl: 0.8 }), w = new T.SkinnedMesh(wg, wm);
-    w.frustumCulled = false;
-    w.receiveShadow = false;
-    cialo.add(w);
-    w.bind(szkielet, tulow.bindMatrix);
-    wlos.push(w);
+  const szkielet = new T.Skeleton([biodra, piers, szyja]), wlos = [];
+  cialo.add(biodra);
+  if (!bryla) {
+    const geo = skora(ksztalt(g.tulow, 3), v3(0, 0, SZYJA * 0.38), (p, c) => {
+      if (g.krem) return void c.copy(futro).lerp(grzbiet, g.ciemniej(p)).lerp(brzuch, g.krem(p));
+      c.copy(futro).lerp(grzbiet, smoothstep(p.y, 2.5, 6) * 0.9);
+      c.lerp(brzuch, smoothstep(-p.y + p.z * 0.1 - Math.abs(p.x) * 0.25, 0.9, 2));
+    });
+    const wagi = [], stawy = [];
+    for (let i = 0; i < geo.attributes.position.count; i++) {
+      const z = geo.attributes.position.getZ(i), a = smoothstep(z, SZYJA * 0.095, SZYJA * 0.857), b = smoothstep(z, SZYJA * 0.81, SZYJA * 1.24);
+      wagi.push(1 - a, a * (1 - b), a * b, 0);
+      stawy.push(0, 1, 2, 0);
+    }
+    geo.setAttribute("skinWeight", new T.Float32BufferAttribute(wagi, 4));
+    geo.setAttribute("skinIndex", new T.Uint16BufferAttribute(stawy, 4));
+    geo.translate(0, H, BIODRA_Z);
+    const tulow = new T.SkinnedMesh(geo, futroMat);
+    tulow.castShadow = true;
+    tulow.frustumCulled = false;
+    cialo.add(tulow);
+    cialo.updateMatrixWorld(true);
+    szkielet.calculateInverses();
+    tulow.bind(szkielet);
+    {
+      const [wg, wm] = warstwy(geo, { dl: 0.8 }), w = new T.SkinnedMesh(wg, wm);
+      w.frustumCulled = false;
+      w.receiveShadow = false;
+      cialo.add(w);
+      w.bind(szkielet, tulow.bindMatrix);
+      wlos.push(w);
+    }
   }
 
   // ── Ogonek z członów, żeby falował ──
@@ -175,6 +181,12 @@ export function zbudujZwierzatko(g, etap) {
   for (let i = 0, rodzic = biodra; i < g.ogon.czlony; i++) {
     const o = new T.Group(), r = g.ogon.grubosc * (1 - (i / g.ogon.czlony) * 0.65);
     if (i) o.position.z = -dlC; else o.position.copy(nasada);
+    if (bryla) { // ogonek jest częścią skóry, tu zostaje tylko staw
+      o.position.set(...g.bryla.ogon[0]).sub(biodra.position);
+      biodra.add(o);
+      ogon.push(o);
+      break;
+    }
     const m = g.ogon.futro ? kikut(r, new T.Color(g.ogon.futro)) : new T.Mesh(new T.CapsuleGeometry(r, dlC, 6, 12).rotateX(Math.PI / 2).translate(0, 0, -dlC / 2), roz);
     m.castShadow = true;
     o.add(m);
@@ -189,9 +201,9 @@ export function zbudujZwierzatko(g, etap) {
   glowa.scale.setScalar(g.glowaSkala[etap]);
   glowa.position.set(0, gy, gz - SZYJA);
   szyja.add(glowa);
-  const glowaSdf = ksztalt(g.glowa, g.zlewanieGlowy ?? 2.4);
+  const glowaSdf = bryla ? (p) => bryla.lebek(p.x, p.y + H + gy, p.z + BIODRA_Z + gz) : ksztalt(g.glowa, g.zlewanieGlowy ?? 2.4);
   const oczko = naSkorze(glowaSdf, S, v3(...g.oczy.kier)), nosek = naSkorze(glowaSdf, S, v3(...(g.nosek?.kier ?? [0, -0.1, 1])));
-  const czaszka = new T.Mesh(skora(glowaSdf, S, (p, c) => {
+  const czaszka = bryla ? new T.Group() : new T.Mesh(skora(glowaSdf, S, (p, c) => {
     // przy oczach, nosku i pyszczku futerko jest króciutkie
     const przyOku = Math.hypot(Math.abs(p.x) - oczko.x, p.y - oczko.y, p.z - oczko.z) / g.oczy.r;
     const dlugie = smoothstep(przyOku, 1.05, 2.6) * smoothstep(p.distanceTo(nosek), 0.9, 6.5);
@@ -207,7 +219,7 @@ export function zbudujZwierzatko(g, etap) {
   }), futroMat);
   czaszka.castShadow = true;
   glowa.add(czaszka);
-  {
+  if (!bryla) {
     const [wg, wm] = warstwy(czaszka.geometry, { dl: 0.8 }), w = new T.Mesh(wg, wm);
     w.frustumCulled = false;
     czaszka.add(w);
@@ -217,7 +229,7 @@ export function zbudujZwierzatko(g, etap) {
   const okoMat = new T.MeshStandardMaterial({ color: OKO, roughness: 0.12 }), blik = new T.MeshBasicMaterial({ color: 0xffffff });
   const rumieniec = new T.MeshStandardMaterial({ color: 0xff9aae, transparent: true, opacity: 0.6, roughness: 1 });
   const wasMat = new T.MeshBasicMaterial({ color: g.kolorWasow ?? 0xb98a68 });
-  const oczy = [], galki = [], uszy = [], wasy = [];
+  const oczy = [], galki = [], powieki = [], uszy = [], wasy = [];
   for (const s of [-1, 1]) {
     // oko patrzy w bok i do przodu, jak u gryzonia
     const [ox, oy, oz] = g.oczy.kier, r = g.oczy.r;
@@ -229,6 +241,14 @@ export function zbudujZwierzatko(g, etap) {
       const oczodol = new T.Group(); // gałka obraca się w środku, a jej kształt zostaje na miejscu
       oczodol.scale.set(r, r * 1.06, r * 0.8);
       oczodol.add(galka);
+      if (bryla) { // prawdziwe powieki: połówki kuli obracające się na gałce
+        for (const k of [1, -1]) {
+          const o = new T.Mesh(new T.SphereGeometry(1.07, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), new T.MeshPhysicalMaterial({ color: g.powieki, side: T.DoubleSide, roughness: 0.9, sheen: 0.5, sheenColor: new T.Color(0xfff0d8) }));
+          o.scale.y = k;
+          oczodol.add(o);
+          powieki.push([o, k]);
+        }
+      }
       oko.add(oczodol);
       galki.push(galka);
       const powieka = new T.Mesh(new T.TorusGeometry(r * 0.97, 0.15, 10, 36), new T.MeshStandardMaterial({ color: 0x5a3424, roughness: 0.9 }));
@@ -238,8 +258,8 @@ export function zbudujZwierzatko(g, etap) {
     } else owal(oko, okoMat, [r, r * 1.12, 0.8], [0, 0, 0]);
     owal(oko, blik, [r * 0.27, r * 0.28, 0.15], [-0.28 * r, 0.42 * r, 0.72 * r]);
     owal(oko, blik, [r * 0.11, r * 0.11, 0.08], [0.32 * r, -0.36 * r, 0.7 * r]);
-    const luk = new T.Mesh(new T.TorusGeometry(0.95, 0.2, 10, 20, Math.PI), okoMat); // wesołe, zamknięte oko
-    luk.position.copy(oko.position).add(v3(s * (g.kremGlowy ? 0.5 : 0.25), -0.2, g.kremGlowy ? 0.8 : 0.55));
+    const luk = new T.Mesh(new T.TorusGeometry(0.95, bryla ? 0.15 : 0.2, 10, 20, Math.PI), okoMat); // wesołe, zamknięte oko
+    luk.position.copy(oko.position).add(v3(s * (g.kremGlowy ? 0.5 : 0.25), -0.2, bryla ? 1.05 : g.kremGlowy ? 0.8 : 0.55));
     luk.rotation.copy(oko.rotation);
     glowa.add(oko, luk);
     oczy.push([oko, luk]);
@@ -247,7 +267,11 @@ export function zbudujZwierzatko(g, etap) {
     const ucho = new T.Group(), [ux, uy, uz] = g.uszy.kier, [ua, ub] = g.uszy.r;
     ucho.position.copy(naSkorze(glowaSdf, S, v3(s * ux, uy, uz), -0.6));
     ucho.rotation.set(-0.1, s * (g.uszy.obrot ?? 0.35), -s * g.uszy.pochyl);
-    if (g.uszy.miseczki) {
+    if (bryla) {
+      const u = g.bryla.ucho;
+      ucho.position.set(0, -u.r[1] * 0.72, 0).applyEuler(new T.Euler(...u.obrot)).add(v3(...u.srodek)).sub(v3(0, H + gy, BIODRA_Z + gz));
+      ucho.position.x *= s;
+    } else if (g.uszy.miseczki) {
       // cienka miseczka otwarta do przodu, z zaokrąglonym brzegiem
       const m = new T.SphereGeometry(1, 36, 16, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).rotateX(Math.PI / 2).scale(ua, ub, 1.15);
       const tyl = new T.MeshStandardMaterial({ color: g.uszy.miseczki, roughness: 0.85 }), srodek = new T.MeshStandardMaterial({ color: g.roz, roughness: 0.75, side: T.BackSide });
@@ -341,7 +365,18 @@ export function zbudujZwierzatko(g, etap) {
     }
   };
   const przednie = [], tylne = [], szer = g.tulow[1][1][0] * 0.56, szerT = g.tulow[0][1][0] * 0.72;
-  for (const s of [-1, 1]) {
+  const receB = [], nogiB = [], policzkiB = [];
+  if (bryla) for (const s of [-1, 1]) {
+    const b = g.bryla, w = ([x, y, z]) => v3(s * x, y, z), staw = (rodzic, p) => { const o = new T.Group(); o.position.copy(p); rodzic.add(o); return o; };
+    const A = w(b.bark), B = w(b.lokiec), C = w(b.nadgarstek), D = w(b.dlon), U = w(b.biodro), F = w(b.stopa), srodekPiersi = v3(0, H, BIODRA_Z + PIERS);
+    const stopa = staw(cialo, D), tyl = staw(cialo, F);
+    tyl.rotation.y = s * 0.2;
+    przednie.push({ stopa, s });
+    tylne.push({ stopa: tyl, s });
+    receB.push({ s, stopa, ramie: staw(cialo, A), przed: staw(cialo, B), bark: A.clone().sub(srodekPiersi), nadg: C.clone().sub(D), l1: A.distanceTo(B), l2: B.distanceTo(C), k1: B.clone().sub(A).normalize(), k2: C.clone().sub(B).normalize(), zgiecie: B.clone().sub(A.clone().lerp(C, 0.5)).normalize() });
+    nogiB.push({ s, stopa: tyl, udo: staw(cialo, U), biodro: U.clone().sub(biodra.position), k: F.clone().sub(U).normalize() });
+    policzkiB.push(staw(glowa, w(b.policzek[0]).sub(v3(0, H + gy, BIODRA_Z + gz))));
+  } else for (const s of [-1, 1]) {
     const stopa = new T.Group(), ramie = rece ? new T.Mesh(rekaGeo, dlonMat) : new T.Mesh(kula, ramieMat);
     ramie.castShadow = true;
     if (rece) {
@@ -367,6 +402,16 @@ export function zbudujZwierzatko(g, etap) {
     cialo.add(tyl, udo);
     tylne.push({ stopa: tyl, udo, s });
   }
+  if (bryla) {
+    const [rl, rp] = receB, [nl, np] = nogiB, stawy = [biodra, piers, szyja, glowa, ogon[0], rl.ramie, rl.przed, rl.stopa, nl.udo, nl.stopa, uszy[0], policzkiB[0], rp.ramie, rp.przed, rp.stopa, np.udo, np.stopa, uszy[1], policzkiB[1]];
+    if (stawy.length !== STAWY.length) throw new Error("bryla: zła lista stawów");
+    const skoraB = new T.SkinnedMesh(bryla.geo, new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.82, sheen: 0.55, sheenRoughness: 0.5, sheenColor: new T.Color(0xffe6c4) }));
+    skoraB.castShadow = skoraB.receiveShadow = true;
+    skoraB.frustumCulled = false;
+    cialo.add(skoraB);
+    cialo.updateMatrixWorld(true);
+    skoraB.bind(new T.Skeleton(stawy), skoraB.matrixWorld);
+  }
   const chrupka = owal(cialo, new T.MeshStandardMaterial({ color: 0xf2a65a, roughness: 0.7 }), [1, 1, 1], [0, 0, 0]);
   chrupka.geometry = kulkaChrupki;
   chrupka.visible = false;
@@ -384,6 +429,37 @@ export function zbudujZwierzatko(g, etap) {
     const u = (f - stoi) / (1 - stoi);
     return [zasieg * (smoothstep(u, 0, 1) - 0.5), Math.sin(u * Math.PI)];
   };
+
+  // Jedna skóra: ramię i przedramię zginają się w łokciu między barkiem a dłonią, udo idzie za stopą.
+  const Q = new T.Quaternion(), Qo = new T.Quaternion(), Qz = new T.Quaternion(), pA = v3(), pB = v3(), pC = v3(), kr = v3(), zg = v3();
+  const zwroc = (o, spocz, kierunek) => o.quaternion.copy(Q).multiply(Qz.setFromUnitVectors(spocz, kierunek.applyQuaternion(Qo)));
+  function ulozLapki() {
+    Q.copy(biodra.quaternion).multiply(piers.quaternion);
+    Qo.copy(Q).invert();
+    for (const r of receB) {
+      pA.copy(r.bark).applyMatrix4(M1);
+      pC.copy(r.nadg).applyQuaternion(r.stopa.quaternion).add(r.stopa.position);
+      const d = Math.max(0.5, kr.subVectors(pC, pA).length()), pelna = r.l1 + r.l2;
+      kr.divideScalar(d);
+      if (d >= pelna) pB.copy(pA).addScaledVector(kr, (d * r.l1) / pelna);
+      else {
+        const a = clamp((r.l1 * r.l1 - r.l2 * r.l2 + d * d) / (2 * d), -r.l1, r.l1);
+        zg.copy(r.zgiecie).applyQuaternion(Q);
+        zg.addScaledVector(kr, -zg.dot(kr)).normalize();
+        pB.copy(pA).addScaledVector(kr, a).addScaledVector(zg, Math.sqrt(Math.max(0, r.l1 * r.l1 - a * a)));
+      }
+      r.ramie.position.copy(pA);
+      r.przed.position.copy(pB);
+      zwroc(r.ramie, r.k1, zg.subVectors(pB, pA).normalize());
+      zwroc(r.przed, r.k2, zg.subVectors(pC, pB).normalize());
+    }
+    Q.copy(biodra.quaternion);
+    Qo.copy(Q).invert();
+    for (const n of nogiB) {
+      n.udo.position.copy(n.biodro).applyMatrix4(biodra.matrix);
+      zwroc(n.udo, n.k, zg.subVectors(n.stopa.position, n.udo.position).normalize());
+    }
+  }
 
   // Wszystkie wartości 0..1, chyba że napisano inaczej:
   // siad 0 = na czterech łapkach, 1 = słupek; krok = siła chodu, faza w radianach (krokZaDroge);
@@ -472,6 +548,13 @@ export function zbudujZwierzatko(g, etap) {
       if (siega) ziemia.y += siega * 1.6, ziemia.z += siega * 3.4;
       stopa.position.copy(ziemia);
       stopa.rotation.set(Math.max(siad, macha) * 0.5 - mycie * 0.9 - ky * 0.5 * krok, 0, 0);
+      if (bryla) {
+        stopa.rotation.x -= mycie * 0.9; // do mycia paluszki idą w górę, płasko przy pyszczku
+        stopa.rotation.z = s * mycie * 0.35;
+        stopa.position.x += s * mycie * 0.5;
+        stopa.position.z -= mycie * 1.1;
+        continue;
+      }
       if (rece) bark.set(s * rece.bark[0], rece.bark[1], rece.bark[2]).applyMatrix4(M1);
       else bark.set(s * szer * 0.95, -1.5, 3.2).applyMatrix4(M1);
       kier.subVectors(stopa.position, bark);
@@ -489,18 +572,20 @@ export function zbudujZwierzatko(g, etap) {
       chrupka.scale.setScalar(0.45 + 0.55 * kes);
     }
     czaszka.scale.set(1 + policzki * 0.11, 1, 1);
+    for (const p of policzkiB) p.scale.setScalar(1 + policzki * 0.22);
     for (const { stopa, udo, s } of tylne) {
       const [kz, ky] = stawiaj(faza + (s > 0 ? lerp(0, Math.PI + 0.35, galop) : Math.PI), dl, stoi);
       stopa.position.set(s * (rece?.tyl[0] ?? szerT), 0.75 + ky * 1.5 * krok + macha * (1.2 + sin(t * 15 + s * 2)) - zwin * 2.4, (rece ? rece.tyl[1] + BIODRA_Z : -3.8) + siad * 1.7 + kz - Math.abs(lot) * 2.4 - ky * galop * 1.6 - ciag * 0.8);
       stopa.rotation.x = ky * 0.5 * krok + Math.abs(lot) * 0.7 - macha * 0.5;
       // drapanie: łapka unosi się w bok pod paszkę i szybko skrobie
       const d = clamp(drapie * s, 0, 1);
-      udo.visible = d > 0.05;
-      if (!udo.visible) continue;
+      if (udo) udo.visible = d > 0.05;
+      if (d <= 0.05) continue;
       cel.set(s * (szer + 2.6), -3.4 + sin(t * 38) * 0.9, 2.4 + sin(t * 38 + 1) * 0.5).applyMatrix4(M1);
       stopa.position.lerp(cel, d);
       stopa.position.x += s * sin(d * Math.PI) * 1.5;
       stopa.rotation.x -= d * 1.25;
+      if (bryla) continue;
       bark.set(s * szerT * 0.8, 3.2, -3.6 + siad * 1.7);
       kier.subVectors(stopa.position, bark);
       const dlu = kier.length();
@@ -508,6 +593,8 @@ export function zbudujZwierzatko(g, etap) {
       udo.scale.set(1.9 * d, dlu * 0.5 + 0.6, 1.9 * d);
       udo.quaternion.setFromUnitVectors(osY, kier.divideScalar(dlu));
     }
+
+    if (bryla) ulozLapki();
 
     // uszy, wąsy, nosek i ogonek reagują z opóźnieniem
     const klap = spr.ucho.do(-lot * 0.5 - hop * 0.25 - drz * 0.5, dt);
@@ -532,7 +619,15 @@ export function zbudujZwierzatko(g, etap) {
     for (const o of galki) o.rotation.set(zy.oko.x, zy.oko.y, 0);
     const wesole = Math.max(radosc, mycie, macha, otrzep, drap, je) > 0.5;
     const zamkniete = spi > 0.5 || ziewa > 0.45 || bok > 0.6;
+    const zamk = wesole || zamkniete ? 1 : Math.max(1 - zy.powieka, smutek * 0.4, ziewa);
+    for (const [o, k] of powieki) o.rotation.x = k > 0 ? lerp(-1.15, 0.78, zamk) : lerp(1.45, 0.8, zamk);
     for (const [oko, luk] of oczy) {
+      if (bryla) {
+        luk.visible = zamk > 0.97;
+        oko.children.forEach((o, i) => (o.visible = !i || zamk < 0.9)); // zamknięte oko to sama powieka i rzęsy
+        luk.rotation.z = wesole && !zamkniete ? 0 : Math.PI;
+        continue;
+      }
       oko.visible = !wesole && !zamkniete;
       luk.visible = wesole || zamkniete;
       luk.rotation.z = zamkniete ? Math.PI : 0; // śpi: powieki w dół, cieszy się: w górę

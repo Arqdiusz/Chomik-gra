@@ -22,6 +22,7 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 - `js/gatunki.js` — opisy zwierzątek (kształt, kolory, uszy, ogonek, krok, prędkość). **Nowe zwierzątko = nowy wpis tutaj.** Myszka i szczurek to na razie szkice, podgląd: `?zwierze=myszka`, `?zwierze=szczurek`.
 - Etapy wzrostu w `gatunki.js`: tablice trzech wartości oraz `etapy` (wpisy nadpisujące kształt maluszka i podrostka). Wzór: trzy arkusze autora.
 - `js/zwierzatko.js` — wspólny model: giętka skóra na kościach (biodra, pierś, szyja), łapki stawiane na ziemi, sprężynki. Ruchy w `poza({siad, krok, mycie, wech, pije, macha, lot, przechyl, drapie, zwin, spi, siega, je, kes, policzki, …}, dt)`.
+- `js/bryla.js` — **próba, czeka na decyzję autora**: całe zwierzątko jako jedna gładka skóra bez futerka (wpis `bryla` w `gatunki.js`, gatunek `nowy`, podgląd `?zwierze=nowy`). Siatka powstaje w przeglądarce z miękko zlanych brył, wagi stawów rozlewają się po powierzchni, łapki mają łokcie (`ulozLapki()` w `zwierzatko.js`), oczy prawdziwe powieki. Ruchy te same co dotąd (`poza()`).
 - `js/zycie.js` — drobne życie: niuchanie, oddech i zadyszka, mruganie, wzrok (zerka na gracza, oczy wyprzedzają głowę), każde ucho osobno. Działa samo w `poza()`, u każdego gatunku.
 - `js/futerko.js` — puszyste futerko: warstwy włosków nad skórą (`warstwy()`), rysowane tylko z bliska (`zw.puszek()`), na wolnym telefonie połowa. Geometria musi mieć atrybuty `color` i `dlugosc`.
 - `js/mieszkaniec.js` — wspólne zachowania: chodzenie, skoki, zabawy (`MIEJSCA`: kuweta, wanienka, miska, domek, kołowrotek, kopiec).
@@ -99,6 +100,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Chomik nie przenika przez rzeczy: `odsunCialo()` odsuwa biodra i głowę od `PRZESZKODY` i kratki, `srodek()` sadza go w naczyniu. Nowe naczynie wymaga wpisów `r`, `sciana`, `h`, `podloga`, ewentualnie `srodek` (przesunięcie środka) i `wejscie`; sprawdź je z dorosłym chomikiem (najdłuższy, ok. 29).
 
 ## Do zrobienia
+- Nowy model z jednej bryły (gałąź `chomik-jedna-bryla`, na razie tylko dorosły): gdy autor go zaakceptuje, dorobić maluszka i podrostka (wpis `bryla` w `etapy`, uwzględnić `glowaSkala`), przyspieszyć budowanie siatki (ok. 0,9 s na komputerze), podmienić `chomik` i usunąć futerko, jeśli nikt go już nie używa.
 - Sekcja gier: autor chce ją dodać, nie wie jeszcze, co w niej ma być.
 - Myszka i szczurek: dopracować wygląd i dodać wybór zwierzątka.
 - Po uwagach autora dostroić ceny, liczbę serduszek i progi wzrostu.

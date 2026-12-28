@@ -165,4 +165,58 @@ const szczurek = {
   krok: 12,
 };
 
-export const GATUNKI = { chomik, myszka, szczurek };
+// Próba: ten sam chomik, ale całe ciałko to jedna gładka skóra (bryla.js), bez futerka. Podgląd: ?zwierze=nowy&etap=2.
+// Tu układ jest „na stojąco”: ziemia y = 0, przód +z; druga strona ciała to odbicie.
+const plynnie = (c, kolor, ile) => c.lerp(kolor, Math.min(1, Math.max(0, ile)));
+const K = { futro: new T.Color(0xf4ae58), grzbiet: new T.Color(0xe69a50), krem: new T.Color(0xfff0d9), roz: new T.Color(0xf4a79e), ucho: new T.Color(0xe8a78c), srodekUcha: new T.Color(0xf79f9f) };
+const nowy = {
+  ...chomik,
+  bryla: {
+    stawyZ: [-1.6, 2.6, 6.4],
+    tulow: [[[0, 8.5, -1.7], [6.9, 6.8, 6.9]], [[0, 8, 3.6], [5.7, 6, 5.2]], [[0, 11.6, 3], [4.5, 3.8, 4.4]]],
+    udo: [[5.5, 5.1, -2.6], [2.8, 4, 4]],
+    czaszka: [[0, 14, 6.8], [5.6, 5.2, 5]],
+    czub: [[[0, 18.7, 7], [0.1, 20, 5.9], 0.6, 0.2], [[0.5, 18.6, 7.2], [1.2, 19.7, 6.4], 0.55, 0.2], [[-0.5, 18.6, 7.2], [-1, 19.6, 6.2], 0.55, 0.2]],
+    policzek: [[4.1, 11, 7], [3.4, 3, 3.6]],
+    pyszczek: [[[0, 12, 10.8], [2.5, 2, 2.3]], [[0, 10.1, 10.8], [1.8, 1.1, 1.7]]],
+    poduszeczka: [[1.05, 11.2, 12.1], [1.5, 1.2, 1.3]],
+    bark: [4.3, 7.8, 4], lokiec: [4.2, 4.4, 3.8], nadgarstek: [3.6, 1.7, 5.1], dlon: [3.5, 0.6, 5.8], grubosc: [2.6, 1.85, 0.95],
+    biodro: [4.8, 6, -2.2], kolano: [5.2, 3.6, -1.8], stopa: [5.3, 0.75, -3],
+    ogon: [[0, 6.8, -7.8], [0, 7.7, -9.7], 1.2, 0.95],
+    ucho: { srodek: [4.5, 17.9, 5.2], r: [2.1, 2.35], obrot: [-0.1, 0.5, -0.42] },
+    kolor(c, x, y, z, czesc, glebia, gl) {
+      const bok = Math.abs(x);
+      c.copy(K.futro);
+      if (czesc === "dlon" || czesc === "stopa") return c.copy(K.roz);
+      if (czesc === "ucho") return plynnie(c.copy(K.ucho), K.srodekUcha, smoothstep(-glebia, -0.35, -0.1));
+      if (czesc === "ogon") return plynnie(c, K.krem, 0.75 * smoothstep(-z, 8.2, 9.4));
+      plynnie(c, K.grzbiet, 0.55 * smoothstep(y, 9, 15) * (1 - smoothstep(z, 3, 7)));
+      const nizej = (a, b, v) => smoothstep(-v, -b, -a); // 1 poniżej a, 0 powyżej b
+      // śliniaczek na piersi i jasny spód brzuszka
+      const sliniak = nizej(0.8, 1.15, Math.hypot(x / 4.3, (y - 6.5) / 5.2)) * smoothstep(z, 4.6, 6.2);
+      const spod = nizej(0.75, 1.1, Math.hypot(x / 5, (z - 1) / 7.6)) * nizej(2, 4.2, y);
+      plynnie(c, K.krem, Math.max(sliniak, spod, czesc === "ramie" ? 0.9 * nizej(1.5, 2.8, y) : 0));
+      if (gl) {
+        const gy = y - 13.2, gz = z - 7.2, k = new T.Color().copy(K.futro);
+        plynnie(k, K.grzbiet, 0.55 * smoothstep(y, 9, 15) * (1 - smoothstep(z, 3, 7)));
+        plynnie(k, K.grzbiet, 0.8 * plamka(x / 1.2, 0) * smoothstep(gy, 2.4, 4.6) * smoothstep(gz, -3, 1));
+        const linia = -2 + 1.9 * plamka((gz + 0.2) / 2.2, 0) + 2 * smoothstep(gz, 3.2, 5);
+        const brew = 0.6 * plamka((bok - 2.6) / 1, (gy - 3.6 + 0.14 * (bok - 2.6) ** 2) / 0.42) * smoothstep(gz, 0, 2);
+        plynnie(k, K.krem, Math.max(smoothstep(linia - gy, -0.3, 0.5) * smoothstep(gz, -3.4, -1.6), brew));
+        c.lerp(k, gl);
+      }
+      return c;
+    },
+  },
+  powieki: 0xf0a656,
+  etapy: undefined,
+  skala: [0.82, 0.82, 0.82],
+  glowaSkala: [1, 1, 1],
+  czub: 0,
+  oczy: { kier: [0.68, 0.3, 1], r: 1.2, teczowka: 0x7a4322 },
+  nosek: { kier: [0, -0.1, 1], r: [0.95, 0.66, 0.55] },
+  uszy: { ...chomik.uszy, pochyl: 0.42, obrot: 0.5 },
+  rece: { ...chomik.rece, stopa: [3.5, 7.4], tyl: [5.3, -1.4], siad: [2.7, -4.6, 3.9] },
+};
+
+export const GATUNKI = { chomik, nowy, myszka, szczurek };
