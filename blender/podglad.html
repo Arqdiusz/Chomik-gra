@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pl">
+<meta charset="utf-8">
+<title>Chomik: teraz i z Blendera</title>
+<style>
+  body { margin: 0; background: #f3e2c0; color: #6b4a5c; font: 600 20px Fredoka, system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; }
+  nav { position: fixed; top: 12px; left: 16px; display: flex; gap: 10px; align-items: center; }
+  button { font: inherit; border: 0; border-radius: 14px; padding: 8px 16px; background: #fffaf0; color: inherit; cursor: pointer; }
+  p { position: fixed; bottom: 14px; width: 50%; margin: 0; text-align: center; font-size: 24px; }
+  p:last-of-type { left: 50%; }
+</style>
+<nav><button data-ruch="chod">Chód</button><button data-ruch="slupek">Słupek</button> obrót: <input id="obrot" type="range" min="-180" max="180" value="-40"></nav>
+<p>Teraz w grze</p><p>Próba z Blendera</p>
+<!-- Porównanie obecnego chomika z próbą z Blendera (blender/chomik.py) w tym samym świetle. Serwer: python3 -m http.server 8794 -->
+<script type="module">
+  import * as T from "../vendor/three.min.js";
+  import { GLTFLoader } from "./narzedzia/GLTFLoader.js";
+  const v = (await (await fetch("../index.html", { cache: "no-store" })).text()).match(/gra\.js(\?v=\d+)/)[1];
+  const { zbudujZwierzatko } = await import(`../js/zwierzatko.js${v}`), { GATUNKI } = await import(`../js/gatunki.js${v}`), { otoczenie } = await import(`../js/otoczenie.js${v}`);
+  const q = new URLSearchParams(location.search), R = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  R.shadowMap.enabled = true;
+  R.toneMapping = T.NeutralToneMapping;
+  R.autoClear = false;
+  document.body.prepend(R.domElement);
+  const srodowisko = otoczenie(R), kratka = document.createElement("canvas"), g2 = kratka.getContext("2d");
+  kratka.width = kratka.height = 128;
+  g2.fillStyle = "#eed9b2"; g2.fillRect(0, 0, 128, 128);
+  g2.fillStyle = "#e6cd9f"; g2.fillRect(0, 0, 128, 14); // paski na podłodze pokazują, czy łapki się nie ślizgają
+  const nowa = () => {
+    const s = new T.Scene(), slonce = new T.DirectionalLight(0xffedd0, 2.7), tx = new T.CanvasTexture(kratka);
+    tx.colorSpace = T.SRGBColorSpace; tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.repeat.set(60, 60); tx.anisotropy = 8;
+    const ziemia = new T.Mesh(new T.PlaneGeometry(600, 600), new T.MeshStandardMaterial({ map: tx, roughness: 1 }));
+    s.background = new T.Color(0xf3e2c0);
+    s.fog = new T.Fog(0xf3e2c0, 170, 330);
+    slonce.position.set(30, 92, 80);
+    slonce.castShadow = true;
+    slonce.shadow.mapSize.set(2048, 2048);
+    slonce.shadow.normalBias = 0.06;
+    Object.assign(slonce.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, far: 300 });
+    ziemia.rotation.x = -Math.PI / 2;
+    ziemia.receiveShadow = true;
+    const obrotowa = new T.Group();
+    obrotowa.add(ziemia);
+    s.add(new T.HemisphereLight(0xe9f2ff, 0xffdfc4, 1.08), slonce, obrotowa);
+    s.environment = srodowisko;
+    s.environmentIntensity = 0.46;
+    return { s, tx, obrotowa };
+  };
+  const A = nowa(), B = nowa(), SKALA = GATUNKI.chomik.skala[2], KROK = 11.2 * SKALA; // droga jednego pełnego kroku
+  const z = zbudujZwierzatko(GATUNKI.chomik, 2);
+  A.obrotowa.add(z.grupa);
+  const glb = await new GLTFLoader().loadAsync("chomik.glb"), m = glb.scene;
+  m.scale.setScalar(SKALA);
+  m.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } });
+  B.obrotowa.add(m);
+  const mikser = new T.AnimationMixer(m), klipy = Object.fromEntries(glb.animations.map((a) => [a.name, a])), kamera = new T.PerspectiveCamera(20, 1, 1, 900);
+  let ruch = q.get("ruch") ?? "chod", obrot = -40, czas = 0, faza = 0;
+  const wlacz = (r) => { ruch = r; czas = 0; mikser.stopAllAction(); mikser.clipAction(klipy[r]).reset().play(); };
+  wlacz(ruch);
+  const TEMPO = +(q.get("tempo") ?? 1.5); // kroków na sekundę
+  function krok(dt) {
+    czas += dt;
+    if (ruch === "chod") {
+      const droga = TEMPO * KROK * dt;
+      faza += z.krokZaDroge(droga, 0, 0.75);
+      z.poza({ krok: 0.75, faza, t: czas }, dt);
+      mikser.update(TEMPO * dt * klipy.chod.duration);
+      for (const X of [A, B]) X.tx.offset.y -= -droga / 10;
+    } else {
+      const t = czas % 6;
+      z.poza({ siad: +(t > 1.1 && t < 4.8), wech: +(t > 2 && t < 4), t: czas }, dt);
+      mikser.update(dt);
+    }
+  }
+  let widok = { y: 9, dal: 118, cel: 7.4, kat: 20 };
+  function rysuj() {
+    const W = innerWidth, H = innerHeight;
+    R.setSize(W, H);
+    R.setScissorTest(true);
+    kamera.fov = widok.kat;
+    kamera.aspect = W / 2 / H;
+    kamera.position.set(0, widok.cel + widok.y, widok.dal);
+    kamera.lookAt(0, widok.cel, 0);
+    kamera.updateProjectionMatrix();
+    [A, B].forEach((X, i) => {
+      X.obrotowa.rotation.y = (obrot * Math.PI) / 180;
+      R.setViewport((i * W) / 2, 0, W / 2, H);
+      R.setScissor((i * W) / 2, 0, W / 2, H);
+      R.clear();
+      R.render(X.s, kamera);
+    });
+  }
+  for (const b of document.querySelectorAll("button")) b.onclick = () => wlacz(b.dataset.ruch);
+  document.querySelector("#obrot").oninput = (e) => (obrot = +e.target.value);
+  window.P = { krok, rysuj, wlacz, R, z, m, set obrot(o) { obrot = o; }, set widok(w) { Object.assign(widok, w); }, stop: () => R.setAnimationLoop(null) };
+  let ost = 0;
+  R.setAnimationLoop((t) => { krok(Math.min(0.05, (t - ost) / 1000)); ost = t; rysuj(); });
+  document.body.dataset.gotowe = 1;
+</script>

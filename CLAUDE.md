@@ -18,6 +18,7 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 
 ## Pliki
 - `AGENTS.md` — instrukcja dla innych modeli (np. Google Antigravity): jak zmieniać wygląd chomika. `podglad.html` — obecny chomik i `proba` z `gatunki.js` obok siebie. Zmiany w budowie modelu dopisuj też tam.
+- `blender/` — **próba, nie w grze** (gałąź `proba-blender`): `chomik.py` buduje w Blenderze (`pip install bpy numpy`, ok. 12 s) dorosłego chomika ze szkieletem i ruchami `chod` i `slupek` i zapisuje `chomik.glb`; `podglad.html` pokazuje go obok obecnego. Pyszczek się nie otwiera, brak młodszych etapów i pozostałych ruchów.
 - `index.html`, `style.css` — strona i przyciski.
 - `js/gra.js` — scena, kamera, dotyk, serduszka. `window.CH` służy do testów.
 - `js/gatunki.js` — opisy zwierzątek (kształt, kolory, uszy, ogonek, krok, prędkość). **Nowe zwierzątko = nowy wpis tutaj.** Myszka i szczurek to na razie szkice, podgląd: `?zwierze=myszka`, `?zwierze=szczurek`.
@@ -114,6 +115,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Chomik nie przenika przez rzeczy: `odsunCialo()` odsuwa biodra i głowę od `PRZESZKODY` i kratki, `srodek()` sadza go w naczyniu. Nowe naczynie wymaga wpisów `r`, `sciana`, `h`, `podloga`, ewentualnie `srodek` (przesunięcie środka) i `wejscie`; sprawdź je z dorosłym chomikiem (najdłuższy, ok. 32).
 
 ## Do zrobienia
+- Próba z Blendera: czeka na decyzję autora (przejść na nią, przenieść najlepsze cechy do obecnego chomika albo zostawić obecnego).
 - Próba dla Google Antigravity: bardziej przyjazny pyszczek (życzenie autora), według `AGENTS.md`, na gałęzi `antigravity/pyszczek`. Po wypchnięciu sprawdzić (zasady odbioru w `AGENTS.md`), pokazać autorowi porównanie i dopiero po jego zgodzie przenieść `proba` do `chomik`.
 - Duże przysmaki za serduszka (pomysł autora): liść sałaty, cała marchewka, większy kawałek jabłka; plan podany w wątku o grafice.
 - Powoli dalej ulepszać chomika (życzenie autora), przy okazji sprawdzać, czy szkielet i budowa modelu nie wymagają zmian.
