@@ -1,6 +1,6 @@
 // Dźwięki rysowane w locie (Web Audio, bez plików), lekka wibracja i przycisk wyciszenia.
 // Nowy dźwięk = nowy wpis w DZWIEKI.
-import { adresIkony } from "./ikony.js?v=30";
+import { adresIkony } from "./ikony.js?v=31";
 
 const KLUCZ = "chomik-cisza";
 let ac = null, wyjscie = null, szum = null, cisza = false;

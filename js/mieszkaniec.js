@@ -1,17 +1,18 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=30";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=30";
-import { nowySen } from "./sen.js?v=30";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=30";
+import { GATUNKI } from "./gatunki.js?v=31";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=31";
+import { nowySen } from "./sen.js?v=31";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=31";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const KESY = 3; // tyle chrupek zjada na raz, każdą przez 3 sekundy
 const ZABAWY = ["kopiec", "kapie", "siusia", "biega", "spi", "smutny", "zaglada", "cieszy", "laskotki", "smakolyk", "czapka"]; // tego zbliżenie kamery nie przerywa
 const CZEKA = { kuweta: "smutny", wanienka: "zaglada" }; // tak czeka, gdy nie da się wejść
-// Kąpiel w piasku: od której sekundy co robi
-const KAPIEL = { myje: 0.6, drapie: 4, drugaLapka: 5.9, kreci: 7.8, turla: 9.6, otrzepuje: 14, koniec: 15.2 };
+// Kąpiel za każdym razem wygląda inaczej: mycie, drapanie, trzy losowe wygłupy i otrzepywanie. Liczby to czasy w sekundach.
+const KAPIEL = { myje: 3, drapie: 1.9, kreci: 2, plecki: 4.2, turla: 3.6, fikolek: 2.9, wywrotka: 4.4, otrzepuje: 1.2 };
+const WYGLUPY = ["kreci", "plecki", "turla", "fikolek", "wywrotka"];
 
 export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", etap = 0, opieka }) {
   const { poidelko, miska, toaleta, przesunKopiec, kolowrotek } = klatka, sen = nowySen(scena);
@@ -22,7 +23,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
   let kop = null, gl = 0, vGl = 0; // zabawa w kopcu i głębokość zakopania
   let katPrzed = 0, zakret = 0;
   const cel = new T.Vector2(), D = new T.Vector2(), p = new T.Vector3(0, 0, 8), bokS = new T.Vector3();
-  const poza = { siad: 0, krok: 0, mycie: 0, wech: 0, pije: 0, radosc: 0, kuli: 0, macha: 0, otrzep: 0, lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: 0, siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0, galop: 0, ciag: 0, ziewa: 0, boczek: 0 };
+  const poza = { siad: 0, krok: 0, mycie: 0, wech: 0, pije: 0, radosc: 0, kuli: 0, macha: 0, otrzep: 0, lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: 0, siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0, galop: 0, ciag: 0, ziewa: 0, boczek: 0, kulka: 0, fikol: 0, trzyma: 0, zawrot: 0 };
   let wspin = null; // przy wspinaniu: pochylenie ciałka i miejsca wszystkich czterech łapek
   let stanBoku = null; // które futerko myje i od jak dawna
   let zastyga = false, zryw = 1, postawa = null; // przystanek: nieruchomieje albo węszy; tempo bieżącego zrywu; postawa w słupku
@@ -35,7 +36,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
       powrot: () => (KUWETA.kryje ? { gora: 0 } : { brzeg: 5 }),
     },
     wanienka: {
-      stan: "kapie", ile: KAPIEL.koniec, przed: () => przed(WANIENKA), get podloga() { return WANIENKA.podloga; },
+      stan: "kapie", get ile() { return planKapieli().ile; }, przed: () => przed(WANIENKA), get podloga() { return WANIENKA.podloga; },
       droga: () => [{ ...srodek(WANIENKA, 3), brzeg: WANIENKA.h }],
       powrot: () => ({ brzeg: WANIENKA.h }),
     },
@@ -55,7 +56,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
       powrot: () => ({ gora: 0, ile: 1.6 }),
     },
     kolowrotek: {
-      stan: "biega", ile: 11, przed: () => przed(KOLO), get podloga() { return KOLO.bieg.y; },
+      stan: "biega", get ile() { return planBiegu(); }, przed: () => przed(KOLO), get podloga() { return KOLO.bieg.y; },
       droga: () => [{ x: KOLO.bieg.x, y: KOLO.bieg.y, z: KOLO.bieg.z, gora: 6, przezRant: true }],
       powrot: () => ({ gora: 9, przezRant: true }),
     },
@@ -127,6 +128,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     nowyStan("idzie", 28);
   }
   function skocz(droga, nowe, potem) {
+    if (bieg?.wozi) return void (bieg.potem = () => skocz(droga, nowe, potem)); // koło najpierw musi go odstawić na dół
     skok = { droga, i: 0, t: -(droga[0].postoj ?? 0.2), z0: p.clone(), nowe, potem }; // t < 0: przysiad przed wybiciem
     nowyStan("skacze", 99);
   }
@@ -157,7 +159,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
   function idzDo(nazwa) {
     const m = MIEJSCA[nazwa];
     if (skok?.nowe === m || stan === CZEKA[nazwa]) return;
-    if (miejsce === m) return stan === m.stan ? undefined : zacznij(m);
+    if (miejsce === m && !skok) return stan === m.stan ? undefined : zacznij(m); // gdy właśnie wyskakuje, wróci normalną drogą
     idz(...m.przed(), nazwa);
   }
   function zacznij(m) {
@@ -426,75 +428,207 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     wspin = { kat, zgiecie, przod: W.przod.map((L, i) => lokalnie(L, i ? 1 : -1, W.rozstaw[0])), tyl: W.tyl.map((L, i) => lokalnie(L, i ? 1 : -1, W.rozstaw[1], true)) };
   }
 
-  // ── Kąpiel w piasku: myje łebek, drapie się pod paszkami, kręci się w kółko, tarza na pleckach i otrzepuje ──
-  let turlanie = null; // { kat, strona }
-  function kapiel(dt, ku, kat) {
-    const k = KAPIEL, u = k.koniec - czas, { smoothstep } = T.MathUtils, r = zw.grupa.rotation;
-    // garść piasku na lewo i prawo; część przelatuje nad brzegiem
-    const chlap = (ile, sila) => {
-      if (Math.random() > dt * ile) return;
-      const bok = r.y + (Math.random() < 0.5 ? 1 : -1) * Math.PI / 2;
-      ostatniChlap = { kat: bok }; // dla obrazka kłębu piasku
-      drobinki.sypnij(p.x + Math.sin(bok) * 4 * zw.skala, WANIENKA.podloga + 1.5, p.z + Math.cos(bok) * 4 * zw.skala, { piasek: true, kierunek: bok, rozrzut: 0.6, sila, duze: 1.3 });
-    };
-    ku.siad = 1;
-    let lezy = 0;
-    if (u < k.kreci) {
-      turlanie = null;
+  // ── Kąpiel w piasku: każda część to osobny ruch, który dostaje swój czas `u` (0..ile) i postęp `w` (0..1) ──
+  let kapany = null, ostatnieWyglupy = [];
+  function planKapieli() {
+    const nowe = WYGLUPY.map((n) => [n, Math.random() + (ostatnieWyglupy.includes(n) ? -0.45 : 0)]).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n]) => n);
+    ostatnieWyglupy = nowe;
+    const czesci = [...(Math.random() < 0.6 ? ["myje", "drapie"] : ["drapie", "myje"]), ...nowe, "otrzepuje"];
+    kapany = { czesci, strona: Math.random() < 0.5 ? 1 : -1, ile: czesci.reduce((a, n) => a + KAPIEL[n], 0), i: -1 };
+    return kapany;
+  }
+  // garść piasku na lewo i prawo; część przelatuje nad brzegiem
+  function chlap(dt, ile, sila) {
+    if (Math.random() > dt * ile) return;
+    const bok = zw.grupa.rotation.y + (Math.random() < 0.5 ? 1 : -1) * Math.PI / 2;
+    ostatniChlap = { kat: bok }; // dla obrazka kłębu piasku
+    drobinki.sypnij(p.x + Math.sin(bok) * 4 * zw.skala, WANIENKA.podloga + 1.5, p.z + Math.cos(bok) * 4 * zw.skala, { piasek: true, kierunek: bok, rozrzut: 0.6, sila, duze: 1.3 });
+  }
+  const PI2 = Math.PI * 2;
+  // Każdy ruch zwraca przesunięcie środka [w przód, w bok] w jednostkach zwierzątka.
+  const RUCHY = {
+    myje: (dt, ku, k, u, w, kat) => {
       obroc(kat + 0.35, dt, 5);
-      ku.mycie = +(u > k.myje && u < k.drapie - 0.3);
-      if (u > k.drapie && u < k.kreci - 0.3) ku.drapie = u < k.drugaLapka ? 1 : -1;
-      if (ku.drapie) chlap(16, 11);
-    } else if (u < k.turla) {
-      // kręci się w kółko i kończy bokiem do nas, wzdłuż wanienki
-      turlanie ??= { od: r.y, o: Math.PI * 2 + roznica(WANIENKA.obrot + Math.PI / 2 * (Math.sin(kat - WANIENKA.obrot) < 0 ? -1 : 1), r.y) };
-      r.y = turlanie.od + turlanie.o * smoothstep(u, k.kreci, k.turla - 0.1);
+      ku.mycie = +(w > 0.12 && w < 0.92);
+    },
+    drapie: (dt, ku, k, u, w, kat) => {
+      obroc(kat + 0.35, dt, 5);
+      if (w < 0.9) ku.drapie = k.strona;
+      if (w < 0.85) chlap(dt, 16, 11);
+    },
+    // kręci się w kółko jak za własnym ogonkiem
+    kreci: (dt, ku, k, u, w) => {
+      zw.grupa.rotation.y = k.od + (PI2 * k.strona + k.wzdluz) * smoothstep(w, 0, 0.95);
       faza += dt * 13;
       ku.krok = 0.6;
       ku.siad = 0.75;
       ku.radosc = 1;
-      chlap(70, 18);
-    } else if (u < k.otrzepuje) {
-      // przewraca się na plecki, wierci się, a potem przetacza dalej na łapki
-      const w = (u - k.turla) / (k.otrzepuje - k.turla), naPlecki = smoothstep(w, 0, 0.2), dalej = smoothstep(w, 0.8, 1);
-      lezy = Math.min(1, w * 8) * (1 - smoothstep(w, 0.85, 1));
-      poza.przechyl = ku.przechyl = Math.PI * (naPlecki + dalej) + Math.sin((w - 0.2) * 32) * 0.5 * smoothstep(w, 0.18, 0.28) * (1 - smoothstep(w, 0.72, 0.8));
+      chlap(dt, 70, 18);
+    },
+    // kładzie się na pleckach i wierci, a potem przetacza dalej na łapki
+    plecki: (dt, ku, k, u, w) => {
+      const lezy = Math.min(1, w * 8) * (1 - smoothstep(w, 0.85, 1));
+      poza.przechyl = ku.przechyl = Math.PI * (smoothstep(w, 0, 0.2) + smoothstep(w, 0.8, 1)) + Math.sin((w - 0.2) * 32) * 0.5 * smoothstep(w, 0.18, 0.28) * (1 - smoothstep(w, 0.72, 0.8));
       ku.siad = 0;
       ku.macha = ku.zwin = lezy;
       ku.radosc = 1;
-      chlap(100, 21);
-    } else {
-      poza.przechyl = 0;
-      ku.otrzep = +(u < k.koniec - 0.25);
-      chlap(100 * ku.otrzep, 19);
+      chlap(dt, 100, 21);
+      return [-6 * lezy, 0];
+    },
+    // turla się jak wałek: w jedną stronę i z powrotem
+    turla: (dt, ku, k, u, w) => {
+      const tam = smoothstep(w, 0.04, 0.46), wraca = smoothstep(w, 0.52, 0.96), lezy = smoothstep(w, 0, 0.1) * (1 - smoothstep(w, 0.92, 1));
+      poza.przechyl = ku.przechyl = PI2 * (tam - wraca);
+      ku.siad = 0;
+      ku.zwin = lezy * 0.6;
+      ku.macha = lezy * 0.8;
+      ku.radosc = 1;
+      chlap(dt, 90, 20);
+      return [-6 * lezy, Math.sin((tam - wraca) * Math.PI) * -2.2];
+    },
+    // fikołek przez główkę, ląduje na pupie zdziwiony i kręci mu się w główce
+    fikolek: (dt, ku, k, u, w) => {
+      const leci = smoothstep(w, 0.14, 0.56), zwija = smoothstep(w, 0.02, 0.16) * (1 - smoothstep(w, 0.5, 0.62));
+      poza.fikol = ku.fikol = w > 0.57 ? 0 : PI2 * leci;
+      poza.kulka = ku.kulka = zwija;
+      ku.siad = +(w > 0.45);
+      if (w > 0.12 && w < 0.6) chlap(dt, 110, 21);
+      if (w > 0.57 && !k.klapnal) { k.klapnal = true; zw.ugnij(1.4); }
+      ku.zawrot = smoothstep(w, 0.6, 0.68) * (1 - smoothstep(w, 0.9, 1));
+      return [-8 + 8 * leci + 2 * Math.sin(leci * Math.PI), 0];
+    },
+    // siedzi, chwieje się, macha łapkami i bęc na plecki; buja się jak kołyska i wstaje
+    wywrotka: (dt, ku, k, u, w) => {
+      const chwieje = smoothstep(w, 0, 0.06) * (1 - smoothstep(w, 0.2, 0.26)), leci = smoothstep(w, 0.2, 0.32), wstaje = smoothstep(w, 0.84, 0.98), lezy = leci * (1 - wstaje);
+      const buja = Math.sin((w - 0.32) * 34) * 0.55 * smoothstep(w, 0.3, 0.36) * (1 - smoothstep(w, 0.76, 0.86));
+      poza.fikol = ku.fikol = Math.sin(u * 11) * 0.12 * chwieje - 2.1 * lezy + buja * lezy;
+      poza.kulka = ku.kulka = lezy * 0.75;
+      ku.macha = Math.max(chwieje, lezy * 0.9);
+      ku.siad = 1 - lezy * 0.6;
+      ku.radosc = +(lezy > 0.6);
+      if (w > 0.31 && !k.klapnal) {
+        k.klapnal = true;
+        zw.ugnij(1);
+        for (let i = 0; i < 14; i++) chlap(1, 1, 22);
+      }
+      if (lezy > 0.5) chlap(dt, 60, 18);
+      return [-2 * lezy, 0];
+    },
+    otrzepuje: (dt, ku, k, u, w) => {
+      ku.otrzep = +(w < 0.8);
+      chlap(dt, 100 * ku.otrzep, 19);
+    },
+  };
+  function kapiel(dt, ku, kat) {
+    const r = zw.grupa.rotation, k = kapany;
+    let u = k.ile - czas, i = 0;
+    while (i < k.czesci.length - 1 && u > KAPIEL[k.czesci[i]]) u -= KAPIEL[k.czesci[i++]];
+    const nazwa = k.czesci[i], szalenstwo = WYGLUPY.includes(nazwa);
+    if (i !== k.i) { // nowa część zaczyna się od zera, pełne obroty nie mają wracać
+      // do wygłupów potrzebuje miejsca: ustawia się wzdłuż wanienki, bokiem do nas
+      const wzdluz = roznica(WANIENKA.obrot + (Math.PI / 2) * (Math.sin(kat - WANIENKA.obrot) < 0 ? -1 : 1), r.y);
+      Object.assign(k, { i, klapnal: false, od: r.y, wzdluz });
+      poza.przechyl = poza.fikol = 0;
     }
+    ku.siad = 1;
+    if (szalenstwo && nazwa !== "kreci") obroc(k.od + k.wzdluz, dt, 9);
+    const [przod, bok] = RUCHY[nazwa](dt, ku, k, u, Math.min(1, u / KAPIEL[nazwa]), kat) ?? [0, 0];
     // siedząc ma środek ciężaru z tyłu, a leżąc pośrodku
-    const c = srodek(WANIENKA, 3 - 6 * lezy, r.y);
-    p.x += (c.x - p.x) * Math.min(1, dt * 14);
-    p.z += (c.z - p.z) * Math.min(1, dt * 14);
+    const c = srodek(WANIENKA, 3 + przod, r.y), b = bok * zw.skala;
+    p.x += (c.x + Math.cos(r.y) * b - p.x) * Math.min(1, dt * 14);
+    p.z += (c.z - Math.sin(r.y) * b - p.z) * Math.min(1, dt * 14);
     p.y = WANIENKA.podloga;
   }
 
   // ── Bieg w kołowrotku: rozpędza się, biegnie, na chwilę zwalnia i znów pędzi ──
+  // Czasem pędzi za szybko, traci równowagę i koło wozi go do góry nogami, aż się wyhuśta.
+  let bieg = null; // { ile, potyka: kiedy, wozi, kat, w: prędkość kątowa, plecki, stoi: jak długo dochodzi do siebie, potem }
+  function planBiegu() {
+    const przygoda = zw.wspina && Math.random() < 0.6;
+    bieg = { ile: 11, potyka: przygoda ? los(4, 5.2) : Infinity, wozi: false, kat: 0, w: 0, plecki: Math.random() < 0.45, stoi: 0, potem: null };
+    return bieg.ile;
+  }
+  const osKola = new T.Vector3(), srodekKola = new T.Vector3(), qK = new T.Quaternion(), qB = new T.Quaternion(), eK = new T.Euler(0, 0, 0, "YXZ");
+  const rozped = (b) => b.w * b.w * 0.5 + 1.7 * (1 - Math.cos(b.kat)); // powyżej 3,4 przejdzie przez samą górę
+  function wozi(dt, ku) {
+    const { bieg: dol, promien, pochyl } = KOLO, b = bieg, r = zw.grupa.rotation, luz = 3.5 * zw.skala;
+    if (!b.stoi) {
+      // huśta się jak wahadło: najpierw pełne koła, potem coraz niżej
+      for (let i = 0; i < 4; i++) {
+        const h = dt / 4, sila = rozped(b);
+        b.w -= (1.7 * Math.sin(b.kat) + (sila > 3.4 ? 0.17 : sila > 1.2 ? 0.5 : 1.2) * b.w) * h;
+        b.kat += b.w * h;
+      }
+      b.t += dt;
+      if (rozped(b) < 0.03 || b.t > 14) b.stoi = 0.001;
+    } else {
+      b.stoi += dt;
+      b.w = 0;
+      b.kat = Math.round(b.kat / PI2) * PI2 + roznica(b.kat, 0) * Math.exp(-dt * 5);
+    }
+    kolowrotek.napedzaj(-b.w * promien);
+    const lezy = b.plecki ? smoothstep(b.t, 0, 0.5) * (1 - smoothstep(b.stoi, 0.1, 0.7)) : 0;
+    poza.przechyl = ku.przechyl = b.plecki ? Math.PI * (smoothstep(b.t, 0, 0.5) + smoothstep(b.stoi, 0.1, 0.7)) : 0;
+    if (pochyl) { // na talerzu jeździ dookoła, jak na karuzeli
+      osKola.set(0, Math.cos(pochyl), Math.sin(pochyl));
+      srodekKola.set(dol.x, dol.y + Math.sin(pochyl) * promien, dol.z - Math.cos(pochyl) * promien);
+      qK.setFromAxisAngle(osKola, b.kat);
+      p.set(dol.x, dol.y, dol.z).sub(srodekKola).applyQuaternion(qK).add(srodekKola);
+      qB.setFromEuler(eK.set(0, Math.PI / 2, pochyl, "YXZ")).premultiply(qK);
+      r.setFromQuaternion(qB, "YXZ");
+    } else {
+      const lz = luz * (1 + lezy), R = promien - 1.2 * zw.skala * lezy; // leżąc na pleckach nie dotyka główką bieżni
+      p.x = dol.x + Math.sin(b.kat) * R - Math.cos(b.kat) * lz;
+      p.y = dol.y + promien - Math.cos(b.kat) * R - Math.sin(b.kat) * lz;
+      p.z = dol.z;
+      r.x = -b.kat;
+    }
+    ku.trzyma = b.plecki ? 0 : 1 - smoothstep(b.stoi, 0.1, 0.5);
+    ku.macha = lezy;
+    ku.kulka = lezy * 0.75;
+    ku.zwin = lezy ? 0 : -0.45 * zw.skala;
+    ku.radosc = +(lezy > 0.5);
+    ku.wech = 0;
+    if (b.stoi) { // siada i kręci mu się w główce
+      ku.siad = smoothstep(b.stoi, 0.5, 0.9);
+      ku.zawrot = smoothstep(b.stoi, 0.6, 0.9) * (1 - smoothstep(b.stoi, 2.4, 2.9));
+      ku.otrzep = +(b.stoi > 2.7 && b.stoi < 3.4);
+    }
+    if (b.stoi > 3.5) {
+      if (!pochyl) r.x -= PI2 * Math.round(r.x / PI2);
+      poza.przechyl = 0;
+      const dalej = b.potem;
+      bieg = { ...b, wozi: false, potyka: Infinity, potem: null };
+      czas = 0;
+      if (dalej) { czas = 1; dalej(); }
+    }
+  }
   function wKolowrotku(dt, ku) {
-    const { smoothstep } = T.MathUtils, u = MIEJSCA.kolowrotek.ile - czas, ile = MIEJSCA.kolowrotek.ile;
-    const tempo = smoothstep(u, 0.5, 2.2) * (1 - smoothstep(u, ile - 1.6, ile - 0.3)) * (1 - 0.65 * smoothstep(u, 5, 5.7) * (1 - smoothstep(u, 6.2, 7)));
-    const vB = zw.predkosc * 1.75 * tempo, r = zw.grupa.rotation, { bieg, promien, pochyl } = KOLO;
+    if (bieg.wozi) return wozi(dt, ku);
+    const { bieg: dol, promien, pochyl } = KOLO, u = bieg.ile - czas, ile = bieg.ile;
+    const pedzi = smoothstep(u, bieg.potyka - 1.6, bieg.potyka - 0.2);
+    let tempo = smoothstep(u, 0.5, 2.2) * (1 - smoothstep(u, ile - 1.6, ile - 0.3)) * (1 - (bieg.potyka < 99 ? 0 : 0.65) * smoothstep(u, 5, 5.7) * (1 - smoothstep(u, 6.2, 7)));
+    const zwykla = zw.predkosc * 1.75, vB = zwykla * tempo + Math.max(0, 3.7 * promien - zwykla) * pedzi, r = zw.grupa.rotation;
     obroc(Math.PI / 2, dt, 8);
     kolowrotek.napedzaj(vB);
     ku.galop = smoothstep(tempo, 0.45, 0.8);
     faza += zw.krokZaDroge(vB * dt, poza.galop, poza.krok);
-    // im szybciej biegnie, tym wyżej wspina się po bieżni
-    const wspina = pochyl ? 0 : 0.2 * tempo + Math.sin(u * 3.1) * 0.05 * tempo, luz = 3.5 * zw.skala;
-    p.x = bieg.x + Math.sin(wspina) * promien - Math.cos(wspina) * luz;
-    p.y = bieg.y + (1 - Math.cos(wspina)) * promien - Math.sin(wspina) * luz;
-    p.z = bieg.z;
+    // im szybciej biegnie, tym wyżej wspina się po bieżni, a gdy nie nadąża, zjeżdża z nią do tyłu
+    const wspina = pochyl ? 0 : 0.2 * tempo + Math.sin(u * 3.1) * 0.05 * tempo - 0.3 * pedzi, luz = 3.5 * zw.skala;
+    p.x = dol.x + Math.sin(wspina) * promien - Math.cos(wspina) * luz;
+    p.y = dol.y + (1 - Math.cos(wspina)) * promien - Math.sin(wspina) * luz;
+    p.z = dol.z;
+    if (pochyl) p.set(dol.x, dol.y, dol.z);
     r.x += (-wspina - r.x) * Math.min(1, dt * 9);
     r.z += (pochyl - r.z) * Math.min(1, dt * 9);
     ku.krok = tempo;
     ku.zwin = (pochyl ? -0.35 : -0.45) * zw.skala * (1 - ku.galop * 0.5); // grzbiet wygina się tak jak bieżnia
-    ku.radosc = +(tempo > 0.8);
+    ku.radosc = +(tempo > 0.8 && pedzi < 0.3);
     ku.wech = +(tempo < 0.4);
+    if (u > bieg.potyka) { // łapki się plączą
+      Object.assign(bieg, { wozi: true, kat: wspina, w: -vB / promien, t: 0 });
+      zw.ugnij(1.5);
+    }
   }
 
   // ── Zabawy z graczem i czekanie: co robi w każdym z tych stanów ──
@@ -575,6 +709,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     przodem = swiat.przodem;
     const doKamery = Math.atan2(swiat.kamera.x - p.x, swiat.kamera.z - p.z), r = zw.grupa.rotation;
     czas -= dt;
+    if (bieg?.wozi && stan === "biega") czas = Math.max(czas, 0.1); // z koła zejdzie, dopiero gdy stanie
     if (czas <= 0) {
       if (stan === "siusia") toaleta.zalatw(opieka.zalatwil());
       if (stan === "kapie") opieka.wykapal();
@@ -599,12 +734,13 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     }
     const ku = {
       siad: +["siedzi", "myje", "pije", "je"].includes(stan), krok: 0, mycie: +(stan === "myje"), wech: +(stan === "wacha"), pije: +(stan === "pije"),
-      radosc: +(radosc > 0), kuli: 0, macha: 0, otrzep: +(stan === "otrzep"), lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: +(stan === "spi"), siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0, galop: 0, ciag: 0, ziewa: 0, boczek: 0,
+      radosc: +(radosc > 0), kuli: 0, macha: 0, otrzep: +(stan === "otrzep"), lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: +(stan === "spi"), siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0, galop: 0, ciag: 0, ziewa: 0, boczek: 0, kulka: 0, fikol: 0, trzyma: 0, zawrot: 0,
     };
     wspin = null;
     let ukryte = false;
     // przerwane fikołki wracają na łapki najkrótszą drogą
-    if (stan !== "kapie" && stan !== "laskotki" && poza.przechyl > Math.PI) poza.przechyl -= Math.PI * 2;
+    if (!["kapie", "laskotki", "biega"].includes(stan) && poza.przechyl > Math.PI) poza.przechyl -= Math.PI * 2;
+    if (stan !== "kapie" && Math.abs(poza.fikol) > Math.PI) poza.fikol -= Math.PI * 2 * Math.sign(poza.fikol);
 
     if (stan === "idzie") {
       const d = omijaj(p.x, p.z, cel.x, cel.y, 12 * zw.skala);
@@ -742,7 +878,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
       stanBoku.u += dt;
       if (stanBoku.u > 3 && czas > 0.4) { ku.boczek = stanBoku.s; ku.mycie = 0; }
     } else stanBoku = null;
-    zakret += (roznica(r.y, katPrzed) / Math.max(dt, 0.001) - zakret) * Math.min(1, dt * 10);
+    zakret += ((bieg?.wozi && stan === "biega" ? 0 : roznica(r.y, katPrzed) / Math.max(dt, 0.001)) - zakret) * Math.min(1, dt * 10);
     katPrzed = r.y;
     radosc = Math.max(0, radosc - dt);
     if (stan === "siedzi") {
@@ -767,6 +903,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     ruch, ustawEtap, idzDo, idzPic, idzJesc, nowyStan, losujCel,
     pozycja: p,
     get chlap() { return ostatniChlap; },
+    get wozi() { return !!bieg?.wozi; }, get zawrot() { return poza.zawrot; },
     get cel() { return [cel.x, cel.y, poCelu]; },
     get stan() { return stan; }, get czas() { return czas; }, get zw() { return zw; }, get kop() { return kop; },
     get chrupie() { return (stan === "je" || stan === "smakolyk") && poza.kes > 0.05 && poza.kes < 0.98; },

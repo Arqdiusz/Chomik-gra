@@ -22,7 +22,7 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 - `js/gatunki.js` — opisy zwierzątek (kształt, kolory, uszy, ogonek, krok, prędkość). **Nowe zwierzątko = nowy wpis tutaj.** Myszka i szczurek to na razie szkice, podgląd: `?zwierze=myszka`, `?zwierze=szczurek`.
 - Etapy wzrostu w `gatunki.js`: tablice trzech wartości oraz `etapy` (wpisy nadpisujące kształt maluszka i podrostka). Wzór: trzy arkusze autora.
 - `js/zwierzatko.js` — wspólny model: giętka skóra na kościach (biodra, pierś, szyja), łapki stawiane na ziemi, sprężynki. Ruchy w `poza({siad, krok, mycie, wech, pije, macha, lot, przechyl, drapie, zwin, spi, siega, je, kes, policzki, …}, dt)`.
-- `js/bryla.js` — chomik jako jedna gładka skóra bez futerka (wpis `bryla` w `gatunki.js`). Siatka powstaje z miękko zlanych brył, wagi stawów rozlewają się po powierzchni, łapki mają łokcie (`ulozLapki()` w `zwierzatko.js`), oczy prawdziwe powieki. Przy myciu i jedzeniu `lapkaPrzyGlowie()` prowadzi dłonie po skórze główki (`DROGA`: pyszczek → policzek → pod uszko), łokcie idą na boki, jak na nagraniu autora; łapki nie mogą wchodzić w główkę. Ruchy te same co dotąd (`poza()`). Pyszczek jest w środku pusty: bródka to kość `zuchwa`, ząbki i języczek w `buzia` (`zwierzatko.js`). Chód czterotaktowy (`stawiaj()`, `dlugoscKroku()`), a przez brzeg wanienki, kuwety i kołowrotka wchodzi na łapkach: `znajdzBrzeg()` → `zaplanuj()` → `wspinaj()` w `mieszkaniec.js`. Plan to klatki kluczowe ciałka i lista oparć każdej z czterech łapek (ziemia, ścianka, brzeg, dno); łapka stoi nieruchomo w oparciu, a `poza({wspin})` tylko dosięga. Tylne łapki mają udo, kolano i goleń (`nogiB`), odbijają się z palców i przestępują przy obracaniu (`przestap()`). Tułów wydłużony jak u chomika syryjskiego: `biodraZ`, `szyjaZ`, `piersZ`, `przesun` w `gatunki.js`. Kształt daje `cialko(plik, barwy, t, inne)` w `gatunki.js` (`t` skraca tułów), a maluszek i podrostek to wpisy w `etapy`; główka rośnie przez `glowaSkala`. Gdy brzeg jest za wysoki (maluszek), plan zaczyna się od wyskoku (`wyskok`). Dłuższy pyszczek autor odrzucił, ma zostać krótki. Tylko gatunki z `bryla` (`zw.wspina`), reszta skacze jak dawniej.
+- `js/bryla.js` — chomik jako jedna gładka skóra bez futerka (wpis `bryla` w `gatunki.js`). Siatka powstaje z miękko zlanych brył, wagi stawów rozlewają się po powierzchni, łapki mają łokcie (`ulozLapki()` w `zwierzatko.js`), oczy prawdziwe powieki. Przy myciu i jedzeniu `lapkaPrzyGlowie()` prowadzi dłonie po skórze główki (`DROGA`: pyszczek → policzek → pod uszko), łokcie idą na boki, jak na nagraniu autora; łapki nie mogą wchodzić w główkę. Ruchy te same co dotąd (`poza()`). Grzbiet ma cztery stawy (biodra, lędźwie, pierś, szyja; `poza()` dzieli zgięcie piersi po połowie z lędźwiami), więc zwija się w łuk: pozy `kulka` i `fikol`. Pyszczek jest w środku pusty: bródka to kość `zuchwa`, ząbki i języczek w `buzia` (`zwierzatko.js`). Chód czterotaktowy (`stawiaj()`, `dlugoscKroku()`), a przez brzeg wanienki, kuwety i kołowrotka wchodzi na łapkach: `znajdzBrzeg()` → `zaplanuj()` → `wspinaj()` w `mieszkaniec.js`. Plan to klatki kluczowe ciałka i lista oparć każdej z czterech łapek (ziemia, ścianka, brzeg, dno); łapka stoi nieruchomo w oparciu, a `poza({wspin})` tylko dosięga. Tylne łapki mają udo, kolano i goleń (`nogiB`), odbijają się z palców i przestępują przy obracaniu (`przestap()`). Tułów wydłużony jak u chomika syryjskiego: `biodraZ`, `szyjaZ`, `piersZ`, `przesun` w `gatunki.js`. Kształt daje `cialko(plik, barwy, t, inne)` w `gatunki.js` (`t` skraca tułów), a maluszek i podrostek to wpisy w `etapy`; główka rośnie przez `glowaSkala`. Gdy brzeg jest za wysoki (maluszek), plan zaczyna się od wyskoku (`wyskok`). Dłuższy pyszczek autor odrzucił, ma zostać krótki. Tylko gatunki z `bryla` (`zw.wspina`), reszta skacze jak dawniej.
 - `siatki/*.gz`, `js/zapas.js` — gotowe siatki trzech etapów, żeby telefon ich nie liczył (20 ms zamiast ponad sekundy). **Po każdej zmianie kształtu, kolorów albo `bryla.js` uruchom `node siatki/zapisz.cjs`** (przy włączonym serwerze); gdy się o tym zapomni, gra działa, ale siatkę liczy na miejscu i ostrzega w konsoli.
 - `js/zycie.js` — drobne życie: niuchanie, oddech i zadyszka, mruganie, wzrok (zerka na gracza, oczy wyprzedzają głowę), każde ucho osobno. Działa samo w `poza()`, u każdego gatunku.
 - `js/futerko.js` — puszyste futerko, już tylko u szkiców myszki i szczurka: warstwy włosków nad skórą (`warstwy()`), rysowane tylko z bliska (`zw.puszek()`), na wolnym telefonie połowa. Geometria musi mieć atrybuty `color` i `dlugosc`.
@@ -50,7 +50,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.20)
+## Status (v1.21)
 - Kuweta ma trzy fazy (`MAX_KUPEK` = 3, jedna kupka = trzy bobki). Do pełnej chomik nie wchodzi: czeka smutny (stan `smutny`), a po sprzątnięciu cieszy się i od razu wskakuje. Dymek 🧹 od 2 kupek.
 - Piasek w wanience ubywa po kąpieli (`sypki` w `opieka.js`, −0,34). Po trzech chomik zagląda (`zaglada`) i czeka; dymek wanienki albo dotknięcie (poniżej połowy) dosypuje z woreczka (`sypPiasek()` w `gra.js`), 1 serduszko.
 - Kopiec: pierwsze kliknięcie wystawia główkę, kolejne losowo: wyskok z płatkami na głowie, „a kuku” w innym miejscu albo wynurzenie z nasionkiem (`zaczepWKopcu()`).
@@ -79,12 +79,13 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Dymek nad miską, poidełkiem, kuwetą (od 3 kupek) lub górką; dotknięcie dymka wykonuje czynność. Rączka prowadzi przy pierwszym razie, a kółka 🥕💧✨ pokazują nią, gdzie się to robi.
 - Sklepik: obrazki teł i trocin, pasek uzbieranych serduszek, „Jeszcze ❤ N”. Przyciski 56–64 px.
 - Górki trocin za klatką to kopce płatków (`kopczyk()` w `js/dodatki/pomoc.js`).
+- Kołowrotek: w ok. 60% biegów chomik pędzi za szybko, traci równowagę i koło wozi go do góry nogami (`wozi()` w `mieszkaniec.js`): trzyma się łapkami albo leży na pleckach, huśta się coraz niżej jak wahadło, a na dole kręci mu się w główce i krążą gwiazdki. Na talerzu jeździ dookoła jak na karuzeli. Dopóki koło go wozi, polecenia czekają (`bieg.potem`).
 - Klatka 192×112, trociny i wędrujący kopiec: chomik wskakuje, kopiec jeździ z nim po klatce, co jakiś czas wystaje główka, na końcu chomik wyskakuje i się otrzepuje. Kopiec rośnie razem z chomikiem (`rKopca`, `wysKopca` w `mieszkaniec.js`).
 - Ruchy z nagrań autora (żywy chomik): pędząc biega susami (`galop`: dłuższy krok, ciałko wyciąga się i zbiera), przeciąga się i ziewa (stan `ziewa`), po buzi myje futerko na boku (`boczek`), w słupku staje wysoko.
 - Zachowanie jak u żywego chomika: biega zrywami (raz drepcze, raz pędzi), nagle zastyga z uniesioną łapką i nasłuchuje (`czujny`), w słupku się wyciąga, przy hamowaniu się pochyla (`ped`).
 - Ruch: giętki kręgosłup, kroki zgrane z drogą, przysiad przed skokiem, rozglądanie się, bieganie zrywami.
 - Kuweta z piaskiem: chomik robi siusiu i kupki, kliknięcie w brudną sprząta, w czystą woła chomika.
-- Kąpiel w wanience (`kapiel()` i czasy `KAPIEL` w `mieszkaniec.js`, ok. 15 s, bez bujania od ścianki do ścianki): chomik wskakuje, myje łebek łapkami, drapie się tylną łapką pod jedną i drugą paszką, kręci się w kółko, tarza na pleckach i otrzepuje, a piasek lata na lewo i prawo. Kliknięcie w wanienkę lub kopiec woła chomika. W zbliżeniu kamera patrzy wtedy bardziej z góry.
+- Kąpiel w wanience za każdym razem inna (`planKapieli()`, `RUCHY` i czasy `KAPIEL` w `mieszkaniec.js`, ok. 15–18 s, bez bujania od ścianki do ścianki): mycie łebka i drapanie, potem trzy losowe wygłupy z `WYGLUPY` (kręci się w kółko, tarza na pleckach, turla jak wałek, robi fikołka, przewraca się z siadu na plecki) i otrzepywanie; piasek lata na lewo i prawo. Nowy wygłup = wpis w `KAPIEL`, `WYGLUPY` i `RUCHY`. Kliknięcie w wanienkę lub kopiec woła chomika. W zbliżeniu kamera patrzy wtedy bardziej z góry.
 - Po kąpieli przed wanienką zostaje kupka piasku (najwyżej jedna, nowa nie wcześniej niż 5 minut po sprzątnięciu). Dotknięcie albo przeciągnięcie palcem zmiata ją za 1 serduszko; chomik ją omija. Ma dymek 🧹 (w kolejce po innych).
 - Zbliżenie nie przerywa zabawy w trocinach i piasku, głaskanie tak.
 - Przeciągnięcie palcem lub myszką obraca widok wokół klatki, w zbliżeniu wokół chomika (poza samym chomikiem, tam głaszcze). Krótkie dotknięcie to nadal kliknięcie.
@@ -101,7 +102,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Chomik nie przenika przez rzeczy: `odsunCialo()` odsuwa biodra i głowę od `PRZESZKODY` i kratki, `srodek()` sadza go w naczyniu. Nowe naczynie wymaga wpisów `r`, `sciana`, `h`, `podloga`, ewentualnie `srodek` (przesunięcie środka) i `wejscie`; sprawdź je z dorosłym chomikiem (najdłuższy, ok. 29).
 
 ## Do zrobienia
-- Powoli ulepszać chomika (życzenie autora): losowe przewrotki na plecki i turlanie po wejściu do wanienki; w kołowrotku czasem traci równowagę i koło zabiera go do góry nogami. Przy okazji sprawdzać, czy szkielet i budowa modelu nie wymagają zmian.
+- Powoli dalej ulepszać chomika (życzenie autora), przy okazji sprawdzać, czy szkielet i budowa modelu nie wymagają zmian.
 - Sekcja gier: autor chce ją dodać, nie wie jeszcze, co w niej ma być.
 - Myszka i szczurek: dopracować wygląd i dodać wybór zwierzątka.
 - Po uwagach autora dostroić ceny, liczbę serduszek i progi wzrostu.
@@ -109,7 +110,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Sprawdzić dźwięki i wibrację na prawdziwym telefonie (dźwięków nikt jeszcze nie odsłuchał).
 - Sprawdzić nowego chomika na telefonie: płynność i czas wczytywania.
 - Ruchy chomika: nagrania autora są w zwolnionym tempie, więc prędkość biegu i mycia dostroić po jego uwagach.
-- Kąpiel: po uwagach autora dostroić długość i kolejność ruchów (`KAPIEL`).
+- Kąpiel: po uwagach autora dostroić długość i częstość wygłupów (`KAPIEL`, a w kołowrotku `planBiegu()`).
 
 ### Przegląd v1.1 (od najważniejszych)
 Etap w nawiasie: I = interfejs, G = grafika i animacje, T = test.

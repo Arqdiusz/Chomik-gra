@@ -2,7 +2,7 @@
 // więc przy ruchu nic się nie rozłącza. Kształt powstaje z miękko zlanych brył (opis w gatunki.js, wpis `bryla`),
 // a wagi stawów rozpływają się po powierzchni siatki, dlatego zgięcia są łagodne.
 import * as T from "../vendor/three.min.js";
-import { gotowaSiatka, odcisk } from "./zapas.js?v=30";
+import { gotowaSiatka, odcisk } from "./zapas.js?v=31";
 
 const { smoothstep, lerp, clamp } = T.MathUtils;
 
@@ -77,7 +77,7 @@ function siatka(pole, min, max, h) {
 const PALCE = [-0.58, -0.2, 0.2, 0.58];
 // opis: { tulow, glowa, zlewanie…, bark, lokiec, dlon, biodro, kostka, ogon, ucho, krem, … } (układ: ziemia y = 0, przód +z)
 // Zwraca geometrię z kolorem i wagami; kolejność stawów w STAWY.
-export const STAWY = ["biodra", "piers", "szyja", "glowa", "ogon", "ramieL", "przedL", "dlonL", "udoL", "stopaL", "uchoL", "policzekL", "ramieP", "przedP", "dlonP", "udoP", "stopaP", "uchoP", "policzekP", "zuchwa", "golenL", "golenP"];
+export const STAWY = ["biodra", "piers", "szyja", "glowa", "ogon", "ramieL", "przedL", "dlonL", "udoL", "stopaL", "uchoL", "policzekL", "ramieP", "przedP", "dlonP", "udoP", "stopaP", "uchoP", "policzekP", "zuchwa", "golenL", "golenP", "ledzwie"];
 // zmienia się razem z opisem i kodem, od których zależy siatka
 export const kluczBryly = (b) => odcisk(JSON.stringify(b, (_, v) => (typeof v === "function" ? String(v) : v)) + zbudujBryle + siatka + zlej + wytnij + owal + kielbaska + obrot + PALCE + STAWY);
 export function zbudujBryle(b, h = 0.3) {
@@ -174,8 +174,8 @@ export function zbudujBryle(b, h = 0.3) {
       const noga = m === dP ? 1 : m === dU ? smoothstep(b.biodro[1] - y, -1.5, 2) : 0;
       const g = m === dP ? smoothstep(naOdcinku(q, b.kolano, b.kostka), 0.05, 0.45) : 0; // poniżej kolana rządzi goleń
       u(8 + bok, noga * (1 - g)); u(x < 0 ? 20 : 21, noga * g);
-      const a = smoothstep(z, lerp(bz, pz, 0.2), lerp(pz, szz, 0.7)), s = smoothstep(z, lerp(pz, szz, 0.6), szz + 2);
-      u(0, (1 - noga) * (1 - a)); u(1, (1 - noga) * a * (1 - s)); u(2, (1 - noga) * a * s);
+      const l = smoothstep(z, lerp(bz, pz, -0.1), lerp(bz, pz, 0.6)), a = smoothstep(z, lerp(bz, pz, 0.45), lerp(pz, szz, 0.7)), s = smoothstep(z, lerp(pz, szz, 0.6), szz + 2);
+      u(0, (1 - noga) * (1 - l)); u(22, (1 - noga) * l * (1 - a)); u(1, (1 - noga) * l * a * (1 - s)); u(2, (1 - noga) * l * a * s);
     }
     b.kolor(c, x, y, z, czesc, glebia, smoothstep(Math.min(dT, dU, dR) - dG, -0.45, 0.45));
     // delikatny, ciepły cień w fałdkach: przy udzie, pod paszką i pod policzkami

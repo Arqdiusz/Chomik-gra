@@ -2,9 +2,9 @@
 // łapki stawiane na ziemi i drobne ruchy (oddech, uszy, wąsy, rozglądanie się).
 // Wygląd bierze z opisu w gatunki.js. Przód to +z, ziemia to y = 0.
 import * as T from "../vendor/three.min.js";
-import { skoraMat, warstwy } from "./futerko.js?v=30";
-import { noweZycie } from "./zycie.js?v=30";
-import { zbudujBryle, STAWY } from "./bryla.js?v=30";
+import { skoraMat, warstwy } from "./futerko.js?v=31";
+import { noweZycie } from "./zycie.js?v=31";
+import { zbudujBryle, STAWY } from "./bryla.js?v=31";
 
 const OKO = 0x2b1a1c, SUS = 0.75; // o tyle dłuższy jest krok w galopie
 const { smoothstep, lerp, clamp } = T.MathUtils;
@@ -118,11 +118,13 @@ export function zbudujZwierzatko(g, etap) {
   const bryla = g.bryla ? zbudujBryle(g.bryla) : null; // całe zwierzątko z jednej siatki
 
   // ── Tułów: skóra przypięta do trzech stawów ──
-  const biodra = new T.Bone(), piers = new T.Bone(), szyja = new T.Bone();
+  const biodra = new T.Bone(), ledzwie = new T.Bone(), piers = new T.Bone(), szyja = new T.Bone(); // lędźwie dzielą zgięcie grzbietu z piersią, żeby wyginał się w łuk
   biodra.position.set(0, H, BIODRA_Z);
-  piers.position.set(0, 0, PIERS);
+  ledzwie.position.set(0, 0, PIERS * 0.5);
+  piers.position.set(0, 0, PIERS * 0.5);
   szyja.position.set(0, 0, SZYJA - PIERS);
-  biodra.add(piers);
+  biodra.add(ledzwie);
+  ledzwie.add(piers);
   piers.add(szyja);
   const szkielet = new T.Skeleton([biodra, piers, szyja]), wlos = [];
   cialo.add(biodra);
@@ -427,7 +429,7 @@ export function zbudujZwierzatko(g, etap) {
     tylne.push({ stopa: tyl, udo, s });
   }
   if (bryla) {
-    const [rl, rp] = receB, [nl, np] = nogiB, stawy = [biodra, piers, szyja, glowa, ogon[0], rl.ramie, rl.przed, rl.stopa, nl.udo, nl.stopa, uszy[0], policzkiB[0], rp.ramie, rp.przed, rp.stopa, np.udo, np.stopa, uszy[1], policzkiB[1], buzia.zuchwa, nl.golen, np.golen];
+    const [rl, rp] = receB, [nl, np] = nogiB, stawy = [biodra, piers, szyja, glowa, ogon[0], rl.ramie, rl.przed, rl.stopa, nl.udo, nl.stopa, uszy[0], policzkiB[0], rp.ramie, rp.przed, rp.stopa, np.udo, np.stopa, uszy[1], policzkiB[1], buzia.zuchwa, nl.golen, np.golen, ledzwie];
     if (stawy.length !== STAWY.length) throw new Error("bryla: zła lista stawów");
     const skoraB = new T.SkinnedMesh(bryla.geo, new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.82, sheen: 0.55, sheenRoughness: 0.5, sheenColor: new T.Color(0xffe6c4) }));
     skoraB.castShadow = skoraB.receiveShadow = true;
@@ -531,7 +533,7 @@ export function zbudujZwierzatko(g, etap) {
     stopa.position.add(kr);
   }
   function ulozLapki(wspina) {
-    Q.copy(biodra.quaternion).multiply(piers.quaternion);
+    Q.copy(biodra.quaternion).multiply(ledzwie.quaternion).multiply(piers.quaternion);
     Qo.copy(Q).invert();
     for (const r of receB) {
       pA.copy(r.bark).applyMatrix4(M1);
@@ -573,10 +575,12 @@ export function zbudujZwierzatko(g, etap) {
   // ciag = przeciąganie z łapkami daleko z przodu, ziewa = otwarty pyszczek, boczek = -1..1 myje futerko na boku,
   // wspin = { kat, zgiecie, przod: [L, P], tyl: [L, P] }: wspinanie; kat unosi przód ciała, a każda łapka { x, y, z, kat, ile } stoi w podanym miejscu,
   // gracz = { bok, gora, chec }: skąd patrzy gracz (zycie.js),
+  // kulka = zwinięty w kulkę z łapkami przy brzuszku, fikol = obrót w przód wokół środka ciałka w rad (fikołek),
+  // trzyma = kurczowo trzyma się rozstawionymi łapkami, zawrot = kręci mu się w główce,
   // drapie = -1..1 tylna łapka drapie pod paszką (znak: która strona), zwin = zwinięcie brzuszkiem do środka
   function poza({ t = 0, siad = 0, krok = 0, faza = 0, mycie = 0, wech = 0, pije = 0, radosc = 0, kuli = 0, macha = 0, otrzep = 0,
     zakret = 0, lot = 0, przechyl = 0, wygiecie = 0, skret = 0, drapie = 0, zwin = 0, spi = 0, siega = 0, je = 0, kes = 0, policzki = 0,
-    czujny = 0, ped = 0, gracz = null, smutek = 0, czapka = 0, galop = 0, ciag = 0, ziewa = 0, boczek = 0, wspin = null }, dt = 0) {
+    czujny = 0, ped = 0, gracz = null, smutek = 0, czapka = 0, galop = 0, ciag = 0, ziewa = 0, boczek = 0, kulka = 0, fikol = 0, trzyma = 0, zawrot = 0, wspin = null }, dt = 0) {
     const bok = Math.abs(boczek);
     siega *= 1 - (g.glowaSkala[etap] - 1) * 1.5; // maluszek ledwie sięga nad brzeg miski
     const sin = Math.sin, cos = Math.cos, drap = Math.abs(drapie), skrob = sin(t * 38) * drap;
@@ -595,11 +599,13 @@ export function zbudujZwierzatko(g, etap) {
     cialo.rotation.z += drapie * 0.12 + skrob * 0.015;
     cialo.position.set(sin(fik) * H, (1 - cos(fik)) * H + Math.max(0, lot) * 1.5, g.przesun ?? 0);
 
+    cialo.rotation.x += fikol;
+
     // kręgosłup
     const oddech = zy.oddech, hop = krok * (1 - galop) * Math.abs(sin(faza + 0.6));
     // susy: 1 = wszystkie łapki wyciągnięte, -1 = zebrane pod brzuszkiem
     const sus = cos(faza + 0.5) * galop, wyciag = galop * 0.11 + sus * 0.16 + ciag * 0.2 + czujny * siad * 0.14;
-    piers.position.z = PIERS * (1 + wyciag);
+    ledzwie.position.z = piers.position.z = PIERS * 0.5 * (1 + wyciag);
     szyja.position.z = (SZYJA - PIERS) * (1 + wyciag);
     biodra.position.set(0, H - 0.3 + siad * 0.1 + hop * 0.7 + oddech * 0.06 - kuli * 0.8 - spi * 0.9 + galop * (sin(faza + 0.9) * 0.5 - 0.7) + ciag * 0.7 + czujny * siad * 0.9, BIODRA_Z - galop * 0.6);
     biodra.rotation.set(-(0.6 + 0.24 * czujny) * siad + sin(faza - 0.3) * 0.12 * galop + ciag * 0.26 + bok * 0.12 - ped * 0.1 * (1 - siad) + siega * 0.42 - zwin * 0.3 + sin(faza * 2) * 0.035 * krok * (1 - galop) + macha * sin(t * 5) * 0.1, (sin(faza) * 0.1 * krok) * (1 - galop) - zk * 0.35, sin(faza) * 0.07 * krok * (1 - galop));
@@ -635,6 +641,17 @@ export function zbudujZwierzatko(g, etap) {
       glowa.position.y += ch * 0.35;
       biodra.rotation.z += sin(faza + 0.5) * 0.06 * ch; // miednica opada raz po jednej, raz po drugiej stronie
     }
+    if (kulka) {
+      biodra.rotation.x -= kulka * 0.9;
+      piers.rotation.x += kulka * 1.65;
+      szyja.rotation.x += kulka * 0.75;
+      glowa.rotation.x += kulka * 0.45;
+    }
+    if (zawrot) { // główka zatacza kółka
+      glowa.rotation.z += sin(t * 4.6) * 0.3 * zawrot;
+      glowa.rotation.x += cos(t * 4.6) * 0.17 * zawrot;
+      piers.rotation.z += sin(t * 4.6 - 0.6) * 0.1 * zawrot;
+    }
     if (wspin) { // główka zostaje mniej więcej w poziomie
       biodra.rotation.x -= wspin.kat;
       piers.rotation.x += wspin.zgiecie;
@@ -647,11 +664,27 @@ export function zbudujZwierzatko(g, etap) {
 
     // łapki
     biodra.updateMatrix();
+    if (bryla) { // połowę zgięcia przejmują lędźwie
+      ledzwie.rotation.set(piers.rotation.x * 0.5, piers.rotation.y * 0.5, piers.rotation.z * 0.5);
+      piers.rotation.set(piers.rotation.x * 0.5, piers.rotation.y * 0.5, piers.rotation.z * 0.5);
+    }
+    ledzwie.updateMatrix();
     piers.updateMatrix();
-    M1.multiplyMatrices(biodra.matrix, piers.matrix);
+    M1.multiplyMatrices(biodra.matrix, ledzwie.matrix).multiply(piers.matrix);
     szyja.updateMatrix();
     glowa.updateMatrix();
     M3.multiplyMatrices(M1, szyja.matrix).multiply(glowa.matrix);
+    if (fikol) { // toczy się: ziemi dotyka ten kawałek ciałka, który jest akurat najniżej, a środek zostaje nad tym samym miejscem
+      const ile = smoothstep(1 - cos(fikol), 0, 0.5);
+      let dol = 1e9, sr = 0;
+      for (const [m, y, z, r] of [[biodra.matrix, 1, -0.6, 6.7], [M1, 0.3, -3.4, 6.3], [M1, 0.8, 0.8, 6], [M3, 0.8, -0.4, 5.6]]) {
+        ziemia.set(0, y, z).applyMatrix4(m).applyEuler(cialo.rotation);
+        dol = Math.min(dol, ziemia.y - r);
+        sr += ziemia.z / 4;
+      }
+      cialo.position.y = lerp(cialo.position.y, -dol, ile);
+      cialo.position.z = lerp(cialo.position.z, -sr, ile);
+    }
     const dl = bryla ? dlugoscKroku(krok, galop) * smoothstep(krok, 0, 0.3) : g.krok * krok * (1 + SUS * galop), stoi = lerp(bryla ? 0.64 : 0.5, 0.38, galop);
     for (const { stopa, ramie, s } of przednie) {
       const [kz, ky, od] = stawiaj(faza + (bryla ? lerp(s > 0 ? Math.PI * 1.5 : Math.PI / 2, s > 0 ? 0.55 : 0, galop) : s > 0 ? lerp(Math.PI, 0.55, galop) : 0), dl, stoi);
@@ -677,6 +710,8 @@ export function zbudujZwierzatko(g, etap) {
         cel.lerp(ziemia2, bok);
       }
       ziemia.lerp(cel, Math.max(siad, macha) * (1 - siega));
+      if (kulka) ziemia.lerp(ziemia2.set(s * 2.4, -5.6, 3.6).applyMatrix4(M1), kulka);
+      if (trzyma) ziemia.x += s * 2 * trzyma, ziemia.z += (1.6 + sin(t * 23 + s) * 0.12) * trzyma;
       if (siega) ziemia.y += siega * 1.6, ziemia.z += siega * 3.4;
       stopa.position.copy(ziemia);
       stopa.rotation.set(Math.max(siad, macha) * 0.5 - mycie * 0.9 - ky * 0.5 * krok, 0, 0);
@@ -708,6 +743,8 @@ export function zbudujZwierzatko(g, etap) {
     for (const { stopa, udo, s } of tylne) {
       const [kz, ky, od] = stawiaj(faza + (bryla ? lerp(s > 0 ? Math.PI : 0, Math.PI + (s > 0 ? 0.35 : 0), galop) : s > 0 ? lerp(0, Math.PI + 0.35, galop) : Math.PI), dl, stoi);
       stopa.position.set(s * (rece?.tyl[0] ?? szerT), 0.75 + ky * 1.5 * krok + macha * (1.2 + sin(t * 15 + s * 2)) - zwin * 2.4, (rece ? rece.tyl[1] + BIODRA_Z : -3.8) + siad * 1.7 + kz - Math.abs(lot) * 2.4 - ky * galop * 1.6 - ciag * 0.8);
+      if (kulka) stopa.position.lerp(ziemia2.set(s * 3.6, -5.2, 5).applyMatrix4(biodra.matrix), kulka);
+      if (trzyma) stopa.position.x += s * 1.3 * trzyma, stopa.position.z -= 1.2 * trzyma;
       stopa.rotation.x = ky * 0.5 * krok + Math.abs(lot) * 0.7 - macha * 0.5;
       if (bryla) {
         stopa.position.y += ky * (1.1 + galop * 1.2) * krok;

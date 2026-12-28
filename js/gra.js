@@ -1,19 +1,19 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=30";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=30";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=30";
-import { zbudujDrobinki } from "./drobinki.js?v=30";
-import { KATALOG } from "./dodatki.js?v=30";
-import { nowaOpieka } from "./opieka.js?v=30";
-import { nowySklep } from "./sklep.js?v=30";
-import { wczytajSiatke } from "./zapas.js?v=30";
-import { otoczenie } from "./otoczenie.js?v=30";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=30";
-import { noweEfekty, ZIARNA } from "./efekty.js?v=30";
-import { pelnyEkran } from "./ekran.js?v=30";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=30";
-import { TROCINY } from "./dodatki/trociny.js?v=30";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=30";
+import { GATUNKI } from "./gatunki.js?v=31";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=31";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=31";
+import { zbudujDrobinki } from "./drobinki.js?v=31";
+import { KATALOG } from "./dodatki.js?v=31";
+import { nowaOpieka } from "./opieka.js?v=31";
+import { nowySklep } from "./sklep.js?v=31";
+import { wczytajSiatke } from "./zapas.js?v=31";
+import { otoczenie } from "./otoczenie.js?v=31";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=31";
+import { noweEfekty, ZIARNA } from "./efekty.js?v=31";
+import { pelnyEkran } from "./ekran.js?v=31";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=31";
+import { TROCINY } from "./dodatki/trociny.js?v=31";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=31";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -209,7 +209,7 @@ function ziarno(vx, po = 0) {
   efekty.pusc(ZIARNA[Math.floor(Math.random() * ZIARNA.length)], miska.x + vx, 8, miska.z + 4, { s: 4.8, vx, vy: rnd(14, 19), g: 30, ile: 1.1, po, kolysz: 0, obrot: 5 });
 }
 // kąpiel kłębi piaskiem i kończy się pianką, przy jedzeniu wyskakują nasionka
-let stanPrzed = "", nastepnyEfekt = 0, ostatniChlap = null;
+let wozilo = false, stanPrzed = "", nastepnyEfekt = 0, ostatniChlap = null;
 function efektyZachowan(t) {
   const { zw, pozycja: p } = pupil, k = zw.skala, stan = pupil.stan;
   // kłąb leci tam, gdzie chomik właśnie chlapnął piaskiem
@@ -234,6 +234,14 @@ function efektyZachowan(t) {
     if (stan === "zaglada") { graj("nie"); pomoce.wskaz("sypki"); }
     if (stan === "cieszy") { graj("pisk"); iskry(p.x, pupil.gruntY() + zw.wysokosc, p.z, 5, 4 * k); }
     if (stan === "laskotki") for (let i = 0; i < 3; i++) serduszko(i);
+  }
+  // koło go porwało: piśnięcie, a potem gwiazdki krążą mu nad główką
+  if (pupil.wozi && !wozilo) graj("pisk");
+  wozilo = pupil.wozi;
+  if (pupil.zawrot > 0.5 && t > nastepnyEfekt) {
+    nastepnyEfekt = t + 0.32;
+    const kat = pupil.zw.grupa.rotation.y, a = t * 4.6;
+    efekty.pusc("gwiazdka", p.x + (Math.sin(kat) * 7 + Math.cos(a) * 7) * k, p.y + 27 * k, p.z + (Math.cos(kat) * 7 + Math.sin(a) * 7) * k, { s: 6 * k, vx: -Math.sin(a) * 12 * k, vz: Math.cos(a) * 12 * k, vy: 1, ile: 0.9, kolysz: 0, obrot: 2 });
   }
   stanPrzed = stan;
 }
@@ -508,9 +516,9 @@ rozmiar();
 function ujecie() {
   const pol = Math.tan((kamera.fov * Math.PI) / 360);
   if (swiat.blisko) {
-    const p = pupil.pozycja, h = pupil.zw.wysokosc;
-    celPatrzenia.set(p.x, pupil.gruntY() + h * 0.5, p.z);
-    dalKu = ((h * 0.36 + 7.4) / pol) * zoomBlisko; // maluszek także z bliska jest mniejszy niż dorosły
+    const p = pupil.wozi ? { ...KOLO, y: KOLO.bieg.y + KOLO.promien * 0.35 } : pupil.pozycja, h = pupil.zw.wysokosc; // gdy wozi go koło, patrzymy na koło
+    celPatrzenia.set(p.x, (pupil.wozi ? p.y : pupil.gruntY()) + h * 0.5, p.z);
+    dalKu = ((h * 0.36 + 7.4) / pol) * zoomBlisko * (pupil.wozi ? 1.5 : 1); // maluszek także z bliska jest mniejszy niż dorosły
   } else {
     // cała klatka ma się mieścić na każdym poziomym ekranie
     // kamera chodzi za chomikiem: przy całej klatce lekko, po przybliżeniu trzyma go na środku.
