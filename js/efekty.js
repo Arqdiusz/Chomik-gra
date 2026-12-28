@@ -1,8 +1,9 @@
 // Unoszące się obrazki z arkusza autora: serduszka, gwiazdki, iskierki, kłęby piasku, bąbelki, nasionka, korona.
 import * as T from "../vendor/three.min.js";
-import { adresIkony } from "./ikony.js?v=23";
+import { adresIkony } from "./ikony.js?v=24";
 
-const NAZWY = ["serduszko", "skrzydlate", "gwiazdka", "iskierka", "piasek", "babelki", "nasionko", "korona"];
+export const ZIARNA = ["slonecznik", "dynia", "kukurydza", "owies", "orzeszek", "laskowy", "marchew", "groszek", "jablko"];
+const NAZWY = ["serduszko", "skrzydlate", "gwiazdka", "iskierka", "piasek", "babelki", "korona", ...ZIARNA];
 const KIERUNKOWE = ["piasek"];
 const los = (a, b) => a + Math.random() * (b - a);
 

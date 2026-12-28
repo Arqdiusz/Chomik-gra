@@ -1,18 +1,18 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=23";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=23";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=23";
-import { zbudujDrobinki } from "./drobinki.js?v=23";
-import { KATALOG } from "./dodatki.js?v=23";
-import { nowaOpieka } from "./opieka.js?v=23";
-import { nowySklep } from "./sklep.js?v=23";
-import { otoczenie } from "./otoczenie.js?v=23";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=23";
-import { noweEfekty } from "./efekty.js?v=23";
-import { pelnyEkran } from "./ekran.js?v=23";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=23";
-import { TROCINY } from "./dodatki/trociny.js?v=23";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=23";
+import { GATUNKI } from "./gatunki.js?v=24";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=24";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=24";
+import { zbudujDrobinki } from "./drobinki.js?v=24";
+import { KATALOG } from "./dodatki.js?v=24";
+import { nowaOpieka } from "./opieka.js?v=24";
+import { nowySklep } from "./sklep.js?v=24";
+import { otoczenie } from "./otoczenie.js?v=24";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=24";
+import { noweEfekty, ZIARNA } from "./efekty.js?v=24";
+import { pelnyEkran } from "./ekran.js?v=24";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=24";
+import { TROCINY } from "./dodatki/trociny.js?v=24";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=24";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -150,6 +150,10 @@ function nagroda(ile, x, y, z) {
   $("#serca").animate([{ scale: 1 }, { scale: 1.35 }, { scale: 1 }], 500);
   odswiez();
 }
+// losowy smakołyk z karmy wyskakuje z miski
+function ziarno(vx, po = 0) {
+  efekty.pusc(ZIARNA[Math.floor(Math.random() * ZIARNA.length)], miska.x + vx, 8, miska.z + 4, { s: 4.8, vx, vy: rnd(14, 19), g: 30, ile: 1.1, po, kolysz: 0, obrot: 5 });
+}
 // kąpiel kłębi piaskiem i kończy się pianką, przy jedzeniu wyskakują nasionka
 let stanPrzed = "", nastepnyEfekt = 0, ostatniChlap = null;
 function efektyZachowan(t) {
@@ -164,7 +168,7 @@ function efektyZachowan(t) {
   }
   if (stan === "je" && t > nastepnyEfekt) {
     nastepnyEfekt = t + 1.4;
-    efekty.pusc("nasionko", miska.x + rnd(-6, 6), 8, miska.z + 4, { s: 3.5, vx: rnd(-6, 6), vy: 16, g: 32, ile: 1, kolysz: 0, obrot: 6 });
+    ziarno(rnd(-6, 6));
   }
   if (stanPrzed === "kapie" && stan !== "kapie") {
     efekty.pusc("babelki", p.x, pupil.gruntY() + zw.wysokosc * 0.8, p.z + 6, { s: 10 * k, vy: 5, ile: 1.6 });
@@ -319,6 +323,7 @@ function dolej() {
 }
 function dosyp() {
   graj("karma");
+  for (let i = 0; i < 6; i++) ziarno(rnd(-8, 8), i * 0.06); // dosypywane smakołyki
   pomoce.zrobione("karma");
   nagroda(opieka.dosyp(), miska.x, 6, miska.z);
   odswiez();
