@@ -17,8 +17,7 @@ body.urzadzanie #glos{display:none}
 @media (orientation:portrait){#obroc{display:flex}}
 .urzadzanie #potrzeby,.urzadzanie .dymek,.urzadzanie #trociny,.urzadzanie #nazwa{display:none}
 #stale{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:8px;z-index:1}
-#wybor.gora{bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) + 126px);animation-name:zgory}
-#wybor img,.plama{width:76px;height:60px;object-fit:contain}
+#wybor img,.plama{width:64px;height:46px;object-fit:contain}
 .plama{display:block;border-radius:14px}
 body:has(#wybor:not([hidden])) #stale{display:none}
 button{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:scale .12s}
@@ -28,7 +27,6 @@ button:active{scale:.9}
 #raczka{position:fixed;left:0;top:0;width:56px;height:56px;pointer-events:none;z-index:3;filter:drop-shadow(0 3px 4px #7a4a5a66)}
 #wybor{animation:zdolu .18s ease-out}
 @keyframes zdolu{from{translate:0 24px;opacity:0}}
-@keyframes zgory{from{translate:0 -24px;opacity:0}}
 #wybor .podglad strong{animation:wolam 1s ease-in-out infinite}
 #wybor .zadroga strong{opacity:.75}
 #instalacja svg{width:20px;height:20px;vertical-align:-4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -75,9 +73,9 @@ body:not(.blisko) #nazwa{display:none}
 #dymki button.teraz,#stale button.teraz{box-shadow:0 0 0 4px #e0486f}
 .dymek{left:0;top:0;width:60px;height:60px;padding:0;border-radius:50%;animation:wyskocz .25s ease-out,unos 1.6s ease-in-out .25s infinite;z-index:1}
 .dymek::after{content:"";position:absolute;left:50%;bottom:-13px;margin-left:-8px;border:8px solid transparent;border-top-color:#f0c4ae;border-bottom:0}
-#wybor{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:2;display:flex;gap:11px;overflow-x:auto;padding:9px 10px;border:3px solid #fff;border-radius:26px;background:linear-gradient(#ffe4ebf2,#ffc9d6f2);box-shadow:0 0 0 2px #f593ab,0 6px 16px #7a4a5a55;touch-action:pan-x}
-#wybor button{position:static;flex:none;width:112px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 4px 8px;font-size:13px}
-#wybor img{height:60px;width:76px}
+#wybor{position:fixed;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:2;display:flex;gap:11px;overflow-x:auto;padding:7px 10px;border:3px solid #fff;border-radius:26px;background:linear-gradient(#ffe4ebf2,#ffc9d6f2);box-shadow:0 0 0 2px #f593ab,0 6px 16px #7a4a5a55;touch-action:pan-x}
+#wybor button{position:static;flex:none;width:112px;display:flex;flex-direction:column;align-items:center;gap:0;padding:2px 4px 5px;font-size:12px;line-height:1.25}
+#wybor img{height:46px;width:64px}
 #wybor strong{color:#e0486f;font-size:14px}
 #wybor .wybrana{background:linear-gradient(#f4ffee,#d6f5c8);box-shadow:inset 0 -4px 0 #9fd68a88,0 0 0 3px #5fb760,0 5px 10px #7a4a5a33}
 #wybor .podglad{background:linear-gradient(#fff0f4,#ffd5df);box-shadow:inset 0 -4px 0 #f5a3b888,0 0 0 3px #e0486f,0 5px 10px #7a4a5a33}

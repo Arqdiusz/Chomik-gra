@@ -1,19 +1,19 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=31";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=31";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=31";
-import { zbudujDrobinki } from "./drobinki.js?v=31";
-import { KATALOG } from "./dodatki.js?v=31";
-import { nowaOpieka } from "./opieka.js?v=31";
-import { nowySklep } from "./sklep.js?v=31";
-import { wczytajSiatke } from "./zapas.js?v=31";
-import { otoczenie } from "./otoczenie.js?v=31";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=31";
-import { noweEfekty, ZIARNA } from "./efekty.js?v=31";
-import { pelnyEkran } from "./ekran.js?v=31";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=31";
-import { TROCINY } from "./dodatki/trociny.js?v=31";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=31";
+import { GATUNKI } from "./gatunki.js?v=32";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=32";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=32";
+import { zbudujDrobinki } from "./drobinki.js?v=32";
+import { KATALOG } from "./dodatki.js?v=32";
+import { nowaOpieka } from "./opieka.js?v=32";
+import { nowySklep } from "./sklep.js?v=32";
+import { wczytajSiatke } from "./zapas.js?v=32";
+import { otoczenie } from "./otoczenie.js?v=32";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=32";
+import { noweEfekty, ZIARNA } from "./efekty.js?v=32";
+import { pelnyEkran } from "./ekran.js?v=32";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=32";
+import { TROCINY } from "./dodatki/trociny.js?v=32";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=32";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -312,6 +312,7 @@ canvas.addEventListener("pointermove", (e) => {
     return;
   }
   if (palec?.id !== e.pointerId) return;
+  if (sklep.wlaczony) return;
   if (palec.zamiata) return void zgarnij(e); // przeciąganie po górkach zgarnia kolejne, bez obracania widoku
   const dx = e.clientX - palec.x, dy = e.clientY - palec.y;
   if (!palec.ciagnie && Math.hypot(dx, dy) < 10) return; // drżenie małej rączki to jeszcze nie obrót
@@ -347,6 +348,7 @@ function wKlatce(x, y) {
 }
 // ile > 1 przybliża; kamera zawsze celuje w chomika
 function przyblizaj(ile) {
+  if (sklep.wlaczony) return;
   if (swiat.blisko) zoomBlisko = Math.max(0.6, Math.min(2.2, zoomBlisko / ile));
   else zoom = Math.max(0.42, Math.min(1.35, zoom / ile));
 }
@@ -460,6 +462,11 @@ $("#otworz-sklep").onclick = () => {
   graj("klik");
   pomoce.zrobione("sklep");
   sklep.przelacz();
+  if (sklep.wlaczony) { // urządza się zawsze przy zwykłym widoku całej klatki
+    obrotKu = Math.round(obrotK / (Math.PI * 2)) * Math.PI * 2; // najkrótszą drogą do widoku od przodu
+    pionKu = PION;
+    zoom = 1;
+  }
 };
 przyciskGlosu($("#glos"));
 pelnyEkran();
@@ -506,6 +513,7 @@ const PION = 0.3, PION_BLISKO = 0.15;
 let obrotKu = 0, pionKu = PION, dalKu = 0, obrotK = 0, pion = PION, dal = 0;
 let zoom = 1, zoomBlisko = 1; // mnożniki odległości: poniżej 1 to bliżej
 const patrz = new T.Vector3(), celPatrzenia = new T.Vector3();
+let uniesienie = 0;
 function rozmiar() {
   renderer.setSize(innerWidth, innerHeight, false);
   kamera.aspect = innerWidth / innerHeight;
@@ -526,7 +534,7 @@ function ujecie() {
     const p = pupil.pozycja, w = sklep?.wlaczony ? 0 : Math.max(0.4, Math.min(1, 0.4 + ((1 - zoom) / 0.4) * 0.6));
     celPatrzenia.set(p.x * w, 9 + (pupil.gruntY() + pupil.zw.wysokosc * 0.5 - 9) * w, p.z * w * w);
     // przy oddaleniu kamera nie wjeżdża w drzewa
-    dalKu = Math.min(320, (Math.max((POL + 9) / (pol * kamera.aspect), 36 / pol) + GLEB) * zoom);
+    dalKu = Math.min(320, (Math.max((POL + 9) / (pol * kamera.aspect), 36 / pol) + GLEB) * zoom * (sklep?.wysokoscPaska ? 1.08 : 1));
   }
 }
 function ustawKamere(dt) {
@@ -538,6 +546,10 @@ function ustawKamere(dt) {
   // w zbliżeniu na wanienkę patrzymy bardziej z góry, bo brzeg zasłaniałby małego chomika
   const pionTu = swiat.blisko && pupil.miejsce === "wanienka" ? Math.max(pionKu, 0.55) : pionKu;
   pion += (pionTu - pion) * (palec?.ciagnie ? kObrot : k);
+  // pasek sklepiku zajmuje dół ekranu: obraz podjeżdża do góry, żeby cała klatka była nad nim
+  uniesienie += ((sklep?.wysokoscPaska ?? 0) * 0.45 - uniesienie) * Math.min(1, dt * 8);
+  if (uniesienie > 0.5) kamera.setViewOffset(innerWidth, innerHeight, 0, uniesienie, innerWidth, innerHeight);
+  else if (kamera.view?.enabled) kamera.clearViewOffset();
   kamera.position.set(Math.sin(obrotK) * Math.cos(pion), Math.sin(pion), Math.cos(obrotK) * Math.cos(pion)).multiplyScalar(dal).add(patrz);
   // nie wjeżdżamy kamerą pod trociny ani w kopiec
   const { x, y, z } = kamera.position;
