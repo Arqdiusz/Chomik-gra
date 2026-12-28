@@ -8,7 +8,7 @@ import { TROCINY } from "./dodatki/trociny.js?v=9";
 export const POL = 96, GLEB = 56; // połowa szerokości i głębokości wybiegu
 export const POIDLO = { x: POL - 1, z: 4 };
 export const PRZESZKODY = [ // x, z, promień
-  [-68, -34, 19], [62, -41, 16], [-20, 43, 10], [-74, 34, 15], [60, 28, 17],
+  [-68, -34, 19], [62, -41, 16], [-6, 43, 10], [-74, 34, 15], [60, 28, 17],
 ];
 export const KOPIEC = { x: -4, z: -26, r: 20, h: 13 }; // górka trocin; wędruje, gdy zwierzątko jest w środku, i rośnie razem z nim
 export { KUWETA, WANIENKA } from "./dodatki.js?v=9";

@@ -11,7 +11,7 @@ import { dodaj, kula, sprzatnij, wSrodku } from "./dodatki/pomoc.js?v=9";
 // Miejsca zabawy. Reszta pól (r, podloga, h, sciana, obrot, wejscie, kryje) zależy od wybranego przedmiotu.
 export const KUWETA = { x: -74, z: 34, r: 15, podloga: 2.1, obrot: 0 };
 export const WANIENKA = { x: 60, z: 28, r: 17, podloga: 4.6, h: 12, sciana: 12.5, obrot: 0 };
-const MISKA = { x: -20, z: 43 }, KOLO = { x: 62, z: -41 };
+export const MISKA = { x: -6, z: 43 }, KOLO = { x: 62, z: -41 };
 
 // Co można wstawić do klatki. Pierwszy wariant w każdej grupie to wygląd na start.
 // Rzeczy mają `zbuduj()` (nowa grupa z samym modelem), trociny i tła `kolor` do obrazka.
@@ -50,7 +50,7 @@ export function zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, po
     z.grupa.traverse((o) => o.isMesh && z.materialy.add(o.material));
   };
   const zaslonaKola = { srodek: new T.Vector3(KOLO.x, 16, KOLO.z), r: 16, grupa: kolo };
-  const zaslonaKuwety = { srodek: new T.Vector3(KUWETA.x, 6, KUWETA.z), r: 0, grupa: kuweta, daszek: true };
+  const zaslonaKuwety = { srodek: new T.Vector3(KUWETA.x, 6, KUWETA.z), r: 0, grupa: kuweta };
   zaslony.push(zaslonaKola, zaslonaKuwety);
 
   // ── Siusiu i kupki: leżą w kuwecie niezależnie od jej kształtu ──
@@ -130,7 +130,7 @@ export function zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, po
     },
     kuwety(k) {
       const [nowa, o] = postaw(kuweta, KUWETA, KUWETY[k], 15);
-      Object.assign(KUWETA, { r: 15, podloga: 2.1, obrot: 0, wejscie: undefined, kryje: 0 }, o);
+      Object.assign(KUWETA, { r: 15, podloga: 2.1, obrot: 0, wejscie: undefined, srodek: undefined, kryje: 0 }, o);
       KUWETA.podloga += kuweta.position.y;
       brud.position.y = KUWETA.podloga;
       brud.rotation.y = KUWETA.obrot;

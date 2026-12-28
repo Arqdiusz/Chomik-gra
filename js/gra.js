@@ -174,8 +174,7 @@ function odslon(dt) {
   for (const z of zaslony) {
     odcinek.closestPointToPoint(z.srodek, true, najblizej);
     const blokuje = najblizej.distanceTo(z.srodek) < z.r && najblizej.distanceTo(odcinek.end) > 1;
-    // daszek kuwety znika też wtedy, gdy oglądamy chomika schowanego pod nim
-    const ku = blokuje || (z.daszek && swiat.blisko && odcinek.end.distanceTo(z.srodek) < z.r) ? 0.18 : 1;
+    const ku = blokuje ? 0.18 : 1;
     if (Math.abs(ku - z.widac) < 0.005) continue;
     z.widac += (ku - z.widac) * Math.min(1, dt * 8);
     if (Math.abs(ku - z.widac) < 0.005) z.widac = ku;

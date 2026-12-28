@@ -21,12 +21,14 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
   // Miejsca, do których się wskakuje: droga (kolejne punkty skoku) i zabawa na miejscu.
   const MIEJSCA = {
     kuweta: {
-      stan: "siusia", ile: 4, przed: () => przed(KUWETA), get podloga() { return KUWETA.podloga; }, get skok() { return KUWETA.kryje ? 1.5 : 7; },
-      droga: () => [{ x: KUWETA.x, y: KUWETA.podloga, z: KUWETA.z, gora: KUWETA.kryje ? 1.5 : 7 }], // pod daszek wchodzi niskim susem
+      stan: "siusia", ile: 4, przed: () => przed(KUWETA), get podloga() { return KUWETA.podloga; },
+      droga: () => [KUWETA.kryje ? { ...srodek(KUWETA, 18.5 / zw.skala - 7), tylem: true, postoj: 0.7 } : { ...srodek(KUWETA, 3), brzeg: 5 }],
+      powrot: () => (KUWETA.kryje ? { gora: 0 } : { brzeg: 5 }),
     },
     wanienka: {
-      stan: "ociera", ile: 11, przed: () => przed(WANIENKA), get podloga() { return WANIENKA.podloga; }, get skok() { return WANIENKA.h + 3; },
-      droga: () => [{ x: WANIENKA.x, y: WANIENKA.podloga, z: WANIENKA.z, gora: WANIENKA.h + 3 }],
+      stan: "ociera", ile: 11, przed: () => przed(WANIENKA), get podloga() { return WANIENKA.podloga; },
+      droga: () => [{ ...srodek(WANIENKA, 3), brzeg: WANIENKA.h }],
+      powrot: () => ({ brzeg: WANIENKA.h }),
     },
     kopiec: {
       stan: "kopiec", ile: 999, przed: () => {
@@ -37,8 +39,14 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     },
   };
   function przed(m) { // punkt przed miejscem, od strony wejścia albo środka klatki
-    const d = Math.hypot(m.x, m.z), r = m.r + 8 * zw.skala + 2, [kx, kz] = m.wejscie ?? [-m.x / d, -m.z / d];
+    const d = Math.hypot(m.x, m.z), r = m.r + 20 * zw.skala, [kx, kz] = m.wejscie ?? [-m.x / d, -m.z / d];
     return [m.x + kx * r, Math.min(GLEB - 5, m.z + kz * r)];
+  }
+
+  // środek naczynia; `przod` przesuwa zwierzątko do przodu (w jego jednostkach), bo siedząc ma środek ciężaru z tyłu
+  function srodek(m, przod, kat = m.obrot) {
+    const [sx, sz] = m.srodek ?? [0, 0], c = Math.cos(m.obrot), s = Math.sin(m.obrot), d = przod * zw.skala;
+    return { x: m.x + sx * c + sz * s + Math.sin(kat) * d, y: m.podloga, z: m.z - sx * s + sz * c + Math.cos(kat) * d };
   }
 
   function ustawEtap(e, g = gatunek) {
@@ -86,7 +94,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     nowyStan("idzie", 28);
   }
   function skocz(droga, nowe, potem) {
-    skok = { droga, i: 0, t: -0.2, z0: p.clone(), nowe, potem }; // t < 0: przysiad przed wybiciem
+    skok = { droga, i: 0, t: -(droga[0].postoj ?? 0.2), z0: p.clone(), nowe, potem }; // t < 0: przysiad przed wybiciem
     nowyStan("skacze", 99);
   }
   const wolne = (x, z, r) => Math.abs(x) < POL - r && Math.abs(z) < GLEB - r && PRZESZKODY.every(([a, b, R]) => Math.hypot(x - a, z - b) > R + r);
@@ -105,7 +113,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     }
     const zKopca = miejsce === MIEJSCA.kopiec;
     kop = null;
-    skocz([...(miejsce.powrot?.() ?? []), { x, y: wys(x, z), z, gora: zKopca ? 9 : (miejsce.skok ?? 7) }], null, () => {
+    skocz([{ x, y: wys(x, z), z, gora: 9, ...miejsce.powrot?.() }], null, () => {
       const dalej = potem;
       if (blisko || !zKopca && Math.random() < 0.3) return dalej();
       nowyStan("otrzep", 0.9); // otrzepuje się z trocin i piasku
@@ -131,7 +139,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
   function losujCel() {
     for (let i = 0; i < 40; i++) {
       const x = los(-1, 1) * (POL - 14), z = los(-1, 1) * (GLEB - 11);
-      if (Math.hypot(x - p.x, z - p.z) > 25 && wolne(x, z, 9)) return idz(x, z);
+      if (Math.hypot(x - p.x, z - p.z) > 25 && wolne(x, z, 9 + 8 * zw.skala)) return idz(x, z);
     }
     idz(0, 8);
   }
@@ -173,6 +181,20 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     for (const [a, b, r] of PRZESZKODY) {
       const ox = q.x - a, oz = q.z - b, od = Math.hypot(ox, oz) || 1, brak = r + zapas - od;
       if (brak > 0) { q.x += (ox / od) * brak; q.z += (oz / od) * brak; }
+    }
+  }
+  // odsuwa całe ciało: biodra i wysuniętą do przodu głowę, także od kratki
+  const q = new T.Vector3();
+  function odsunCialo() {
+    const s = zw.skala, kat = zw.grupa.rotation.y;
+    for (const [przod, promien] of [[-4 * s, 7.5 * s], [11.5 * s, 7.5 * s]]) {
+      const dx = Math.sin(kat) * przod, dz = Math.cos(kat) * przod;
+      q.set(p.x + dx, 0, p.z + dz);
+      wypchnij(q, promien);
+      q.x = Math.max(-POL - 2 + promien, Math.min(POL + 2 - promien, q.x));
+      q.z = Math.max(-GLEB - 2 + promien, Math.min(GLEB + 2 - promien, q.z));
+      p.x = q.x - dx;
+      p.z = q.z - dz;
     }
   }
   const syp = (ile, sila) => { for (let i = 0; i < ile; i++) drobinki.sypnij(p.x + los(-3, 3), wys(p.x, p.z) + 1, p.z + los(-3, 3), { sila }); };
@@ -245,7 +267,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     let ukryte = false;
 
     if (stan === "idzie") {
-      const d = omijaj(p.x, p.z, cel.x, cel.y, 8 * zw.skala);
+      const d = omijaj(p.x, p.z, cel.x, cel.y, 12 * zw.skala);
       if (d < 0.8) {
         const co = poCelu, m = MIEJSCA[co];
         poCelu = null;
@@ -271,9 +293,6 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
         const droga = Math.min(d, v * dt);
         p.x += kx * droga;
         p.z += kz * droga;
-        wypchnij(p, 8 * zw.skala);
-        p.x = Math.max(-POL + 5, Math.min(POL - 5, p.x));
-        p.z = Math.max(-GLEB + 5, Math.min(GLEB - 5, p.z));
         faza += zw.krokZaDroge(droga);
         ku.krok = Math.min(1, v / (zw.predkosc * 0.6));
         ku.wech = +stoi;
@@ -282,13 +301,26 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
 
     if (stan === "skacze") {
       const s = skok, c = s.droga[s.i], a = s.z0;
-      obroc(Math.atan2(c.x - a.x, c.z - a.z), dt, 12);
-      s.t += dt / (s.t < 0 ? 1 : (s.ile ??= 0.36 + Math.hypot(c.x - a.x, c.z - a.z) * 0.007));
+      obroc(c.tylem ? KUWETA.obrot : Math.atan2(c.x - a.x, c.z - a.z), dt, 12); // pod daszek wchodzi tyłem
+      s.t += dt / (s.t < 0 ? 1 : (s.ile ??= c.brzeg !== undefined ? 0.85 : c.tylem || !c.gora ? 1.5 : 0.36 + Math.hypot(c.x - a.x, c.z - a.z) * 0.007));
       if (s.t < 0) ku.kuli = 1;
       else {
         const u = Math.min(1, s.t);
-        p.set(a.x + (c.x - a.x) * u, a.y + (c.y - a.y) * u + 4 * u * (1 - u) * c.gora, a.z + (c.z - a.z) * u);
-        ku.lot = Math.max(-1, Math.min(1, (c.y - a.y) / 25 + (1 - 2 * u) * 0.9));
+        if (c.brzeg !== undefined) {
+          // nad brzegiem: najpierw w górę, potem na drugą stronę i w dół
+          const { smoothstep } = T.MathUtils, w = smoothstep(u, 0.14, 0.74), szczyt = c.brzeg + 2.5, wGore = smoothstep(u, 0, 0.34), wDol = smoothstep(u, 0.72, 1);
+          p.set(a.x + (c.x - a.x) * w, wDol > 0 ? szczyt + (c.y - szczyt) * wDol : a.y + (szczyt - a.y) * wGore, a.z + (c.z - a.z) * w);
+          ku.lot = 0.55 * (smoothstep(u, 0, 0.12) - smoothstep(u, 0.22, 0.4)) - 0.35 * smoothstep(u, 0.75, 0.95);
+          ku.siad = s.nowe ? smoothstep(u, 0.42, 0.62) : 1 - smoothstep(u, 0.34, 0.54);
+        } else if (c.tylem || !c.gora) {
+          // na czworakach przez wycięte wejście
+          p.set(a.x + (c.x - a.x) * u, a.y + (c.y - a.y) * u, a.z + (c.z - a.z) * u);
+          faza += zw.krokZaDroge(Math.hypot(c.x - a.x, c.z - a.z) * dt / s.ile) * (c.tylem ? -1 : 1);
+          ku.krok = 0.7;
+        } else {
+          p.set(a.x + (c.x - a.x) * u, a.y + (c.y - a.y) * u + 4 * u * (1 - u) * c.gora, a.z + (c.z - a.z) * u);
+          ku.lot = Math.max(-1, Math.min(1, (c.y - a.y) / 25 + (1 - 2 * u) * 0.9));
+        }
         if (u === 1) {
           zw.ugnij(1);
           if (++s.i < s.droga.length) Object.assign(s, { t: -(c.postoj ?? 0.2), z0: p.clone(), ile: undefined });
@@ -310,27 +342,32 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
         ukryte = gl > 26 * zw.skala;
       }
     } else if (stan === "ociera") {
-      // ślizga się od ścianki do ścianki: raz jednym boczkiem, raz drugim, czasem z fikołkiem przez plecki
+      // siedzi w piasku, ociera się o ścianki raz jednym, raz drugim boczkiem i myje pyszczek piaskiem
       const u = MIEJSCA.wanienka.ile - czas, bieg = Math.min(1, u / 0.8) * Math.min(1, Math.max(0, czas) / 0.8), s = Math.sin(u * 2.3) * bieg;
-      obroc(WANIENKA.obrot, dt, 9);
-      bokS.set(Math.cos(r.y), 0, -Math.sin(r.y));
-      const znak = s > 0 ? -1 : 1, miejsca = Math.max(1, WANIENKA.sciana - 5.5 * zw.skala);
-      const q = znak * Math.abs(s) * miejsca;
-      p.set(WANIENKA.x + bokS.x * q, WANIENKA.podloga + s * s * 1.6, WANIENKA.z + bokS.z * q);
-      const fik = T.MathUtils.smoothstep(u, 3.1, 4.3) - T.MathUtils.smoothstep(u, 6.6, 7.8);
-      poza.przechyl = s * 1.25 + fik * Math.PI * 2; // wprost, bez wygładzania, bo to pełny obrót
-      ku.przechyl = poza.przechyl;
-      ku.wygiecie = Math.cos(u * 2.3) * 0.45 * bieg;
-      ku.macha = bieg * Math.min(1, Math.abs(s) * 1.4);
+      obroc(WANIENKA.obrot + Math.sin(u * 1.15) * 0.3 * bieg, dt, 9);
+      const c = srodek(WANIENKA, 3, r.y), luz = Math.max(0, WANIENKA.sciana - 2 - 8.5 * zw.skala);
+      bokS.set(Math.cos(WANIENKA.obrot), 0, -Math.sin(WANIENKA.obrot));
+      p.set(c.x + bokS.x * s * luz, WANIENKA.podloga + Math.abs(Math.cos(u * 2.3)) * 0.7 * bieg, c.z + bokS.z * s * luz);
+      ku.siad = 1;
+      ku.przechyl = -s * 0.16;
+      ku.wygiecie = Math.cos(u * 2.3) * 0.3 * bieg;
+      ku.mycie = +((u > 3 && u < 5) || (u > 7.6 && u < 9.4));
+      ku.radosc = 1;
       if (Math.random() < dt * 34 * bieg) drobinki.sypnij(p.x + los(-3, 3), WANIENKA.podloga + 1, p.z + los(-3, 3), { piasek: true, sila: 6, dno: WANIENKA.podloga });
     } else if (stan === "siusia") {
-      ku.siad = KUWETA.kryje ? 0 : 0.45;
-      obroc(KUWETA.kryje ? KUWETA.obrot : Math.atan2(-p.x, -p.z) + 0.25, dt);
+      const kat = KUWETA.kryje ? KUWETA.obrot : Math.atan2(-KUWETA.x, -KUWETA.z) + 0.25;
+      obroc(kat, dt);
+      if (!KUWETA.kryje) {
+        ku.siad = 1;
+        const c = srodek(KUWETA, 3, r.y);
+        p.set(c.x, p.y, c.z);
+      }
     } else if (stan === "pije") obroc(Math.PI / 2, dt);
     else if (stan === "otrzep") {
       if (Math.random() < dt * 40) drobinki.sypnij(p.x + los(-2, 2), p.y + 8 * zw.skala, p.z + los(-2, 2), { sila: 8 });
     } else if (stan === "siedzi" || stan === "myje") obroc(blisko ? przodem + 0.3 : doKamery + 0.45, dt, 5);
 
+    if (!miejsce && !["skacze", "kopiec", "pije"].includes(stan)) odsunCialo();
     if (!["skacze", "kopiec", "ociera"].includes(stan)) p.y = miejsce ? miejsce.podloga ?? wys(p.x, p.z) : wys(p.x, p.z);
     zakret += (roznica(r.y, katPrzed) / Math.max(dt, 0.001) - zakret) * Math.min(1, dt * 10);
     katPrzed = r.y;

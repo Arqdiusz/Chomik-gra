@@ -79,14 +79,14 @@ const zaokraglony = (X, Z, R) => obrys((a) => { const c = cos(a), q = sin(a), e 
 export const KUWETY = {
   zwykla: ["Zwykła", () => kuweta(zaokraglony(14.2, 11.7, 5), 0xb79bf0), { r: 15 }],
   chmurka: ["Chmurka", () => kuweta(zKol([[0, 0, 9.5], [-8.5, 2.5, 6.5], [8.5, 2.5, 6.5], [-4.5, -5, 6.8], [5, -4.5, 6.2], [0, 4, 7]], 3), 0x9fd4ff), { r: 16 }],
-  serduszko: ["Serduszko", () => kuweta(serce(0.88), 0xffa3b8), { r: 16 }],
+  serduszko: ["Serduszko", () => kuweta(serce(0.98), 0xffa3b8), { r: 17, srodek: [0, -1.5] }],
   listek: ["Listek", () => {
     const g = kuweta(listek(16, 14), 0x86d07c);
     dodaj(g, rura([[-15.4, 2.6, 0], [-18, 3.6, 0.4], [-20, 5.6, 1.4]], 1), 0x62b55e);
     return g;
   }, { r: 17 }],
-  narozna: ["Narożna z wysokim tyłem", () => kuweta(obrys(wielokat([[-13, -12], [13, -12], [13, -2], [-1, 13], [-13, 13]]), 60), 0xb79bf0,
-    (x, z) => 1 + 2 * T.MathUtils.smoothstep(-(x + z), -4, 14)), { r: 17 }],
+  narozna: ["Narożna z wysokim tyłem", () => kuweta(obrys(wielokat([[-14.5, -13.5], [14.5, -13.5], [14.5, -1], [0, 14.5], [-14.5, 14.5]]), 60), 0xb79bf0,
+    (x, z) => 1 + 2 * T.MathUtils.smoothstep(-(x + z), -4, 14)), { r: 18, srodek: [-0.5, -0.5] }],
   truskawka: ["Truskawka", () => {
     const p = obrys((a) => { const t = sin(a); return [cos(a) * 13.5 * (1 - 0.4 * t - 0.1 * t * t), 13 * t]; }, 6), g = kuweta(p, 0xff6f7d);
     const n = [], o = odsun(p, 0.55);
@@ -102,10 +102,10 @@ export const KUWETY = {
   }, { r: 15 }],
   igloo: ["Igloo z wejściem", () => {
     const g = new T.Group();
-    kopula(g, 18.75, 1.6, 9, 6.4, 0x9be0d6);
+    kopula(g, 18.75, 1.6, 9, 7.4, 0x9be0d6);
     pole(g, obrys(biegunowo(() => 17)), 1.9);
     return g;
-  }, { r: 19, podloga: 1.9, wejscie: [0.81, 0.586], obrot: 0.945, kryje: 19 }],
+  }, { r: 19, podloga: 1.9, wejscie: [0.97, 0.24], obrot: 1.328, kryje: 19 }],
 };
 // Kopuła, w której wejście jest dziurą w samej bryle: siatka biegnie od łuku wejścia, przez czubek, do podstawy z tyłu.
 function kopula(rodzic, R, grub, w, h, kolor) {
@@ -143,16 +143,16 @@ function kopula(rodzic, R, grub, w, h, kolor) {
 
 export const WANIENKI = {
   wanna: ["Wanna na nóżkach", () => {
-    const g = new T.Group(), p = obrys((a) => [16 * cos(a), 11.5 * sin(a)]);
+    const g = new T.Group(), p = obrys((a) => [16 * cos(a), 12.8 * sin(a)]);
     naczynie(g, p, [[-6, 1.6], [-2.6, 2.4], [-0.9, 6], [0, 10.4], [1.1, 11.6], [0.6, 12.4], [-0.7, 11.8], [-1.6, 8], [-2.4, 4.6]], 0xffb3c7, (x) => 1 + 0.16 * (x / 16) ** 2, { roughness: 0.3 });
     piasek(g, odsun(p, -2.3), 4.6);
     const zloto = mat(0xffd05e, { roughness: 0.3 });
     for (const x of [-1, 1]) for (const z of [-1, 1]) {
-      dodaj(g, rura([[x * 9, 4, z * 6.6], [x * 10.6, 2.6, z * 7.8], [x * 10.6, 1, z * 7.8]], 1.1), zloto);
-      dodaj(g, kula(1.6), zloto, x * 10.8, 1, z * 8);
+      dodaj(g, rura([[x * 9, 4, z * 7.6], [x * 10.6, 2.6, z * 8.8], [x * 10.6, 1, z * 8.8]], 1.1), zloto);
+      dodaj(g, kula(1.6), zloto, x * 10.8, 1, z * 9);
     }
     return g;
-  }, { r: 17, podloga: 4.6, sciana: 12.5, h: 12 }],
+  }, { r: 17, podloga: 4.6, sciana: 12, h: 16 }],
   filizanka: ["Filiżanka", () => {
     const g = new T.Group(), b = mat(0x8fd0ff, { roughness: 0.3, side: T.DoubleSide });
     dodaj(g, new T.LatheGeometry(new T.SplineCurve(v2([[7, 0.4], [12, 0.8], [16.6, 2.4], [16.2, 3], [12, 1.8], [7, 1.4]])).getPoints(40), 64), mat(0xfff3dc, { roughness: 0.3, side: T.DoubleSide }));
@@ -163,12 +163,12 @@ export const WANIENKI = {
     wiele(g, kula(), kr);
     piasek(g, obrys(biegunowo(() => 10.9)), 5.6);
     return g;
-  }, { r: 18, podloga: 5.6, sciana: 11, h: 13.5 }],
+  }, { r: 18, podloga: 5.6, sciana: 11, h: 18 }],
   muszla: ["Muszla", () => {
-    const g = new T.Group(), AM = 1.25, D = 25;
+    const g = new T.Group(), AM = 1.25, D = 28;
     // połówka: żebra zbiegają się w zawiasie z tyłu
     const wys = (a, t, H) => H * (1 - (1 - (abs(a) / AM) ** 3) * sin(PI * t ** 0.8) ** 0.6) + 0.45 * t * cos(a * 14);
-    const pkt = (a, t, H) => { const r = t * D * (1 - 0.18 * (a / AM) ** 2 + 0.03 * cos(a * 14)); return [sin(a) * r * 0.86, wys(a, t, H), cos(a) * r - 12]; };
+    const pkt = (a, t, H) => { const r = t * D * (1 - 0.18 * (a / AM) ** 2 + 0.03 * cos(a * 14)); return [sin(a) * r * 0.86, wys(a, t, H), cos(a) * r - 13.5]; };
     const polowka = (kolor, H) => {
       const geo = new T.PlaneGeometry(1, 1, 140, 50), p = geo.attributes.position, uv = geo.attributes.uv, kol = [], c = new T.Color(), j = new T.Color(0xfff1ea);
       for (let i = 0; i < p.count; i++) {
@@ -189,20 +189,20 @@ export const WANIENKI = {
     polowka(0xff9fb0, 7).position.y = 0.6;
     // piasek kończy się tam, gdzie dno muszli przecina jego poziom
     piasek(g, obrys((k) => {
-      let lo = 0, hi = 14;
+      let lo = 0, hi = 16;
       for (let i = 0; i < 24; i++) {
-        const m = (lo + hi) / 2, x = (cos(k) * m) / 0.86, z = sin(k) * m + 12, a = Math.atan2(x, z);
+        const m = (lo + hi) / 2, x = (cos(k) * m) / 0.86, z = sin(k) * m + 13.5, a = Math.atan2(x, z);
         const t = hypot(x, z) / (D * (1 - 0.18 * (a / AM) ** 2 + 0.03 * cos(a * 14)));
-        if (abs(a) < AM && t < 1 && wys(a, t, 7) + 0.6 < 3) lo = m; else hi = m;
+        if (abs(a) < AM && t < 1 && wys(a, t, 7) + 0.6 < 4.4) lo = m; else hi = m;
       }
       return [cos(k) * lo, sin(k) * lo];
-    }), 3);
+    }), 4.4);
     const gora = polowka(0xff9fb0, -7);
-    gora.position.set(0, 7.6 , -12); gora.rotation.x = -1.2;
-    gora.children.forEach((o) => (o.position.z = 12));
-    dodaj(g, new T.CapsuleGeometry(1.7, 7, 8, 16), 0xffc0c4, 0, 7.4, -12.2).rotation.z = PI / 2;
+    gora.position.set(0, 7.6, -13.5); gora.rotation.x = -1.6;
+    gora.children.forEach((o) => (o.position.z = 13.5));
+    dodaj(g, new T.CapsuleGeometry(1.7, 7, 8, 16), 0xffc0c4, 0, 7.4, -13.7).rotation.z = PI / 2;
     return g;
-  }, { r: 17, podloga: 3, sciana: 12, h: 7, obrot: -0.6, wejscie: [-0.99, 0.15] }],
+  }, { r: 18, podloga: 4.4, sciana: 9.5, h: 9, srodek: [0, 1], obrot: -0.6, wejscie: [-0.9, 0.43] }],
   kokos: ["Połówka kokosa", () => {
     const g = new T.Group();
     dodaj(g, new T.LatheGeometry(new T.SplineCurve(v2([[4, 0], [9, 0.8], [13.4, 4.4], [15, 9.4], [15.1, 12]])).getPoints(40), 64), mat(0x9a6240, { side: T.DoubleSide, roughness: 1 }));
@@ -212,7 +212,7 @@ export const WANIENKI = {
     wiele(g, new T.SphereGeometry(1, 6, 5), w);
     piasek(g, obrys(biegunowo(() => 11.2)), 5.8);
     return g;
-  }, { r: 16, podloga: 5.8, sciana: 11.8, h: 13 }],
+  }, { r: 16, podloga: 5.8, sciana: 11.8, h: 14 }],
   balia: ["Drewniana balia", () => {
     const g = new T.Group(), N = 24, kl = [];
     for (let i = 0; i < N; i++) {
@@ -224,7 +224,7 @@ export const WANIENKI = {
     for (const y of [2.8, 8.6]) dodaj(g, new T.TorusGeometry(14.7, 0.6, 12, 72), 0x6fc3b8, 0, y, 0).rotation.x = PI / 2;
     piasek(g, obrys(biegunowo(() => 13.7)), 4);
     return g;
-  }, { r: 16, podloga: 4, sciana: 12.8, h: 13 }],
+  }, { r: 16, podloga: 4, sciana: 12.8, h: 14 }],
   lilia: ["Kwiat lilii wodnej", () => {
     const g = new T.Group();
     for (const [n, r, dl, pochyl, k, f] of [[9, 9.6, 11, 0.95, 0xff9fc0, 0], [9, 9.8, 9.5, 0.45, 0xffc4d8, 0.35]]) wiele(g, liscGeo(dl, 4.4, -0.18), Array.from({ length: n }, (_, i) => {
@@ -234,5 +234,5 @@ export const WANIENKI = {
     dodaj(g, new T.CylinderGeometry(11.4, 10, 3, 48), 0xffb3cc, 0, 1.5, 0);
     piasek(g, obrys(biegunowo(() => 11.3)), 3.05);
     return g;
-  }, { r: 18, podloga: 3.05, sciana: 11.5, h: 9 }],
+  }, { r: 18, podloga: 3.05, sciana: 11.5, h: 14.5 }],
 };
