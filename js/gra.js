@@ -1,9 +1,9 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=8";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=8";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA } from "./klatka.js?v=8";
-import { zbudujDrobinki } from "./drobinki.js?v=8";
-import { zbudujMenu } from "./menu.js?v=8";
+import { GATUNKI } from "./gatunki.js?v=9";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=9";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA } from "./klatka.js?v=9";
+import { zbudujDrobinki } from "./drobinki.js?v=9";
+import { zbudujMenu } from "./menu.js?v=9";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -99,6 +99,11 @@ function dotkniecie(e) {
   punkt.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   promien.setFromCamera(punkt, kamera);
   const { zw, pozycja: p } = pupil, { blisko } = swiat;
+  // gdy chomik siedzi w kopcu, kliknięcie w kopiec go zaczepia
+  if (pupil.kop && trafiony(p.x, pupil.gruntY() + zw.wysokosc * 0.3, p.z, KOPIEC.r * 0.75)) {
+    if (pupil.zaczepWKopcu() === "wyskok") for (let i = 0; i < 4; i++) serduszko(i);
+    return;
+  }
   // hojny obszar trafienia, żeby dziecko łatwo kliknęło także maluszka
   if (trafiony(p.x, pupil.gruntY() + zw.wysokosc * 0.45, p.z, Math.max(10, zw.wysokosc * 0.6))) {
     if (!blisko) return przybliz(true);
@@ -182,13 +187,6 @@ function odslon(dt) {
     }
   }
 }
-// kratka od naszej strony znika przy obracaniu i w zbliżeniu
-let odObrotu = 1;
-function ruchKratki(dt) {
-  const obraca = palec?.ciagnie || Math.abs(obrotKu - obrotK) > 0.02;
-  odObrotu = obraca ? 0 : odObrotu + dt;
-  kratka.ruch(dt, obrotK, swiat.blisko || odObrotu < 0.4);
-}
 ujecie();
 patrz.copy(celPatrzenia);
 dal = dalKu;
@@ -200,7 +198,7 @@ renderer.setAnimationLoop((ms) => {
   zachowanie(dt, t);
   ustawKamere(dt);
   odslon(dt);
-  ruchKratki(dt);
+  kratka.ruch(dt, kamera.position);
   klatka.dodatki.ruch(dt, t, kamera.position, swiat.blisko);
   for (let i = serca.length - 1; i >= 0; i--) {
     const s = serca[i];

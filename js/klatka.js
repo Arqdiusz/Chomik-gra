@@ -1,9 +1,9 @@
 // Sceneria: łąka z drzewami i krzakami, kolorowa kuweta, trociny z kopcem,
 // domek (domki.js) i poidełko. Resztę ustawia dodatki.js.
 import * as T from "../vendor/three.min.js";
-import { DOMKI } from "./domki.js?v=8";
-import { zbudujDodatki, KUWETA } from "./dodatki.js?v=8";
-import { TROCINY } from "./dodatki/trociny.js?v=8";
+import { DOMKI } from "./domki.js?v=9";
+import { zbudujDodatki, KUWETA } from "./dodatki.js?v=9";
+import { TROCINY } from "./dodatki/trociny.js?v=9";
 
 export const POL = 96, GLEB = 56; // połowa szerokości i głębokości wybiegu
 export const POIDLO = { x: POL - 1, z: 4 };
@@ -11,7 +11,7 @@ export const PRZESZKODY = [ // x, z, promień
   [-68, -34, 19], [62, -41, 16], [-20, 43, 10], [-74, 34, 15], [60, 28, 17],
 ];
 export const KOPIEC = { x: -4, z: -26, r: 20, h: 13 }; // górka trocin; wędruje, gdy zwierzątko jest w środku, i rośnie razem z nim
-export { KUWETA, WANIENKA } from "./dodatki.js?v=8";
+export { KUWETA, WANIENKA } from "./dodatki.js?v=9";
 export const BARWY_TROCIN = { ...TROCINY.naturalne[1] }; // kolory aktualnie wsypanych trocin
 // wysokość trocin w danym miejscu
 export function wys(x, z) {
@@ -97,16 +97,19 @@ export function zbudujKlatke(scena) {
     scena.add(grupa);
     // kierunek na zewnątrz: prostopadle do kawałka
     const a = pkt[0], b = pkt[pkt.length - 1], n = new T.Vector2(b.z - a.z, a.x - b.x).normalize();
-    kraty.push({ grupa, m, n, widac: 1 });
+    const srodek = pkt[Math.floor(pkt.length / 2)];
+    kraty.push({ grupa, m, n, x: srodek.x, z: srodek.z, widac: 1 });
   }
-  // Kratka od strony patrzącego znika, gdy `ukryj` (obracanie albo zbliżenie), potem łagodnie wraca.
+  // Kratka między kamerą a wnętrzem klatki jest zawsze wygaszona. Przy obracaniu wygaszenie płynnie przechodzi na kolejne ściany.
   const kratka = {
     kraty,
-    ruch(dt, kat, ukryj) {
+    ruch(dt, kamera) {
       for (const k of kraty) {
-        const zPrzodu = k.n.x * Math.sin(kat) + k.n.y * Math.cos(kat) > -0.12, ku = ukryj && zPrzodu ? 0 : 1;
+        const dx = kamera.x - k.x, dz = kamera.z - k.z;
+        const zPrzodu = (k.n.x * dx + k.n.y * dz) / (Math.hypot(dx, dz) || 1); // > 0: patrzymy na ten kawałek z zewnątrz
+        const ku = 1 - T.MathUtils.smoothstep(zPrzodu, -0.22, 0.02);
         if (k.widac === ku) continue;
-        k.widac += (ku - k.widac) * Math.min(1, dt * (ku ? 4 : 11));
+        k.widac += (ku - k.widac) * Math.min(1, dt * 10);
         if (Math.abs(ku - k.widac) < 0.01) k.widac = ku;
         const szklane = k.widac < 1;
         if (k.m.transparent !== szklane) { k.m.transparent = szklane; k.m.needsUpdate = true; }
@@ -115,6 +118,7 @@ export function zbudujKlatke(scena) {
       }
     },
   };
+  kratka.ruch(1, { x: 0, z: 200 }); // na starcie patrzymy z przodu
 
   // ── Trociny: miękka, pofalowana warstwa z wędrującym kopcem, a na niej płatki ──
   const KOL = 160, RZ = 96, sciolka = new T.PlaneGeometry(X * 2, Z * 2, KOL, RZ).rotateX(-Math.PI / 2);
