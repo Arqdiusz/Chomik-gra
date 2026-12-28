@@ -1,8 +1,8 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=8";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=8";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, SLOIK } from "./klatka.js?v=8";
+import { GATUNKI } from "./gatunki.js?v=10";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=10";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA } from "./klatka.js?v=10";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -11,20 +11,22 @@ const ZABAWY = ["kopiec", "ociera", "siusia"]; // tego zbliżenie kamery nie prz
 export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", etap = 0, opieka }) {
   const { poidelko, miska, toaleta, przesunKopiec } = klatka;
   let zw, stan = "siedzi", czas = 2, poCelu = null, radosc = 0, blisko = false;
-  let miejsce = null, skok = null; // gdzie teraz jest (kuweta, słoik, kopiec) i ewentualny skok
+  let miejsce = null, skok = null; // gdzie teraz jest (kuweta, wanienka, kopiec) i ewentualny skok
   let v = 0, faza = 0, doPrzerwy = 2, przerwa = 0, najblizej = 0, bezPostepu = 0; // chód: prędkość, faza łapek, krótkie przystanki
   let kop = null, gl = 0, vGl = 0; // zabawa w kopcu i głębokość zakopania
   let katPrzed = 0, zakret = 0;
-  const cel = new T.Vector2(), D = new T.Vector2(), p = new T.Vector3(0, 0, 8), pq = new T.Vector3(), bokS = new T.Vector3();
+  const cel = new T.Vector2(), D = new T.Vector2(), p = new T.Vector3(0, 0, 8), bokS = new T.Vector3();
   const poza = { siad: 0, krok: 0, mycie: 0, wech: 0, pije: 0, radosc: 0, kuli: 0, macha: 0, otrzep: 0, lot: 0, przechyl: 0, wygiecie: 0, skret: 0 };
 
   // Miejsca, do których się wskakuje: droga (kolejne punkty skoku) i zabawa na miejscu.
   const MIEJSCA = {
-    kuweta: { stan: "siusia", ile: 4, przed: () => przed(KUWETA), droga: () => [{ x: KUWETA.x, y: KUWETA.podloga, z: KUWETA.z, gora: 7 }], podloga: KUWETA.podloga },
-    sloik: {
-      stan: "ociera", ile: 11, podloga: SLOIK.podloga, przed: () => [SLOIK.wejscie.x, SLOIK.wejscie.z],
-      droga: () => [{ ...SLOIK.prog, gora: 8, postoj: 0.55 }, { x: SLOIK.x, y: SLOIK.podloga, z: SLOIK.z, gora: 2 }],
-      powrot: () => [{ ...SLOIK.prog, gora: 4, postoj: 0.4 }],
+    kuweta: {
+      stan: "siusia", ile: 4, przed: () => przed(KUWETA), get podloga() { return KUWETA.podloga; }, get skok() { return KUWETA.kryje ? 1.5 : 7; },
+      droga: () => [{ x: KUWETA.x, y: KUWETA.podloga, z: KUWETA.z, gora: KUWETA.kryje ? 1.5 : 7 }], // pod daszek wchodzi niskim susem
+    },
+    wanienka: {
+      stan: "ociera", ile: 11, przed: () => przed(WANIENKA), get podloga() { return WANIENKA.podloga; }, get skok() { return WANIENKA.h + 3; },
+      droga: () => [{ x: WANIENKA.x, y: WANIENKA.podloga, z: WANIENKA.z, gora: WANIENKA.h + 3 }],
     },
     kopiec: {
       stan: "kopiec", ile: 999, przed: () => {
@@ -34,9 +36,9 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
       droga: () => [{ x: KOPIEC.x, y: wys(KOPIEC.x, KOPIEC.z) - 6 * zw.skala, z: KOPIEC.z, gora: 9 + 7 * zw.skala }],
     },
   };
-  function przed(m) { // punkt przed miejscem, od strony środka klatki
-    const d = Math.hypot(m.x, m.z), r = m.r + 8 * zw.skala + 2;
-    return [m.x - (m.x / d) * r, m.z - (m.z / d) * r];
+  function przed(m) { // punkt przed miejscem, od strony wejścia albo środka klatki
+    const d = Math.hypot(m.x, m.z), r = m.r + 8 * zw.skala + 2, [kx, kz] = m.wejscie ?? [-m.x / d, -m.z / d];
+    return [m.x + kx * r, Math.min(GLEB - 5, m.z + kz * r)];
   }
 
   function ustawEtap(e, g = gatunek) {
@@ -104,7 +106,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     }
     const zKopca = miejsce === MIEJSCA.kopiec;
     kop = null;
-    skocz([...(miejsce.powrot?.() ?? []), { x, y: wys(x, z), z, gora: zKopca ? 9 : 7 }], null, () => {
+    skocz([...(miejsce.powrot?.() ?? []), { x, y: wys(x, z), z, gora: zKopca ? 9 : (miejsce.skok ?? 7) }], null, () => {
       const dalej = potem;
       if (blisko || !zKopca && Math.random() < 0.3) return dalej();
       nowyStan("otrzep", 0.9); // otrzepuje się z trocin i piasku
@@ -141,7 +143,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     if (miejsce) losujCel(); // najpierw wyskakuje
     else if (stan !== "idzie" && l < 0.36) losujCel();
     else if (l < 0.47) idzDo("kopiec");
-    else if (l < 0.6) idzDo("sloik");
+    else if (l < 0.6) idzDo("wanienka");
     else if (l < 0.7) idzDo("kuweta");
     else if (l < 0.76) idzPic();
     else if (l < 0.82 && opieka.stan.karma > 0) idzJesc();
@@ -316,22 +318,21 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
       }
     } else if (stan === "ociera") {
       // ślizga się od ścianki do ścianki: raz jednym boczkiem, raz drugim, czasem z fikołkiem przez plecki
-      const u = MIEJSCA.sloik.ile - czas, bieg = Math.min(1, u / 0.8) * Math.min(1, Math.max(0, czas) / 0.8), s = Math.sin(u * 2.3) * bieg;
-      obroc(SLOIK.bok, dt, 9);
+      const u = MIEJSCA.wanienka.ile - czas, bieg = Math.min(1, u / 0.8) * Math.min(1, Math.max(0, czas) / 0.8), s = Math.sin(u * 2.3) * bieg;
+      obroc(WANIENKA.obrot, dt, 9);
       bokS.set(Math.cos(r.y), 0, -Math.sin(r.y));
-      pq.set(SLOIK.x, SLOIK.podloga + 4, SLOIK.z);
-      const znak = s > 0 ? -1 : 1, miejsca = Math.max(1, SLOIK.doSciany(pq, bokS.clone().multiplyScalar(znak)) - 5.5 * zw.skala);
+      const znak = s > 0 ? -1 : 1, miejsca = Math.max(1, WANIENKA.sciana - 5.5 * zw.skala);
       const q = znak * Math.abs(s) * miejsca;
-      p.set(SLOIK.x + bokS.x * q, SLOIK.podloga + s * s * 1.6, SLOIK.z + bokS.z * q);
+      p.set(WANIENKA.x + bokS.x * q, WANIENKA.podloga + s * s * 1.6, WANIENKA.z + bokS.z * q);
       const fik = T.MathUtils.smoothstep(u, 3.1, 4.3) - T.MathUtils.smoothstep(u, 6.6, 7.8);
       poza.przechyl = s * 1.25 + fik * Math.PI * 2; // wprost, bez wygładzania, bo to pełny obrót
       ku.przechyl = poza.przechyl;
       ku.wygiecie = Math.cos(u * 2.3) * 0.45 * bieg;
       ku.macha = bieg * Math.min(1, Math.abs(s) * 1.4);
-      if (Math.random() < dt * 34 * bieg) drobinki.sypnij(p.x + los(-3, 3), SLOIK.podloga + 1, p.z + los(-3, 3), { piasek: true, sila: 6, dno: SLOIK.podloga });
+      if (Math.random() < dt * 34 * bieg) drobinki.sypnij(p.x + los(-3, 3), WANIENKA.podloga + 1, p.z + los(-3, 3), { piasek: true, sila: 6, dno: WANIENKA.podloga });
     } else if (stan === "siusia") {
-      ku.siad = 0.45;
-      obroc(Math.atan2(-p.x, -p.z) + 0.25, dt);
+      ku.siad = KUWETA.kryje ? 0 : 0.45;
+      obroc(KUWETA.kryje ? KUWETA.obrot : Math.atan2(-p.x, -p.z) + 0.25, dt);
     } else if (stan === "pije") {
       obroc(Math.PI / 2, dt);
       opieka.wypil(dt * 0.012);

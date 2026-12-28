@@ -1,11 +1,11 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=8";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=8";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, SLOIK } from "./klatka.js?v=8";
-import { zbudujDrobinki } from "./drobinki.js?v=8";
-import { DOMKI } from "./domki.js?v=8";
-import { nowaOpieka } from "./opieka.js?v=8";
-import { nowySklep } from "./sklep.js?v=8";
+import { GATUNKI } from "./gatunki.js?v=10";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=10";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA } from "./klatka.js?v=10";
+import { zbudujDrobinki } from "./drobinki.js?v=10";
+import { KATALOG } from "./dodatki.js?v=10";
+import { nowaOpieka } from "./opieka.js?v=10";
+import { nowySklep } from "./sklep.js?v=10";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -145,7 +145,7 @@ const trafiony = (x, y, z, r) => promien.ray.intersectsSphere(new T.Sphere(new T
 let palec = null;
 canvas.addEventListener("pointerdown", (e) => {
   if (palec) return;
-  palec = { id: e.pointerId, x: e.clientX, y: e.clientY, ciagnie: false, zamiata: !swiat.blisko && zgarnij(e) };
+  palec = { id: e.pointerId, x: e.clientX, y: e.clientY, ciagnie: false, zamiata: !swiat.blisko && !sklep.wlaczony && zgarnij(e) };
   canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener("pointermove", (e) => {
@@ -171,6 +171,7 @@ function celuj(e) {
   promien.setFromCamera(punkt, kamera);
 }
 function dotkniecie(e) {
+  if (sklep.wlaczony) return; // przy urządzaniu klatki dotknięcia nie karmią ani nie wołają
   celuj(e);
   const { zw, pozycja: p } = pupil, { blisko } = swiat;
   // gdy chomik siedzi w kopcu, kliknięcie w kopiec go zaczepia
@@ -193,7 +194,7 @@ function dotkniecie(e) {
     nagroda(opieka.dosyp(), miska.x, 6, miska.z);
     odswiez();
     pupil.idzJesc();
-  } else if (trafiony(SLOIK.x, SLOIK.y, SLOIK.z, 18)) pupil.idzDo("sloik");
+  } else if (trafiony(WANIENKA.x, 8, WANIENKA.z, 16)) pupil.idzDo("wanienka");
   else if (trafiony(KUWETA.x, 2, KUWETA.z, 12)) {
     if (!toaleta.brudna) return pupil.idzDo("kuweta");
     toaleta.posprzataj();
@@ -207,18 +208,12 @@ $("#trociny").onclick = () => {
   for (let i = 0; i < 140; i++) drobinki.sypnij((Math.random() - 0.5) * 170, 12 + Math.random() * 14, (Math.random() - 0.5) * 100, { sila: 10 });
 };
 
-// ── Sklepik ──
-const kategorie = {
-  domki: { nazwa: "Domki", ikona: "🏠", ceny: [60, 80, 100], warianty: DOMKI, ustaw: klatka.postawDomek && ((k) => { klatka.postawDomek(k); przygotujZaslony(); }) },
-};
-// rzeczy z dodatki.js (trociny, miski, kołowrotki…), gdy ten plik jest w grze
-const CENY = { trociny: [15, 20, 25], miski: [15, 20, 25], kuwety: [30, 40, 50], wanienki: [30, 40, 50], kolowrotki: [30, 40, 50], tla: [60, 80, 100] };
-const IKONY = { trociny: "🪵", miski: "🥣", kuwety: "🚽", wanienki: "🛁", kolowrotki: "🎡", tla: "🌄" };
-function otworzSklep() {
-  swiat.blisko || sklep.otworz();
-}
-const sklep = nowySklep({ kategorie, opieka, odswiez });
-$("#otworz-sklep").onclick = otworzSklep;
+// ── Sklepik: tryb urządzania ──
+const sklep = nowySklep({
+  katalog: KATALOG, dodatki: klatka.dodatki, opieka, kamera,
+  odswiez: () => { przygotujZaslony(); odswiez(); },
+});
+$("#otworz-sklep").onclick = () => sklep.przelacz();
 
 // ── Kamera i pętla ──
 // Kamera krąży wokół punktu „patrz”: obrot w poziomie, pion w górę, dal to odległość.
@@ -273,7 +268,9 @@ function odslon(dt) {
   odcinek.end.set(p.x, pupil.gruntY() + pupil.zw.wysokosc * 0.5, p.z);
   for (const z of zaslony) {
     odcinek.closestPointToPoint(z.srodek, true, najblizej);
-    const ku = najblizej.distanceTo(z.srodek) < z.r && najblizej.distanceTo(odcinek.end) > 1 ? 0.18 : 1;
+    const blokuje = najblizej.distanceTo(z.srodek) < z.r && najblizej.distanceTo(odcinek.end) > 1;
+    // daszek kuwety znika też wtedy, gdy oglądamy chomika schowanego pod nim
+    const ku = blokuje || (z.daszek && swiat.blisko && odcinek.end.distanceTo(z.srodek) < z.r) ? 0.18 : 1;
     if (Math.abs(ku - z.widac) < 0.005) continue;
     z.widac += (ku - z.widac) * Math.min(1, dt * 8);
     if (Math.abs(ku - z.widac) < 0.005) z.widac = ku;
@@ -289,9 +286,7 @@ ujecie();
 patrz.copy(celPatrzenia);
 dal = dalKu;
 ustawKamere(0);
-import("./dodatki.js?v=8").then(({ KATALOG, ustawDodatek }) => {
-  for (const [k, c] of Object.entries(KATALOG)) kategorie[k] = { ikona: IKONY[k] ?? "🎁", ceny: CENY[k] ?? [20], ...c, ustaw: (w) => { ustawDodatek(k, w); przygotujZaslony(); } };
-}).catch(() => {}).finally(() => sklep.przywroc());
+sklep.przywroc();
 odswiez();
 setInterval(() => { opieka.czas(); opieka.zapisz(); odswiez(); }, 5000);
 addEventListener("pagehide", () => opieka.zapisz());
@@ -303,6 +298,7 @@ renderer.setAnimationLoop((ms) => {
   ustawKamere(dt);
   odslon(dt);
   kratka.ruch(dt, kamera.position);
+  klatka.dodatki.ruch(dt, t, kamera.position, swiat.blisko);
   for (let i = serca.length - 1; i >= 0; i--) {
     const s = serca[i];
     s.t += dt;
@@ -311,7 +307,8 @@ renderer.setAnimationLoop((ms) => {
     if (s.t > 1.6) { scena.remove(s.g); serca.splice(i, 1); }
   }
   renderer.render(scena, kamera);
+  sklep.ruch();
 });
 
 // do testów
-window.CH = { opieka, odswiez, sklep, gorki, pupil, klatka, KOPIEC, toaleta, przybliz, zachowanie, ustawEtap, obroc: (o, p = pionKu) => { obrotKu = o; pionKu = p; }, get kamera() { return { obrot: obrotKu, pion: pionKu, blisko: swiat.blisko }; } };
+window.CH = { renderer, opieka, odswiez, sklep, gorki, pupil, klatka, KOPIEC, toaleta, przybliz, zachowanie, ustawEtap, obroc: (o, p = pionKu) => { obrotKu = o; pionKu = p; }, get kamera() { return { obrot: obrotKu, pion: pionKu, blisko: swiat.blisko }; } };

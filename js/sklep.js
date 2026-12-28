@@ -1,12 +1,17 @@
-// Sklepik za serduszka. Kategorie przychodzą z zewnątrz:
-// { klucz: { nazwa, ikona, ceny: [...], warianty: { k: { nazwa, zbuduj?, miniatura?, kolor? } }, ustaw(k) } }
-// Pierwszy wariant to obecny wygląd i jest darmowy.
+// Sklepik za serduszka jako tryb urządzania: nad rzeczami w klatce pojawiają się dymki,
+// po dotknięciu widać warianty z cenami. Jeszcze niekupiony wariant można najpierw przymierzyć.
 import * as T from "../vendor/three.min.js";
 
-export function nowySklep({ kategorie, opieka, odswiez, onZamknij }) {
-  const okno = document.querySelector("#sklep"), zakladki = okno.querySelector("nav"), polka = okno.querySelector("#polka");
-  const miniatury = new Map();
-  let ktora = Object.keys(kategorie)[0];
+const $ = (s) => document.querySelector(s);
+// ceny kolejnych wariantów (pierwszy jest darmowy), dalsze kosztują tyle co ostatni
+const CENY = { trociny: [15, 20, 25], miski: [15, 20, 25], kuwety: [30, 40, 50], wanienki: [30, 40, 50], kolowrotki: [30, 40, 50], domki: [60, 80, 100], tla: [60, 80, 100] };
+const IKONY = { domki: "🏠", trociny: "🪵", miski: "🥣", kolowrotki: "🎡", kuwety: "🚽", wanienki: "🛁", tla: "🌄" };
+const DYMKI = { domki: [-68, 36, -34], miski: [-20, 17, 43], kolowrotki: [62, 34, -41], kuwety: [-74, 12, 34], wanienki: [60, 20, 28] };
+
+export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
+  const dymki = $("#dymki"), stale = $("#stale"), wybor = $("#wybor"), guzik = $("#otworz-sklep");
+  const miniatury = new Map(), przyciski = {};
+  let wlaczony = false, ktora = null, podglad = null;
 
   const el = (tag, tekst, klasa) => {
     const e = document.createElement(tag);
@@ -14,22 +19,36 @@ export function nowySklep({ kategorie, opieka, odswiez, onZamknij }) {
     if (klasa) e.className = klasa;
     return e;
   };
-  const cenaZa = (kat, i) => kategorie[kat].ceny[Math.min(i - 1, kategorie[kat].ceny.length - 1)];
+  const klucze = (kat) => Object.keys(katalog[kat].warianty);
+  const zapisany = (kat) => {
+    const k = opieka.wybrane(kat, klucze(kat)[0]);
+    return Object.hasOwn(katalog[kat].warianty, k) ? k : klucze(kat)[0];
+  };
+  const cenaZa = (kat, i) => (i ? CENY[kat][Math.min(i, CENY[kat].length) - 1] : 0);
+  const ustaw = (kat, k) => { dodatki.ustawDodatek(kat, k); odswiez(); };
+
+  for (const kat in katalog) {
+    const b = el("button", IKONY[kat]);
+    b.setAttribute("aria-label", katalog[kat].nazwa);
+    b.onclick = () => otworz(ktora === kat ? null : kat);
+    (DYMKI[kat] ? dymki : stale).append(b);
+    przyciski[kat] = b;
+  }
 
   // obrazek rzeczy rysowany z jej modelu, żeby dziecko nie musiało czytać
   function zdjecia(kat) {
-    const brak = Object.entries(kategorie[kat].warianty).filter(([k, w]) => w.zbuduj && !miniatury.has(kat + k));
+    const brak = Object.entries(katalog[kat].warianty).filter(([k, w]) => w.zbuduj && !miniatury.has(kat + k));
     if (!brak.length) return;
     const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-    r.setSize(220, 180, false);
+    r.setSize(152, 120, false);
     for (const [k, w] of brak) {
-      const s = new T.Scene(), kam = new T.PerspectiveCamera(30, 220 / 180, 1, 2000), model = w.zbuduj();
+      const s = new T.Scene(), kam = new T.PerspectiveCamera(30, 152 / 120, 1, 2000), model = w.zbuduj();
       s.add(new T.HemisphereLight(0xffffff, 0xffe4d0, 2.3), model);
       const slonce = new T.DirectionalLight(0xfff1dc, 1.7);
       slonce.position.set(-35, 90, 70);
       s.add(slonce);
       const kula = new T.Box3().setFromObject(model).getBoundingSphere(new T.Sphere());
-      kam.position.set(0.45, 0.4, 1).normalize().multiplyScalar(kula.radius * 3.5).add(kula.center);
+      kam.position.set(0.45, 0.5, 1).normalize().multiplyScalar(kula.radius * 3.4).add(kula.center);
       kam.lookAt(kula.center);
       r.render(s, kam);
       miniatury.set(kat + k, r.domElement.toDataURL());
@@ -39,51 +58,84 @@ export function nowySklep({ kategorie, opieka, odswiez, onZamknij }) {
     r.forceContextLoss();
   }
 
+  // przymierzona, a niekupiona rzecz wraca na półkę
+  function odloz() {
+    if (podglad) ustaw(ktora, zapisany(ktora));
+    podglad = null;
+  }
   function rysuj() {
+    for (const kat in przyciski) przyciski[kat].classList.toggle("teraz", kat === ktora);
+    wybor.hidden = !ktora;
+    if (!ktora) return;
     zdjecia(ktora);
-    okno.querySelector("#portfel").textContent = `❤ ${opieka.stan.serca}`;
-    zakladki.replaceChildren(...Object.entries(kategorie).map(([k, c]) => {
-      const b = el("button", `${c.ikona} ${c.nazwa}`, k === ktora ? "teraz" : "");
-      b.onclick = () => { ktora = k; rysuj(); };
-      return b;
-    }));
-    const kat = kategorie[ktora], klucze = Object.keys(kat.warianty), wybrane = opieka.wybrane(ktora, klucze[0]);
-    polka.replaceChildren(...klucze.map((k, i) => {
-      const w = kat.warianty[k], mam = opieka.ma(ktora, k, klucze[0]), cena = i ? cenaZa(ktora, i) : 0;
-      const b = el("button", "", "rzecz" + (k === wybrane ? " wybrana" : "") + (!mam && opieka.stan.serca < cena ? " zadroga" : ""));
-      const src = miniatury.get(ktora + k) ?? w.miniatura;
-      if (src) {
+    const wybrany = zapisany(ktora);
+    const zamknij = el("button", "✕", "zamknij");
+    zamknij.setAttribute("aria-label", "Zamknij");
+    zamknij.onclick = () => otworz(null);
+    wybor.replaceChildren(zamknij, ...klucze(ktora).map((k, i) => {
+      const w = katalog[ktora].warianty[k], mam = opieka.ma(ktora, k, klucze(ktora)[0]), cena = cenaZa(ktora, i);
+      const b = el("button", "", [k === wybrany && "wybrana", k === podglad && "podglad", !mam && opieka.stan.serca < cena && "zadroga"].filter(Boolean).join(" "));
+      if (miniatury.has(ktora + k)) {
         const img = el("img");
-        img.src = src;
+        img.src = miniatury.get(ktora + k);
         img.alt = "";
         b.append(img);
       } else {
-        const plama = el("div", kat.ikona, "plama");
-        if (w.kolor != null) plama.style.background = "#" + w.kolor.toString(16).padStart(6, "0");
+        const plama = el("div", "", "plama");
+        plama.style.background = "#" + (w.kolor ?? 0xffe3ae).toString(16).padStart(6, "0");
         b.append(plama);
       }
-      b.append(el("span", w.nazwa), el("strong", k === wybrane ? "✓ Wybrane" : mam ? "Wybierz" : `❤ ${cena}`));
+      b.append(el("span", w.nazwa), el("strong", k === wybrany ? "✓" : mam ? "Wybierz" : k === podglad ? `Kup ❤ ${cena}` : `❤ ${cena}`));
+      b.dataset.klucz = k;
+      // niekupione: pierwsze dotknięcie przymierza, drugie kupuje
       b.onclick = () => {
-        if (mam) opieka.wybierz(ktora, k);
-        else if (!opieka.kup(ktora, k, cena)) return void b.animate([{ translate: "-6px" }, { translate: "6px" }, { translate: "0" }], 250);
-        kat.ustaw(k);
-        odswiez();
+        if (mam) {
+          podglad = null;
+          opieka.wybierz(ktora, k);
+        } else if (podglad !== k) podglad = k;
+        else if (opieka.kup(ktora, k, cena)) podglad = null;
+        else return void b.animate([{ translate: "-6px" }, { translate: "6px" }, { translate: "0" }], 250);
+        ustaw(ktora, k);
         rysuj();
       };
       return b;
     }));
+    const teraz = wybor.querySelector(".podglad") ?? wybor.querySelector(".wybrana");
+    teraz?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }
-  const zamknij = () => { okno.hidden = true; onZamknij?.(); };
-  okno.querySelector("#zamknij-sklep").onclick = zamknij;
+  function otworz(kat) {
+    odloz();
+    ktora = kat;
+    // pasek nie może zasłaniać rzeczy, którą zmieniamy
+    wybor.classList.toggle("gora", !!kat && !!DYMKI[kat] && parseFloat(przyciski[kat].dataset.y) > innerHeight / 2);
+    rysuj();
+  }
+  function przelacz() {
+    otworz(null);
+    wlaczony = !wlaczony;
+    dymki.hidden = stale.hidden = !wlaczony;
+    document.body.classList.toggle("urzadzanie", wlaczony);
+    guzik.textContent = wlaczony ? "✓" : "🛍️";
+    guzik.classList.toggle("teraz", wlaczony);
+  }
+  const p = new T.Vector3();
   return {
-    otworz() { okno.hidden = false; rysuj(); },
-    zamknij,
+    get wlaczony() { return wlaczony; },
+    przelacz,
+    // co klatkę: dymki trzymają się swoich rzeczy
+    ruch() {
+      if (!wlaczony) return;
+      for (const [kat, poz] of Object.entries(DYMKI)) {
+        p.set(...poz).project(kamera);
+        const x = Math.max(30, Math.min(innerWidth - 30, ((p.x + 1) / 2) * innerWidth)), y = Math.max(30, Math.min(innerHeight - 30, ((1 - p.y) / 2) * innerHeight));
+        przyciski[kat].style.transform = `translate(${x - 26}px, ${y - 26}px)`;
+        przyciski[kat].dataset.y = y;
+      }
+    },
     // przy starcie ustawia to, co dziecko wybrało ostatnio
     przywroc() {
-      for (const [k, c] of Object.entries(kategorie)) {
-        const pierwszy = Object.keys(c.warianty)[0], w = opieka.wybrane(k, pierwszy);
-        if (w !== pierwszy && Object.hasOwn(c.warianty, w)) c.ustaw(w);
-      }
+      const adres = new URLSearchParams(location.search);
+      for (const kat in katalog) if (!adres.has(kat)) ustaw(kat, zapisany(kat));
     },
   };
 }
