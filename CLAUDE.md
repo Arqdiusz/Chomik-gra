@@ -50,7 +50,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.22)
+## Status (v1.23)
 - Sklepik: wybór rzeczy zawsze na dole (niższy pasek), a po otwarciu widok wraca na całą klatkę od przodu; obraz podjeżdża nad pasek (`setViewOffset` w `ustawKamere`). W sklepiku nie da się obracać ani przybliżać.
 - Kuweta ma trzy fazy (`MAX_KUPEK` = 3, jedna kupka = trzy bobki). Do pełnej chomik nie wchodzi: czeka smutny (stan `smutny`), a po sprzątnięciu cieszy się i od razu wskakuje. Dymek 🧹 od 2 kupek.
 - Piasek w wanience ubywa po kąpieli (`sypki` w `opieka.js`, −0,34). Po trzech chomik zagląda (`zaglada`) i czeka; dymek wanienki albo dotknięcie (poniżej połowy) dosypuje z woreczka (`sypPiasek()` w `gra.js`), 1 serduszko.
@@ -59,6 +59,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Kamera chodzi za chomikiem (`ujecie()` w `gra.js`): przy całej klatce lekko, po przybliżeniu trzyma go na środku; przybliżanie dwoma palcami zawsze celuje w chomika (przesuwania kadru dwoma palcami już nie ma). W sklepiku kamera stoi na środku.
 - Serduszka mają różne wielkości, przechyły i tory lotu (`lecSerce()`); serduszko ze skrzydełkami usunięte.
 - Wyjście ze zbliżenia (✕) i ze sklepiku (✓) to duży, pulsujący przycisk 108 px; w sklepiku przycisk dźwięku jest schowany.
+- Bajkowy wygląd zatwierdzony przez autora (v1.23): okrągła główka i pupa, duże oczy, rumiane policzki (`rumieniec` w `gatunki.js`), dwa loczki, ogonek-pomponik. Zmianę wyglądu najpierw pokazać autorowi na porównaniu.
 - Nowy chomik z jednej gładkiej bryły, bez futerka: ciałko się nie rozłącza, łapki otulają główkę przy myciu i jedzeniu, pyszczek się otwiera, przez brzegi wchodzi na łapkach. Maluszek (63% wielkości dorosłego, wielka główka, małe uszka), podrostek (82%, duże uszy, rozczochrana grzywka) i dorosły różnią się kształtem, kolorem i wielkością.
 - 9 rodzajów smakołyków od autora (`ZIARNA` w `efekty.js`): losowo wyskakują z miski przy jedzeniu i dosypywaniu.
 - Kłąb piasku odbija się lustrzanie w stronę lotu; w wannie leci tam, gdzie chomik chlapnął.
@@ -103,7 +104,6 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Chomik nie przenika przez rzeczy: `odsunCialo()` odsuwa biodra i głowę od `PRZESZKODY` i kratki, `srodek()` sadza go w naczyniu. Nowe naczynie wymaga wpisów `r`, `sciana`, `h`, `podloga`, ewentualnie `srodek` (przesunięcie środka) i `wejscie`; sprawdź je z dorosłym chomikiem (najdłuższy, ok. 29).
 
 ## Do zrobienia
-- Ładniejszy chomik (gałąź `ladniejszy-chomik`: okrąglejsza główka i pupa, większe oczy, rumiane policzki `rumieniec`): czeka na zgodę autora, potem scalić z `main` i wgrać.
 - Powoli dalej ulepszać chomika (życzenie autora), przy okazji sprawdzać, czy szkielet i budowa modelu nie wymagają zmian.
 - Sekcja gier: autor chce ją dodać, nie wie jeszcze, co w niej ma być.
 - Myszka i szczurek: dopracować wygląd i dodać wybór zwierzątka.
