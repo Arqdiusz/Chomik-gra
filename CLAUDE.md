@@ -48,7 +48,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.18)
+## Status (v1.19)
 - Kuweta ma trzy fazy (`MAX_KUPEK` = 3, jedna kupka = trzy bobki). Do pełnej chomik nie wchodzi: czeka smutny (stan `smutny`), a po sprzątnięciu cieszy się i od razu wskakuje. Dymek 🧹 od 2 kupek.
 - Piasek w wanience ubywa po kąpieli (`sypki` w `opieka.js`, −0,34). Po trzech chomik zagląda (`zaglada`) i czeka; dymek wanienki albo dotknięcie (poniżej połowy) dosypuje z woreczka (`sypPiasek()` w `gra.js`), 1 serduszko.
 - Kopiec: pierwsze kliknięcie wystawia główkę, kolejne losowo: wyskok z płatkami na głowie, „a kuku” w innym miejscu albo wynurzenie z nasionkiem (`zaczepWKopcu()`).
@@ -78,6 +78,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Sklepik: obrazki teł i trocin, pasek uzbieranych serduszek, „Jeszcze ❤ N”. Przyciski 56–64 px.
 - Górki trocin za klatką to kopce płatków (`kopczyk()` w `js/dodatki/pomoc.js`).
 - Klatka 192×112, trociny i wędrujący kopiec: chomik wskakuje, kopiec jeździ z nim po klatce, co jakiś czas wystaje główka, na końcu chomik wyskakuje i się otrzepuje. Kopiec rośnie razem z chomikiem (`rKopca`, `wysKopca` w `mieszkaniec.js`).
+- Ruchy z nagrań autora (żywy chomik): pędząc biega susami (`galop`: dłuższy krok, ciałko wyciąga się i zbiera), przeciąga się i ziewa (stan `ziewa`), po buzi myje futerko na boku (`boczek`), w słupku staje wysoko.
 - Zachowanie jak u żywego chomika: biega zrywami (raz drepcze, raz pędzi), nagle zastyga z uniesioną łapką i nasłuchuje (`czujny`), w słupku się wyciąga, przy hamowaniu się pochyla (`ped`).
 - Ruch: giętki kręgosłup, kroki zgrane z drogą, przysiad przed skokiem, rozglądanie się, bieganie zrywami.
 - Kuweta z piaskiem: chomik robi siusiu i kupki, kliknięcie w brudną sprząta, w czystą woła chomika.
@@ -104,7 +105,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Poczekać na uwagi autora po teście na telefonie (wygląd, płynność, wygoda obracania).
 - Sprawdzić dźwięki i wibrację na prawdziwym telefonie (dźwięków nikt jeszcze nie odsłuchał).
 - Sprawdzić na telefonie płynność futerka w zbliżeniu.
-- Ruchy chomika: autor podeśle filmiki żywego chomika jako wzór; dostroić do nich.
+- Ruchy chomika: nagrania autora są w zwolnionym tempie, więc prędkość biegu i mycia dostroić po jego uwagach.
 - Kąpiel: po uwagach autora dostroić długość i kolejność ruchów (`KAPIEL`).
 
 ### Przegląd v1.1 (od najważniejszych)

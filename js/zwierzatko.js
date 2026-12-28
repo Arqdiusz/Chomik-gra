@@ -2,10 +2,10 @@
 // łapki stawiane na ziemi i drobne ruchy (oddech, uszy, wąsy, rozglądanie się).
 // Wygląd bierze z opisu w gatunki.js. Przód to +z, ziemia to y = 0.
 import * as T from "../vendor/three.min.js";
-import { skoraMat, warstwy } from "./futerko.js?v=28";
-import { noweZycie } from "./zycie.js?v=28";
+import { skoraMat, warstwy } from "./futerko.js?v=29";
+import { noweZycie } from "./zycie.js?v=29";
 
-const OKO = 0x2b1a1c;
+const OKO = 0x2b1a1c, SUS = 0.75; // o tyle dłuższy jest krok w galopie
 const { smoothstep, lerp, clamp } = T.MathUtils;
 const v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 
@@ -282,11 +282,16 @@ export function zbudujZwierzatko(g, etap) {
     usmiech.rotation.set(0.25, s * 0.2, Math.PI);
     glowa.add(usmiech);
   }
+  const linie = []; // uśmiech znika, gdy pyszczek się otwiera
   if (g.usmiech) {
     // kreska od noska w dół i uśmiech biegnący pod poduszeczkami
     const naPyszczku = (x, y) => naSkorze(glowaSdf, v3(0, -1.9, 2.5), v3(x, y, 3.4), 0.02);
     const kreska = new T.MeshStandardMaterial({ color: 0x8c4a3c, roughness: 0.8 });
-    const linia = (pkt, r) => glowa.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pkt), 40, r, 8), kreska));
+    const linia = (pkt, r) => {
+      const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pkt), 40, r, 8), kreska);
+      glowa.add(m);
+      linie.push(m);
+    };
     linia([[0, 0.35], [0, -0.3], [0, -0.95]].map((q) => naPyszczku(...q)), 0.055);
     linia(Array.from({ length: 17 }, (_, i) => { const x = (i / 8 - 1) * 1.75, a = Math.abs(x); return naPyszczku(x, -0.98 - 0.42 * Math.sin(Math.min(1, a / 1.5) * Math.PI / 2) + 0.95 * Math.max(0, a - 0.95) ** 1.5); }), 0.065);
   }
@@ -307,6 +312,18 @@ export function zbudujZwierzatko(g, etap) {
   }
   const nosR = g.nosek?.r ?? [0.75, 0.52, 0.5], nos = owal(glowa, roz, nosR, nosek.toArray()), nosY = nos.position.y;
   const jezyk = owal(glowa, new T.MeshStandardMaterial({ color: 0xff7f98 }), [0.45, 0.2, 0.9], naSkorze(glowaSdf, S, v3(0, -0.36, 1), 0.1).toArray());
+
+  // otwarty pyszczek do ziewania: ciemne wnętrze, języczek, dwa ząbki i opadająca broda
+  const paszcza = new T.Group(), zuchwa = new T.Group();
+  paszcza.position.copy(naSkorze(glowaSdf, S, v3(0, -0.4, 1), -0.35));
+  owal(paszcza, new T.MeshStandardMaterial({ color: 0x9c3b48, roughness: 0.8 }), [1.5, 1.9, 0.75], [0, -1.35, 0]);
+  owal(paszcza, new T.MeshStandardMaterial({ color: 0xff8fa0, roughness: 0.6 }), [0.85, 0.95, 0.5], [0, -2.1, 0.42]);
+  for (const s of [-1, 1]) owal(paszcza, new T.MeshStandardMaterial({ color: 0xfff6e0, roughness: 0.5 }), [0.24, 0.42, 0.16], [s * 0.24, 0.1, 0.62]);
+  paszcza.rotation.x = 0.12;
+  owal(zuchwa, new T.MeshStandardMaterial({ color: g.brzuch, roughness: 1 }), [1.45, 0.6, 0.95], [0, 0, -0.05]);
+  paszcza.visible = false;
+  paszcza.add(zuchwa);
+  glowa.add(paszcza);
 
   // ── Łapki: stopa staje w wyliczonym miejscu, a ramię rozciąga się od barku do stopy ──
   const paluszki = (l, y, z, r, szer) => [-1, 0, 1].forEach((i) => owal(l, roz, [r, r * 0.8, r * 1.2], [i * szer, y, z - Math.abs(i) * 0.2]));
@@ -360,12 +377,12 @@ export function zbudujZwierzatko(g, etap) {
   const zycie = noweZycie();
   let zwrotGlowy = 0;
   const M1 = new T.Matrix4(), M2 = new T.Matrix4(), bark = v3(), cel = v3(), ziemia = v3(), ziemia2 = v3(), osY = v3(0, 1, 0), kier = v3();
-  // krok jednej łapki: połowę czasu stoi na ziemi i cofa się względem ciała, potem przenosi się do przodu
-  const stawiaj = (faza, dl) => {
-    const f = (((faza / (Math.PI * 2)) % 1) + 1) % 1;
-    if (f < 0.5) return [dl * (0.5 - f * 2), 0];
-    const u = (f - 0.5) * 2;
-    return [dl * (smoothstep(u, 0, 1) - 0.5), Math.sin(u * Math.PI)];
+  // krok jednej łapki: przez część `stoi` stoi na ziemi i cofa się względem ciała, potem przenosi się do przodu; dl = droga ciała w całym cyklu
+  const stawiaj = (faza, dl, stoi) => {
+    const f = (((faza / (Math.PI * 2)) % 1) + 1) % 1, zasieg = dl * stoi;
+    if (f < stoi) return [zasieg * 0.5 - f * dl, 0];
+    const u = (f - stoi) / (1 - stoi);
+    return [zasieg * (smoothstep(u, 0, 1) - 0.5), Math.sin(u * Math.PI)];
   };
 
   // Wszystkie wartości 0..1, chyba że napisano inaczej:
@@ -376,18 +393,21 @@ export function zbudujZwierzatko(g, etap) {
   // siega = pochyla się po jedzenie, je = trzyma chrupkę w łapkach i skubie, kes = 0..1 ile chrupki zostało, policzki = 0..1 wypchane,
   // spi = leży na brzuszku z pyszczkiem na łapkach i zamkniętymi oczami,
   // czujny = nagle zastyga i nasłuchuje (na czterech łapkach unosi jedną, w słupku się wyciąga), ped = -1..1 hamuje/rusza z miejsca,
+  // galop = bieg susami: przednie łapki sięgają razem, potem tylne, a ciałko się wyciąga i zbiera,
+  // ciag = przeciąganie z łapkami daleko z przodu, ziewa = otwarty pyszczek, boczek = -1..1 myje futerko na boku,
   // gracz = { bok, gora, chec }: skąd patrzy gracz (zycie.js),
   // drapie = -1..1 tylna łapka drapie pod paszką (znak: która strona), zwin = zwinięcie brzuszkiem do środka
   function poza({ t = 0, siad = 0, krok = 0, faza = 0, mycie = 0, wech = 0, pije = 0, radosc = 0, kuli = 0, macha = 0, otrzep = 0,
     zakret = 0, lot = 0, przechyl = 0, wygiecie = 0, skret = 0, drapie = 0, zwin = 0, spi = 0, siega = 0, je = 0, kes = 0, policzki = 0,
-    czujny = 0, ped = 0, gracz = null, smutek = 0, czapka = 0 }, dt = 0) {
+    czujny = 0, ped = 0, gracz = null, smutek = 0, czapka = 0, galop = 0, ciag = 0, ziewa = 0, boczek = 0 }, dt = 0) {
+    const bok = Math.abs(boczek);
     siega *= 1 - (g.glowaSkala[etap] - 1) * 1.5; // maluszek ledwie sięga nad brzeg miski
     const sin = Math.sin, cos = Math.cos, drap = Math.abs(drapie), skrob = sin(t * 38) * drap;
-    const swoboda = dt ? (1 - krok * 0.65) * (1 - pije) * (1 - mycie) * (1 - macha) * (1 - drap) * (1 - spi) * (1 - je) * (1 - siega) : 0;
+    const swoboda = dt ? (1 - krok * 0.65) * (1 - pije) * (1 - mycie) * (1 - macha) * (1 - drap) * (1 - spi) * (1 - je) * (1 - siega) * (1 - galop) * (1 - ciag) * (1 - bok) : 0;
     const zy = zycie(dt, { bieg: krok, spi, wech, czujny, gracz, glowa: zwrotGlowy });
-    const gX = spr.glX.do(zy.wzrok.x * swoboda - czujny * 0.1, dt) + zy.nos * 0.01, gY = spr.glY.do(zy.wzrok.y * swoboda + skret, dt), gZ = spr.glZ.do(zy.wzrok.z * swoboda, dt);
-    zwrotGlowy = gY - skret;
-    const zk = spr.skretT.do(clamp(zakret * 0.16, -0.5, 0.5), dt) + wygiecie + drapie * 0.22;
+    const gX = spr.glX.do(zy.wzrok.x * swoboda - czujny * 0.1, dt) + zy.nos * 0.01, gY = spr.glY.do(zy.wzrok.y * swoboda + skret + boczek * 0.85, dt), gZ = spr.glZ.do(zy.wzrok.z * swoboda, dt);
+    zwrotGlowy = gY - skret - boczek * 0.85;
+    const zk = spr.skretT.do(clamp(zakret * 0.16, -0.5, 0.5), dt) + wygiecie + drapie * 0.22 + boczek * 0.42;
     const ug = clamp(spr.ugiecie.do(-0.2 * kuli, dt), -0.4, 0.3);
 
     // całe ciało: sprężynowanie, przechył w zakręcie, otrzepywanie, obrót na plecki
@@ -399,30 +419,35 @@ export function zbudujZwierzatko(g, etap) {
     cialo.position.set(sin(fik) * H, (1 - cos(fik)) * H + Math.max(0, lot) * 1.5, 0);
 
     // kręgosłup
-    const oddech = zy.oddech, hop = krok * Math.abs(sin(faza + 0.6));
-    biodra.position.set(0, H - 0.3 + siad * 0.1 + hop * 0.7 + oddech * 0.06 - kuli * 0.8 - spi * 0.9, BIODRA_Z);
-    biodra.rotation.set(-(0.6 + 0.13 * czujny) * siad - ped * 0.1 * (1 - siad) + siega * 0.42 - zwin * 0.3 + sin(faza * 2) * 0.035 * krok + macha * sin(t * 5) * 0.1, sin(faza) * 0.1 * krok - zk * 0.35, sin(faza) * 0.07 * krok);
-    piers.rotation.set(-0.42 * siad + siega * 0.34 + zwin * 0.55 - sin(faza * 2 + 0.8) * 0.05 * krok + oddech * 0.012 + wech * 0.08 + mycie * 0.12, -sin(faza) * 0.16 * krok + zk, -sin(faza) * 0.06 * krok - drz * 0.1);
+    const oddech = zy.oddech, hop = krok * (1 - galop) * Math.abs(sin(faza + 0.6));
+    // susy: 1 = wszystkie łapki wyciągnięte, -1 = zebrane pod brzuszkiem
+    const sus = cos(faza + 0.5) * galop, wyciag = galop * 0.11 + sus * 0.16 + ciag * 0.2 + czujny * siad * 0.14;
+    piers.position.z = PIERS * (1 + wyciag);
+    szyja.position.z = (SZYJA - PIERS) * (1 + wyciag);
+    biodra.position.set(0, H - 0.3 + siad * 0.1 + hop * 0.7 + oddech * 0.06 - kuli * 0.8 - spi * 0.9 + galop * (sin(faza + 0.9) * 0.5 - 0.7) + ciag * 0.7 + czujny * siad * 0.9, BIODRA_Z - galop * 0.6);
+    biodra.rotation.set(-(0.6 + 0.24 * czujny) * siad + sin(faza - 0.3) * 0.12 * galop + ciag * 0.26 + bok * 0.12 - ped * 0.1 * (1 - siad) + siega * 0.42 - zwin * 0.3 + sin(faza * 2) * 0.035 * krok * (1 - galop) + macha * sin(t * 5) * 0.1, (sin(faza) * 0.1 * krok) * (1 - galop) - zk * 0.35, sin(faza) * 0.07 * krok * (1 - galop));
+    piers.rotation.set(-0.42 * siad + sin(faza + 1.4) * 0.13 * galop + ciag * 0.05 + bok * 0.2 + siega * 0.34 + zwin * 0.55 - sin(faza * 2 + 0.8) * 0.05 * krok * (1 - galop) + oddech * 0.012 + wech * 0.08 + mycie * 0.12, -sin(faza) * 0.16 * krok * (1 - galop) + zk, -sin(faza) * 0.06 * krok * (1 - galop) - drz * 0.1);
     piers.scale.set(1 + oddech * 0.016, 1 + oddech * 0.012, 1);
     biodra.scale.set(1 + oddech * 0.012, 1 + oddech * 0.008, 1); // boki unoszą się przy oddechu
-    szyja.rotation.set(0.4 * siad + zwin * 0.5 + spi * 0.34 + (wech * 0.16 + mycie * 0.12), zk * 0.8 + gY * 0.45, -drz * 0.12);
+    szyja.rotation.set(0.4 * siad - ciag * 0.4 - (sin(faza - 0.3) * 0.12 + sin(faza + 1.4) * 0.13) * galop + bok * 0.16 + zwin * 0.5 + spi * 0.34 + (wech * 0.16 + mycie * 0.12), zk * 0.8 + gY * 0.45, -drz * 0.12);
 
     // głowa: wyrównuje pochylenie tułowia, więc pyszczek patrzy przed siebie
     const [sy, sz] = g.glowaSiad ?? [gy - 0.9, gz - 0.5];
-    glowa.position.set(0, lerp(gy, sy, siad) - spi * 1.5, lerp(gz, sz, siad) - SZYJA);
+    // w galopie główka jest niżej i dalej z przodu, na równi z grzbietem
+    glowa.position.set(0, lerp(gy, sy, siad) - spi * 1.5 - galop * 1.5 - ciag * 0.6, lerp(gz, sz, siad) - SZYJA + galop * 1.1 + ciag * 0.6);
     glowa.rotation.set(
-      (0.58 + 0.1 * czujny) * siad + ped * 0.12 + gX + wech * (0.18 + sin(t * 13) * 0.06) + mycie * (0.18 + sin(t * 9) * 0.12) + pije * sin(t * 12) * 0.05 - sin(faza * 2 + 1.6) * 0.05 * krok + lot * 0.2 + macha * 0.25 + je * (0.12 + sin(t * 21) * 0.045) - siega * 0.1 - spi * 0.22 + smutek * 0.34,
+      (0.58 + 0.12 * czujny) * siad - ziewa * 0.42 - ciag * 0.15 + bok * (0.14 + sin(t * 24) * 0.05) + ped * 0.12 + gX + wech * (0.18 + sin(t * 13) * 0.06) + mycie * (0.18 + sin(t * 9) * 0.12) + pije * sin(t * 12) * 0.05 - sin(faza * 2 + 1.6) * 0.05 * krok * (1 - galop) + lot * 0.2 + macha * 0.25 + je * (0.12 + sin(t * 21) * 0.045) - siega * 0.1 - spi * 0.22 + smutek * 0.34,
       gY * 0.55 + mycie * sin(t * 2.2) * 0.2,
-      mycie * sin(t * 4.5) * 0.2 + radosc * sin(t * 8) * 0.13 - gY * 0.12 + gZ - drz * 0.25 - drapie * 0.3 + skrob * 0.05);
+      mycie * sin(t * 4.5) * 0.2 + radosc * sin(t * 8) * 0.13 - gY * 0.12 + gZ + boczek * 0.3 - drz * 0.25 - drapie * 0.3 + skrob * 0.05);
 
     // łapki
     biodra.updateMatrix();
     piers.updateMatrix();
     M1.multiplyMatrices(biodra.matrix, piers.matrix);
-    const dl = (g.krok / 2) * krok;
+    const dl = g.krok * krok * (1 + SUS * galop), stoi = 0.5 - 0.12 * galop;
     for (const { stopa, ramie, s } of przednie) {
-      const [kz, ky] = stawiaj(faza + (s > 0 ? Math.PI : 0), dl);
-      ziemia.set(s * (rece?.stopa[0] ?? szer) * (1 - spi * 0.25), 0.6 + ky * 1.7 * krok - lot * 0.6, (rece ? rece.stopa[1] + BIODRA_Z : 4.9) + spi * 3.6 + kz + Math.abs(lot) * 2.2 + wech * 0.3);
+      const [kz, ky] = stawiaj(faza + (s > 0 ? lerp(Math.PI, 0.55, galop) : 0), dl, stoi);
+      ziemia.set(s * (rece?.stopa[0] ?? szer) * (1 - spi * 0.25), 0.6 + ky * (1.7 + galop * 0.5) * krok - lot * 0.6, (rece ? rece.stopa[1] + BIODRA_Z : 4.9) + spi * 3.6 + kz + Math.abs(lot) * 2.2 + wech * 0.3 + ky * galop * 2.4 + galop * 0.8 + ciag * 4.6);
       if (czujny && s === zy.lapka) { // znieruchomiał z uniesioną łapką
         const w = czujny * (1 - krok) * (1 - spi);
         ziemia.y += w * 2.1;
@@ -439,6 +464,10 @@ export function zbudujZwierzatko(g, etap) {
       cel.y -= dalej * 0.85;
       cel.z += dalej * 0.5;
       cel.applyMatrix4(M1);
+      if (bok) { // przytrzymuje futerko łapkami z boku
+        ziemia2.set(boczek * 3.4 + s * 1.2, -4.6 + sin(t * 12 + s) * 0.25, 2.6).applyMatrix4(M1);
+        cel.lerp(ziemia2, bok);
+      }
       ziemia.lerp(cel, Math.max(siad, macha) * (1 - siega));
       if (siega) ziemia.y += siega * 1.6, ziemia.z += siega * 3.4;
       stopa.position.copy(ziemia);
@@ -461,8 +490,8 @@ export function zbudujZwierzatko(g, etap) {
     }
     czaszka.scale.set(1 + policzki * 0.11, 1, 1);
     for (const { stopa, udo, s } of tylne) {
-      const [kz, ky] = stawiaj(faza + (s > 0 ? 0 : Math.PI), dl);
-      stopa.position.set(s * (rece?.tyl[0] ?? szerT), 0.75 + ky * 1.5 * krok + macha * (1.2 + sin(t * 15 + s * 2)) - zwin * 2.4, (rece ? rece.tyl[1] + BIODRA_Z : -3.8) + siad * 1.7 + kz - Math.abs(lot) * 2.4);
+      const [kz, ky] = stawiaj(faza + (s > 0 ? lerp(0, Math.PI + 0.35, galop) : Math.PI), dl, stoi);
+      stopa.position.set(s * (rece?.tyl[0] ?? szerT), 0.75 + ky * 1.5 * krok + macha * (1.2 + sin(t * 15 + s * 2)) - zwin * 2.4, (rece ? rece.tyl[1] + BIODRA_Z : -3.8) + siad * 1.7 + kz - Math.abs(lot) * 2.4 - ky * galop * 1.6 - ciag * 0.8);
       stopa.rotation.x = ky * 0.5 * krok + Math.abs(lot) * 0.7 - macha * 0.5;
       // drapanie: łapka unosi się w bok pod paszkę i szybko skrobie
       const d = clamp(drapie * s, 0, 1);
@@ -485,7 +514,7 @@ export function zbudujZwierzatko(g, etap) {
     uszy.forEach((u, i) => {
       const { kier, drga } = zy.ucho(i), s = i ? 1 : -1;
       // nasłuchując stawia uszy, w biegu i we śnie kładzie je po sobie
-      u.rotation.x = -0.1 + klap + drga * 0.3 - wech * 0.1 + czujny * 0.16 - krok * 0.22 - spi * 0.3 - smutek * 0.7;
+      u.rotation.x = -0.1 + klap + drga * 0.3 - wech * 0.1 + czujny * 0.16 - krok * 0.22 - galop * 0.2 - ziewa * 0.22 - spi * 0.3 - smutek * 0.7;
       u.rotation.y = s * ((g.uszy.obrot ?? 0.35) + kier - czujny * 0.2);
       u.rotation.z = -s * (g.uszy.pochyl - czujny * 0.14 + spi * 0.18);
     });
@@ -502,13 +531,19 @@ export function zbudujZwierzatko(g, etap) {
 
     for (const o of galki) o.rotation.set(zy.oko.x, zy.oko.y, 0);
     const wesole = Math.max(radosc, mycie, macha, otrzep, drap, je) > 0.5;
-    const zamkniete = spi > 0.5;
+    const zamkniete = spi > 0.5 || ziewa > 0.45 || bok > 0.6;
     for (const [oko, luk] of oczy) {
       oko.visible = !wesole && !zamkniete;
       luk.visible = wesole || zamkniete;
       luk.rotation.z = zamkniete ? Math.PI : 0; // śpi: powieki w dół, cieszy się: w górę
       oko.scale.y = (0.08 + 0.92 * zy.powieka) * (1 - smutek * 0.45);
     }
+    paszcza.visible = ziewa > 0.04;
+    if (paszcza.visible) {
+      paszcza.scale.set(0.55 + 0.45 * ziewa, ziewa, 0.4 + 0.6 * ziewa);
+      zuchwa.position.y = -3.3 * ziewa; // broda opada razem z pyszczkiem
+    }
+    for (const l of linie) l.visible = ziewa < 0.12;
     jezyk.visible = pije > 0.5;
     jezyk.scale.z = 0.7 + sin(t * 12) * 0.4;
   }
@@ -537,7 +572,7 @@ export function zbudujZwierzatko(g, etap) {
       }
     },
     predkosc: g.predkosc[etap],
-    krokZaDroge: (droga) => (droga / (g.krok * skala)) * Math.PI * 2, // faza chodu z przebytej drogi, żeby łapki się nie ślizgały
+    krokZaDroge: (droga, galop = 0) => (droga / (g.krok * (1 + SUS * galop) * skala)) * Math.PI * 2, // faza chodu z przebytej drogi, żeby łapki się nie ślizgały
     ugnij: (sila = 1) => (spr.ugiecie.v -= 3 * sila), // lądowanie, podskok z radości
     usun() {
       grupa.removeFromParent();
