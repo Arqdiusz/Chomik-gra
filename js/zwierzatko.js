@@ -350,6 +350,28 @@ export function zbudujZwierzatko(g, etap) {
   paszcza.add(zuchwa);
   glowa.add(paszcza);
 
+  // Pyszczek 3D: ząbki siedzą w główce, a języczek leży na ruchomej żuchwie i potrafi się wysunąć.
+  const buzia = bryla && { zuchwa: new T.Group(), jezyk: new T.Group(), zabki: new T.Group() };
+  if (buzia) {
+    const { zawias, kat } = g.bryla.zuchwa, sr = v3(0, H + gy, BIODRA_Z + gz);
+    buzia.zuchwa.position.set(...zawias).sub(sr);
+    const dno = new T.Group(); // układ zamkniętej bródki, w nim leży języczek
+    dno.rotation.x = kat;
+    dno.add(buzia.jezyk);
+    const j = new T.SphereGeometry(1, 28, 20), p = j.attributes.position;
+    for (let i = 0; i < p.count; i++) { // płaski, z rowkiem pośrodku i końcem opadającym w dół
+      const x = p.getX(i), y = p.getY(i), z = (p.getZ(i) + 1) / 2;
+      p.setXYZ(i, x * 0.86 * (1 - 0.25 * z), y * 0.24 - (y > 0 ? 0.16 * Math.exp(-(x * x) / 0.05) * z : 0) - 0.35 * Math.max(0, z - 0.6) ** 2 * 4 * 0.4, z * 1.9);
+    }
+    j.computeVertexNormals();
+    buzia.jezyk.add(new T.Mesh(j, new T.MeshStandardMaterial({ color: 0xff8d9f, roughness: 0.45 })));
+    buzia.zuchwa.add(dno);
+    const szkliwo = new T.MeshStandardMaterial({ color: 0xfff7e4, roughness: 0.35 });
+    for (const s of [-1, 1]) owal(buzia.zabki, szkliwo, [0.27, 0.46, 0.17], [s * 0.27, -0.3, 0]);
+    buzia.zabki.position.set(0, 10.25, 12.55).sub(sr);
+    glowa.add(buzia.zuchwa, buzia.zabki);
+  }
+
   // ── Łapki: stopa staje w wyliczonym miejscu, a ramię rozciąga się od barku do stopy ──
   const paluszki = (l, y, z, r, szer) => [-1, 0, 1].forEach((i) => owal(l, roz, [r, r * 0.8, r * 1.2], [i * szer, y, z - Math.abs(i) * 0.2]));
   const ramieMat = new T.MeshStandardMaterial({ color: etap ? g.brzuch : g.futro[0], roughness: 0.9 });
@@ -404,7 +426,7 @@ export function zbudujZwierzatko(g, etap) {
     tylne.push({ stopa: tyl, udo, s });
   }
   if (bryla) {
-    const [rl, rp] = receB, [nl, np] = nogiB, stawy = [biodra, piers, szyja, glowa, ogon[0], rl.ramie, rl.przed, rl.stopa, nl.udo, nl.stopa, uszy[0], policzkiB[0], rp.ramie, rp.przed, rp.stopa, np.udo, np.stopa, uszy[1], policzkiB[1]];
+    const [rl, rp] = receB, [nl, np] = nogiB, stawy = [biodra, piers, szyja, glowa, ogon[0], rl.ramie, rl.przed, rl.stopa, nl.udo, nl.stopa, uszy[0], policzkiB[0], rp.ramie, rp.przed, rp.stopa, np.udo, np.stopa, uszy[1], policzkiB[1], buzia.zuchwa];
     if (stawy.length !== STAWY.length) throw new Error("bryla: zła lista stawów");
     const skoraB = new T.SkinnedMesh(bryla.geo, new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.82, sheen: 0.55, sheenRoughness: 0.5, sheenColor: new T.Color(0xffe6c4) }));
     skoraB.castShadow = skoraB.receiveShadow = true;
@@ -453,7 +475,7 @@ export function zbudujZwierzatko(g, etap) {
     if (w < 0.001) return;
     let przodem = 0; // przy samym pyszczku paluszki leżą obok siebie, do przodu
     if (je > mycie) {
-      naGl.set(s * (1.05 + 0.75 * kes), -4.15 + Math.sin(t * 21) * 0.1, 6.35);
+      naGl.set(s * (1.05 + 0.75 * kes), -3.95 + Math.sin(t * 21) * 0.12, 6.3);
       nGl.set(s, -0.35, 0.1).normalize();
     } else {
       const pociera = smoothstep(Math.sin(t * 1.25), -0.5, 0), f = (((t * 1.25 + (s > 0 ? 0.5 : 0)) % 1) + 1) % 1;
@@ -686,16 +708,28 @@ export function zbudujZwierzatko(g, etap) {
       luk.rotation.z = zamkniete ? Math.PI : 0; // śpi: powieki w dół, cieszy się: w górę
       oko.scale.y = (0.08 + 0.92 * zy.powieka) * (1 - smutek * 0.45);
     }
-    paszcza.visible = ziewa > 0.04;
+    if (buzia) {
+      const kat = g.bryla.zuchwa.kat, { jezyk: j, zuchwa: zu, zabki } = buzia;
+      const skubie = je * (0.5 + 0.5 * sin(t * 21)), lize = mycie * (1 - smoothstep(sin(t * 1.25), -0.5, 0)), chlipie = pije * (0.5 + 0.5 * sin(t * 12));
+      const cmok = 0.5 + 0.5 * sin(t * 15);
+      const otw = clamp(Math.max(ziewa * 1.45, skubie * 0.8, lize * (0.6 + 0.15 * cmok), pije * 0.5 + chlipie * 0.15), 0, 1.45);
+      zu.rotation.x = kat * (otw - 1);
+      // język: przy lizaniu łapek i piciu wysuwa się i chowa, przy ziewaniu lekko się podwija
+      const wysun = Math.max(lize * (0.35 + 0.65 * cmok), chlipie);
+      j.scale.set(1, 1, 0.85 + wysun * 0.6);
+      j.position.set(0, -0.32 + wysun * 0.05, 1.6 + wysun * 1.7);
+      j.rotation.x = 0.12 * wysun - ziewa * 0.3;
+      j.visible = otw > 0.05;
+      zabki.visible = otw > 0.05;
+      zabki.scale.y = smoothstep(otw, 0, 0.3);
+    }
+    paszcza.visible = !bryla && ziewa > 0.04;
     if (paszcza.visible) {
       paszcza.scale.set(0.55 + 0.45 * ziewa, ziewa, 0.4 + 0.6 * ziewa);
       zuchwa.position.y = -3.3 * ziewa; // broda opada razem z pyszczkiem
     }
-    for (const l of linie) {
-      l.visible = ziewa < 0.12;
-      if (bryla) l.position.y = je * (0.5 + 0.5 * sin(t * 21)) * -0.16; // żuje
-    }
-    jezyk.visible = pije > 0.5;
+    for (const l of linie) l.visible = !!bryla || ziewa < 0.12;
+    jezyk.visible = !bryla && pije > 0.5;
     jezyk.scale.z = 0.7 + sin(t * 12) * 0.4;
   }
   // płatki trocin na głowie po wyskoku z kopca

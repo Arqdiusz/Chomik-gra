@@ -168,7 +168,7 @@ const szczurek = {
 // Próba: ten sam chomik, ale całe ciałko to jedna gładka skóra (bryla.js), bez futerka. Podgląd: ?zwierze=nowy&etap=2.
 // Tu układ jest „na stojąco”: ziemia y = 0, przód +z; druga strona ciała to odbicie.
 const plynnie = (c, kolor, ile) => c.lerp(kolor, Math.min(1, Math.max(0, ile)));
-const K = { futro: new T.Color(0xf4ae58), grzbiet: new T.Color(0xe69a50), krem: new T.Color(0xfff0d9), roz: new T.Color(0xf4a79e), ucho: new T.Color(0xe8a78c), srodekUcha: new T.Color(0xf79f9f) };
+const K = { futro: new T.Color(0xf4ae58), grzbiet: new T.Color(0xe69a50), krem: new T.Color(0xfff0d9), roz: new T.Color(0xf4a79e), buzia: new T.Color(0xb04a58), ucho: new T.Color(0xe8a78c), srodekUcha: new T.Color(0xf79f9f) };
 const nowy = {
   ...chomik,
   bryla: {
@@ -178,7 +178,8 @@ const nowy = {
     czaszka: [[0, 14, 6.8], [5.6, 5.2, 5]],
     czub: [[[0, 18.7, 7], [0.1, 20, 5.9], 0.6, 0.2], [[0.5, 18.6, 7.2], [1.2, 19.7, 6.4], 0.55, 0.2], [[-0.5, 18.6, 7.2], [-1, 19.6, 6.2], 0.55, 0.2]],
     policzek: [[4.1, 11, 7], [3.4, 3, 3.6]],
-    pyszczek: [[[0, 12, 10.8], [2.5, 2, 2.3]], [[0, 10.1, 10.8], [1.8, 1.1, 1.7]]],
+    pyszczek: [[[0, 12, 10.8], [2.5, 2, 2.3]]],
+    zuchwa: { zawias: [0, 11, 8.2], kat: 0.5, bryly: [[[0, 10, 10.9], [1.7, 0.95, 1.75]]], jama: [[0, 10, 10.9], [1.2, 0.62, 2.3], 0.24], srodek: (z) => 10 - (z - 10.9) * 0.24 },
     poduszeczka: [[1.05, 11.2, 12.1], [1.5, 1.2, 1.3]],
     bark: [4.3, 7.8, 4], lokiec: [4.2, 4.4, 3.8], nadgarstek: [3.6, 1.7, 5.1], dlon: [3.5, 0.6, 5.8], grubosc: [2.6, 1.85, 0.95],
     biodro: [4.8, 6, -2.2], kolano: [5.2, 3.6, -1.8], stopa: [5.3, 0.75, -3],
@@ -188,6 +189,7 @@ const nowy = {
       const bok = Math.abs(x);
       c.copy(K.futro);
       if (czesc === "dlon" || czesc === "stopa") return c.copy(K.roz);
+      if (czesc === "jama") return plynnie(c.copy(K.buzia), K.roz, smoothstep(z, 12, 12.9) * 0.6);
       if (czesc === "ucho") return plynnie(c.copy(K.ucho), K.srodekUcha, smoothstep(-glebia, -0.35, -0.1));
       if (czesc === "ogon") return plynnie(c, K.krem, 0.75 * smoothstep(-z, 8.2, 9.4));
       plynnie(c, K.grzbiet, 0.55 * smoothstep(y, 9, 15) * (1 - smoothstep(z, 3, 7)));
