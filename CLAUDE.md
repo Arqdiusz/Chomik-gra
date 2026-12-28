@@ -30,6 +30,7 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 - `js/sklep.js` — tryb urządzania: dymki nad rzeczami (`DYMKI`), pasek wariantów, przymierzanie, ceny (`CENY`).
 - `js/dzwiek.js` — dźwięki z Web Audio (bez plików, nowy = wpis w `DZWIEKI`), wibracja i wyciszenie.
 - `js/podpowiedzi.js` — dymki potrzeb i rączka 👆 (lista `cele` w `gra.js`; co dziecko już umie: `localStorage` „chomik-poznane”).
+- `js/otoczenie.js` — miękkie otoczenie do odbić na gładkich rzeczach.
 - `js/drobinki.js` — lecące trociny i pył z piasku.
 - `vendor/three.min.js` (Three.js 0.188, bez budowania), `fonts/`.
 
@@ -40,7 +41,9 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.3)
+## Status (v1.5)
+- Światło: ciepłe słońce z boku, słabsze niebo, odbicia z `js/otoczenie.js` i `NeutralToneMapping` (`gra.js`; tła przeliczają swoje światło w `postawTlo`). Miękki cień klatki na trawie i ciemniejsze trociny wokół rzeczy (`klatka.cienPrzyRzeczach()`, wołać po podmianie wyposażenia).
+- Kwiatki i kule drzew rysowane zbiorczo: ok. 260 wywołań i 1,1 mln trójkątów na klatkę obrazu.
 - Dźwięki i wibracja przy akcjach, chrupanie i łykanie chomika, przycisk wyciszenia obok sklepiku.
 - Dymki nad miską, poidełkiem, kuwetą (od 3 kupek) i górką; dotknięcie dymka wykonuje czynność. Rączka prowadzi przy pierwszym razie, a kółka 🥕💧✨ pokazują nią, gdzie się to robi.
 - Sklepik: obrazki teł i trocin, pasek uzbieranych serduszek, „Jeszcze ❤ N”. Przyciski 56–64 px.
@@ -81,7 +84,6 @@ Etap w nawiasie: I = interfejs, G = grafika i animacje, T = test.
 9. (I) Emoji jako ikony wyglądają inaczej na każdym telefonie i odstają od stylu. Zrobić własny spójny zestaw.
 11. (G) Na starcie maluszek jest malutki i ginie w trocinach; rozważyć bliższy kadr lub większy etap 1.
 12. (G) Poidełko u góry prawie niewidoczne; przednia i boczna krata zostawiają półprzezroczyste „duchy” po prawej.
-13. (G) Płaskie światło i pastele zlewają się (klatka, trociny, łąka, na plaży i zimą najbardziej). Więcej kontrastu i cieni kontaktowych.
-14. (T) Ok. 880 wywołań rysowania i 2 mln trójkątów na klatkę (z cieniami): sprawdzić płynność na średnim telefonie, scalić drobne siatki.
+14. (T) Sprawdzić płynność na średnim telefonie (ok. 260 wywołań rysowania i 1,1 mln trójkątów); dalej można odchudzić drewniany domek.
 15. (I) Desktop 1366×768: przyciski i napisy bardzo małe względem ekranu; skalować interfejs.
 

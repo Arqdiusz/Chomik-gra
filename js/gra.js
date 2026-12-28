@@ -1,26 +1,32 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=13";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=13";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, PRZESZKODY } from "./klatka.js?v=13";
-import { zbudujDrobinki } from "./drobinki.js?v=13";
-import { KATALOG } from "./dodatki.js?v=13";
-import { nowaOpieka } from "./opieka.js?v=13";
-import { nowySklep } from "./sklep.js?v=13";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=13";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=13";
-import { TROCINY } from "./dodatki/trociny.js?v=13";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=13";
+import { GATUNKI } from "./gatunki.js?v=15";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=15";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, PRZESZKODY } from "./klatka.js?v=15";
+import { zbudujDrobinki } from "./drobinki.js?v=15";
+import { KATALOG } from "./dodatki.js?v=15";
+import { nowaOpieka } from "./opieka.js?v=15";
+import { nowySklep } from "./sklep.js?v=15";
+import { otoczenie } from "./otoczenie.js?v=15";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=15";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=15";
+import { TROCINY } from "./dodatki/trociny.js?v=15";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=15";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
 const renderer = new T.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
+renderer.toneMapping = T.NeutralToneMapping; // jasne miejsca łagodnie gasną zamiast się wypalać
+renderer.toneMappingExposure = 1.02;
 const scena = new T.Scene();
 const kamera = new T.PerspectiveCamera(35, 1, 1, 2300);
-scena.add(new T.HemisphereLight(0xffffff, 0xffe4d0, 2.3));
-const slonce = new T.DirectionalLight(0xfff1dc, 1.7);
-slonce.position.set(-35, 90, 70);
+// Ciepłe słońce z boku daje kształt i cienie, niebo i ziemia rozjaśniają cienie, a otoczenie odbija się w gładkich rzeczach.
+scena.add(new T.HemisphereLight(0xe9f2ff, 0xffdfc4, 1.08));
+const slonce = new T.DirectionalLight(0xffedd0, 2.7);
+slonce.position.set(-62, 92, 58);
+scena.environment = otoczenie(renderer);
+scena.environmentIntensity = 0.46;
 slonce.castShadow = true;
 slonce.shadow.mapSize.set(2048, 2048);
 slonce.shadow.radius = 5;
@@ -29,6 +35,7 @@ Object.assign(slonce.shadow.camera, { left: -135, right: 135, top: 105, bottom: 
 scena.add(slonce);
 const klatka = zbudujKlatke(scena), { poidelko, miska, zaslony, toaleta, kratka } = klatka;
 const drobinki = zbudujDrobinki(scena);
+klatka.cienPrzyRzeczach();
 
 // ── Zwierzątko ──
 const opieka = nowaOpieka();
@@ -271,7 +278,7 @@ $("#trociny").onclick = () => {
 // ── Sklepik: tryb urządzania ──
 const sklep = nowySklep({
   katalog: KATALOG, dodatki: klatka.dodatki, opieka, kamera,
-  odswiez: () => { przygotujZaslony(); odswiez(); },
+  odswiez: () => { przygotujZaslony(); klatka.cienPrzyRzeczach(); odswiez(); },
 });
 $("#otworz-sklep").onclick = () => {
   graj("klik");

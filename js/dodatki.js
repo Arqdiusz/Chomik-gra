@@ -1,12 +1,12 @@
 // Wyposażenie klatki, które można podmieniać: trociny, miska, kołowrotek, kuweta, wanienka, domek i tło.
 // `KATALOG` to spis, `ustawDodatek(kategoria, klucz)` podmienia. Nowa rzecz do wyboru = nowy wpis w odpowiednim pliku w js/dodatki/ (domki są w domki.js).
 import * as T from "../vendor/three.min.js";
-import { DOMKI } from "./domki.js?v=13";
-import { TROCINY } from "./dodatki/trociny.js?v=13";
-import { MISKI, KUWETY, WANIENKI } from "./dodatki/naczynia.js?v=13";
-import { KOLOWROTKI } from "./dodatki/kolowrotki.js?v=13";
-import { TLA, SKALA } from "./dodatki/tla.js?v=13";
-import { dodaj, kula, kopczyk, sprzatnij, wSrodku } from "./dodatki/pomoc.js?v=13";
+import { DOMKI } from "./domki.js?v=15";
+import { TROCINY } from "./dodatki/trociny.js?v=15";
+import { MISKI, KUWETY, WANIENKI } from "./dodatki/naczynia.js?v=15";
+import { KOLOWROTKI } from "./dodatki/kolowrotki.js?v=15";
+import { TLA, SKALA } from "./dodatki/tla.js?v=15";
+import { dodaj, kula, kopczyk, sprzatnij, wSrodku } from "./dodatki/pomoc.js?v=15";
 
 // Miejsca zabawy. Reszta pól (r, podloga, h, sciana, obrot, wejscie, kryje) zależy od wybranego przedmiotu.
 export const KUWETA = { x: -74, z: 34, r: 15, podloga: 2.1, obrot: 0 };
@@ -106,7 +106,7 @@ export function zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, po
     scena.background = tlo.userData.niebo;
     scena.fog = tlo.userData.mgla;
     for (const [s, moc, barwa, ziemia] of swiatla) {
-      s.intensity = nastroj ? (ziemia ? nastroj.niebo : nastroj.slonce) : moc;
+      s.intensity = nastroj ? (ziemia ? nastroj.niebo * 0.46 : nastroj.slonce * 1.6) : moc;
       s.color.set(nastroj ? (ziemia ? nastroj.barwaNieba : nastroj.barwaSlonca) : barwa);
       if (ziemia) s.groundColor.set(nastroj ? nastroj.barwaZiemi : ziemia);
     }
@@ -152,8 +152,8 @@ export function zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, po
   // obrazki do sklepiku dla rzeczy, które nie są pojedynczym modelem
   function scenka(niebo, ziemia, slonce, fov) {
     const s = new T.Scene(), kam = new T.PerspectiveCamera(fov, 152 / 120, 1, 4000), k = new T.DirectionalLight(slonce, 1.7);
-    k.position.set(-35, 90, 70);
-    s.add(new T.HemisphereLight(niebo, ziemia, 2.3), k);
+    k.position.set(-62, 92, 58);
+    s.add(new T.HemisphereLight(niebo, ziemia, 1.9), k);
     return { s, kam };
   }
   for (const [k, w] of Object.entries(KATALOG.trociny.warianty)) {

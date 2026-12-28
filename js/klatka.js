@@ -1,9 +1,10 @@
 // Sceneria: łąka z drzewami i krzakami, kolorowa kuweta, trociny z kopcem,
 // domek (domki.js) i poidełko. Resztę ustawia dodatki.js.
 import * as T from "../vendor/three.min.js";
-import { DOMKI } from "./domki.js?v=13";
-import { zbudujDodatki, KUWETA, MISKA } from "./dodatki.js?v=13";
-import { TROCINY } from "./dodatki/trociny.js?v=13";
+import { DOMKI } from "./domki.js?v=15";
+import { zbudujDodatki, KUWETA, MISKA } from "./dodatki.js?v=15";
+import { wiele } from "./dodatki/pomoc.js?v=15";
+import { TROCINY } from "./dodatki/trociny.js?v=15";
 
 export const POL = 96, GLEB = 56; // połowa szerokości i głębokości wybiegu
 export const POIDLO = { x: POL - 1, z: 4 };
@@ -11,7 +12,7 @@ export const PRZESZKODY = [ // x, z, promień
   [-68, -34, 19], [62, -41, 16], [-6, 43, 10], [-74, 34, 15], [60, 28, 17],
 ];
 export const KOPIEC = { x: -4, z: -26, r: 20, h: 13 }; // górka trocin; wędruje, gdy zwierzątko jest w środku, i rośnie razem z nim
-export { KUWETA, WANIENKA } from "./dodatki.js?v=13";
+export { KUWETA, WANIENKA } from "./dodatki.js?v=15";
 export const BARWY_TROCIN = { ...TROCINY.naturalne[1] }; // kolory aktualnie wsypanych trocin
 // wysokość trocin w danym miejscu
 export function wys(x, z) {
@@ -51,21 +52,22 @@ export function zbudujKlatke(scena) {
     tlo.userData.niebo = new T.CanvasTexture(c);
     tlo.userData.niebo.colorSpace = T.SRGBColorSpace;
     tlo.userData.mgla = new T.Fog(0xc9ecf5, 560, 1550);
-    dodaj(new T.CircleGeometry(1500, 64), 0x9fd97f, 0, -5, 0, tlo, false).rotation.x = -Math.PI / 2;
+    dodaj(new T.CircleGeometry(1500, 64), 0x8fd06c, 0, -5, 0, tlo, false).rotation.x = -Math.PI / 2;
     przyroda(tlo);
 
-    const kwiatek = (x, z, k, s = 1, y = -5) => {
-      const f = new T.Group();
-      f.position.set(x * 1.65, y, z * 1.65);
-      f.scale.setScalar(s);
-      dodaj(new T.CylinderGeometry(0.4, 0.4, 6, 8), 0x5fb760, 0, 3, 0, f);
-      for (let i = 0; i < 6; i++) dodaj(kula(1.5), k, Math.cos((i * Math.PI) / 3) * 2, 6.5 + Math.sin((i * Math.PI) / 3) * 2, 0, f).scale.z = 0.5;
-      for (const przod of [0.6, -0.6]) dodaj(kula(1.3), 0xffd84d, 0, 6.5, przod, f);
-      f.rotation.y = Math.atan2(x, z);
-      tlo.add(f);
+    // kwiatki: wszystkie łodygi jednym poleceniem i wszystkie płatki jednym
+    const lodygi = [], platkiKw = [];
+    const kwiatek = (x, z, k, s) => {
+      const kat = Math.atan2(x, z), c = Math.cos(kat), d = Math.sin(kat);
+      const pkt = (a, y, b) => [x * 1.65 + (a * c + b * d) * s, y * s - 5, z * 1.65 + (b * c - a * d) * s];
+      lodygi.push([0x5fb760, pkt(0, 3, 0), [0.4 * s, 6 * s, 0.4 * s]]);
+      for (let i = 0; i < 6; i++) platkiKw.push([k, pkt(Math.cos((i * Math.PI) / 3) * 2, 6.5 + Math.sin((i * Math.PI) / 3) * 2, 0), [1.5 * s, 1.5 * s, 0.75 * s], [0, kat, 0]]);
+      for (const przod of [0.6, -0.6]) platkiKw.push([0xffd84d, pkt(0, 6.5, przod), 1.3 * s]);
     };
     [[-82, -30, 0xff9ec0], [-90, 6, 0xffffff], [-78, 34, 0xc9aef5], [82, -34, 0xffffff], [92, 0, 0xff9ec0], [80, 32, 0xffb37a], [-52, -58, 0xffffff], [-8, -60, 0xff9ec0], [52, -58, 0xc9aef5], [-46, 58, 0xffb37a], [12, 62, 0xffffff], [58, 56, 0xff9ec0]]
       .forEach(([x, z, k]) => kwiatek(x, z, k, los(1.1, 1.6)));
+    wiele(tlo, new T.CylinderGeometry(1, 1, 1, 8), lodygi);
+    wiele(tlo, new T.SphereGeometry(1, 16, 12), platkiKw);
   };
 
   // ── Kuweta z zaokrąglonymi rogami ──
@@ -77,6 +79,15 @@ export function zbudujKlatke(scena) {
   const punkty = obrys.getSpacedPoints(256).slice(0, -1).map((p) => new T.Vector3(p.x, 0, p.y));
   const brzeg = new T.CatmullRomCurve3(punkty, true);
   dodaj(new T.TubeGeometry(brzeg, 200, 3, 14, true), 0x6fd3cf, 0, 0.6, 0);
+
+  // miękki cień całej klatki na trawie
+  const pc = document.createElement("canvas");
+  pc.width = 256; pc.height = 160;
+  const pg = pc.getContext("2d");
+  pg.shadowColor = "#1d3a24"; pg.shadowBlur = 26; pg.shadowOffsetX = 400;
+  pg.beginPath(); pg.roundRect(34 - 400, 34, 188, 92, 18); pg.fill();
+  const cienKlatki = dodaj(new T.PlaneGeometry(X * 2 * (256 / 188), Z * 2 * (160 / 92)).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: new T.CanvasTexture(pc), transparent: true, opacity: 0.55, depthWrite: false }), 3, -4.9, 3, scena, false);
+  cienKlatki.receiveShadow = false;
 
   // ── Kratka dookoła: 16 kawałków, z których każdy potrafi osobno zniknąć ──
   const pastele = [0xffa9bd, 0xffd27f, 0xa5e3a0, 0x93d1ff, 0xcdb4f6], WYS = 25;
@@ -124,6 +135,7 @@ export function zbudujKlatke(scena) {
   const KOL = 160, RZ = 96, sciolka = new T.PlaneGeometry(X * 2, Z * 2, KOL, RZ).rotateX(-Math.PI / 2);
   const pp = sciolka.attributes.position, pn = sciolka.attributes.normal, barwy = [];
   const jasny = new T.Color(), ciemny = new T.Color(), barwa = new T.Color(), nor = new T.Vector3();
+  const cien = new Float32Array(pp.count).fill(1); // przyciemnienie przy rzeczach i brzegu
   const kolory = new T.BufferAttribute(new Float32Array(pp.count * 3), 3), DOL = new T.Color(), GORA = new T.Color(), szum = [];
   const barwyKopca = () => {
     DOL.set(BARWY_TROCIN.ciemny).multiplyScalar(0.72);
@@ -141,7 +153,7 @@ export function zbudujKlatke(scena) {
     const d = Math.hypot(x - KOPIEC.x, (z - KOPIEC.z) * 1.15) / KOPIEC.r;
     barwa.fromArray(barwy, i * 3);
     if (d < 1.1) barwa.lerp(DOL, 0.55 * Math.max(0, 1 - Math.abs(d - 0.82) / 0.28)).lerp(GORA, 0.8 * Math.max(0, 1 - d / 0.6));
-    barwa.toArray(kolory.array, i * 3);
+    barwa.multiplyScalar(cien[i]).toArray(kolory.array, i * 3);
   };
   for (let i = 0; i < pp.count; i++) {
     let x = pp.getX(i), z = pp.getZ(i);
@@ -161,7 +173,7 @@ export function zbudujKlatke(scena) {
   dodaj(sciolka, mat(0xffffff, { vertexColors: true, roughness: 1 }), 0, 0, 0, scena).frustumCulled = false;
 
   // pierwsze NA_KOPCU płatków jedzie razem z kopcem, reszta leży i tylko się na nim unosi
-  const PLATKI = 1500, NA_KOPCU = 340, platki = new T.InstancedMesh(new T.SphereGeometry(1, 8, 5), mat(0xffffff), PLATKI), o = new T.Object3D(), opis = [];
+  const PLATKI = 1500, NA_KOPCU = 340, platki = new T.InstancedMesh(new T.SphereGeometry(1, 7, 4), mat(0xffffff), PLATKI), o = new T.Object3D(), opis = [];
   const polozPlatek = (i) => {
     const f = opis[i], x = i < NA_KOPCU ? f.x * KOPIEC.r + KOPIEC.x : f.x, z = i < NA_KOPCU ? f.z * KOPIEC.r + KOPIEC.z : f.z;
     o.position.set(x, wys(x, z) + 0.15, z);
@@ -201,6 +213,20 @@ export function zbudujKlatke(scena) {
     const { platki: k } = BARWY_TROCIN;
     for (let i = 0; i < PLATKI; i++) platki.setColorAt(i, barwa.set(k[(i * 7 + (i >> 3)) % k.length]));
     platki.instanceColor.needsUpdate = true;
+  }
+  // Miękki cień w trocinach wokół rzeczy i przy brzegu klatki, żeby nic nie wyglądało na położone „na” podłodze.
+  // Wołać po każdej podmianie wyposażenia.
+  function cienPrzyRzeczach() {
+    const { smoothstep } = T.MathUtils;
+    for (let i = 0; i < pp.count; i++) {
+      const x = pp.getX(i), z = pp.getZ(i);
+      let c = 1 - 0.24 * (1 - smoothstep(Math.min(X - 3 - Math.abs(x), Z - 3 - Math.abs(z)), 0, 11));
+      for (const [a, b, r] of PRZESZKODY) c *= 1 - 0.34 * (1 - smoothstep(Math.hypot(x - a, z - b), r * 0.72, r * 0.95 + 5));
+      cien[i] = c;
+      uloz(i);
+    }
+    kolory.clearUpdateRanges();
+    kolory.needsUpdate = true;
   }
   // przesuwa kopiec; przelicza tylko trociny w starym i nowym miejscu
   function przesunKopiec(x, z, h = KOPIEC.h, pr = KOPIEC.r) {
@@ -285,7 +311,7 @@ export function zbudujKlatke(scena) {
   const zaslony = [zaslonaDomku];
   const dodatki = zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, postawDomek });
   const miska = { ...MISKA, ustawPoziom: dodatki.ustawKarme };
-  return { poidelko, miska, zaslony, toaleta: dodatki.toaleta, kratka, przesunKopiec, postawDomek, dodatki };
+  return { poidelko, miska, zaslony, toaleta: dodatki.toaleta, kratka, przesunKopiec, cienPrzyRzeczach, postawDomek, dodatki };
 }
 
 // Drzewa, krzaki, pagórki i chmurki dookoła klatki.
@@ -343,7 +369,7 @@ function przyroda(scena) {
     for (const [d, dy, q] of [[-9, 0, 6], [0, 3, 9], [9, 0, 7]]) dodaj("chmura", 0xffffff, x - Math.sin(a + 0.3) * d * s, y + dy * s, z + Math.cos(a + 0.3) * d * s, q * s);
   }
 
-  const kula = new T.SphereGeometry(1, 20, 14);
+  const kula = new T.SphereGeometry(1, 18, 11);
   const bryly = {
     kula: [kula, mat(0xffffff)],
     stozek: [new T.LatheGeometry([[0, -0.5], [0.8, -0.5], [1, -0.42], [0.95, -0.32], [0.12, 0.45], [0, 0.5]].map(([x, y]) => new T.Vector2(x, y)), 20), mat(0xffffff)],
