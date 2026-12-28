@@ -1,23 +1,25 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=49";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=49";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=49";
-import { zbudujDrobinki } from "./drobinki.js?v=49";
-import { KATALOG } from "./dodatki.js?v=49";
-import { nowaOpieka } from "./opieka.js?v=49";
-import { nowySklep } from "./sklep.js?v=49";
-import { wczytajSiatke } from "./zapas.js?v=49";
-import { otoczenie } from "./otoczenie.js?v=49";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=49";
-import { noweEfekty } from "./efekty.js?v=49";
-import { noweMysli } from "./mysli.js?v=49";
-import { SMAKOLYKI } from "./smakolyki.js?v=49";
-import { noweOkruszki } from "./okruszki.js?v=49";
-import { noweZabawki } from "./zabawki.js?v=49";
-import { pelnyEkran } from "./ekran.js?v=49";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=49";
-import { TROCINY } from "./dodatki/trociny.js?v=49";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=49";
+import { GATUNKI } from "./gatunki.js?v=50";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=50";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=50";
+import { zbudujDrobinki } from "./drobinki.js?v=50";
+import { KATALOG } from "./dodatki.js?v=50";
+import { nowaOpieka } from "./opieka.js?v=50";
+import { nowySklep } from "./sklep.js?v=50";
+import { wczytajSiatke } from "./zapas.js?v=50";
+import { otoczenie } from "./otoczenie.js?v=50";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=50";
+import { noweEfekty } from "./efekty.js?v=50";
+import { noweMysli } from "./mysli.js?v=50";
+import { SMAKOLYKI } from "./smakolyki.js?v=50";
+import { noweOkruszki } from "./okruszki.js?v=50";
+import { noweZabawki } from "./zabawki.js?v=50";
+import { ZABAWKI } from "./dodatki/zabawki.js?v=50";
+import { ikona } from "./ikony.js?v=50";
+import { pelnyEkran } from "./ekran.js?v=50";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=50";
+import { TROCINY } from "./dodatki/trociny.js?v=50";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=50";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -227,9 +229,9 @@ function ruchMysli(dt) {
   mysli.ruch(dt, p.x + bok[0] * 10 * k, y - 6 * k, p.z + bok[2] * 10 * k, 9 * k);
 }
 // ── Zabawka na chwilę: z przycisku z gwiazdką albo co kilka minut sama ──
-function wyczaruj() {
+function wyczaruj(rodzaj) {
   doZabawki = 25; // gdyby teraz nie było miejsca, spróbuje później
-  if (!zabawki.pojaw(pupil.pozycja, pupil.zw.skala)) return false;
+  if (!zabawki.pojaw(pupil.pozycja, pupil.zw.skala, rodzaj)) return false;
   mysli.ukryj();
   graj("czar");
   odswiez();
@@ -315,6 +317,7 @@ function odswiez() {
     $(id).classList.toggle("malo", v < 0.4);
   }
   $("#magia").hidden = !zabawki.wolna || swiat.blisko;
+  if ($("#magia").hidden) wybor(false);
   $("#trociny").hidden = !opieka.trocinyGotowe() || swiat.blisko;
   if (opieka.etap > etap) {
     graj("wzrost");
@@ -514,10 +517,30 @@ function dotkniecie(e) {
   else if (trafiony(KOLO.x, 21, KOLO.z, 18)) zawolaj("kolowrotek");
   else if (trafiony(DOMEK.x, 13, DOMEK.z, 17)) zawolaj("domek");
 }
+// gwiazdka rozwija obrazki zabawek; dotknięta zabawka się pojawia
+let zwin = 0;
+function wybor(tak) {
+  clearTimeout(zwin);
+  $("#zabawki").hidden = !tak;
+  $("#magia").classList.toggle("otwarta", tak);
+  if (tak) zwin = setTimeout(() => wybor(false), 9000);
+}
+for (const [klucz, { nazwa }] of Object.entries(ZABAWKI)) {
+  const b = document.createElement("button");
+  b.setAttribute("aria-label", nazwa);
+  b.append(ikona(`zabawka-${klucz}`));
+  b.onclick = () => {
+    wybor(false);
+    if (!wyczaruj(klucz)) graj("nie");
+  };
+  $("#zabawki").append(b);
+}
 $("#magia").onclick = () => {
   pomoce.zrobione("magia");
-  if (!wyczaruj()) graj("nie");
+  graj("klik");
+  wybor($("#zabawki").hidden);
 };
+canvas.addEventListener("pointerdown", () => wybor(false));
 $("#wroc").onclick = () => przybliz(false);
 $("#smakolyk").onclick = poczestuj;
 $("#trociny").onclick = () => {
@@ -535,6 +558,7 @@ sklep = nowySklep({
 $("#otworz-sklep").onclick = () => {
   graj("klik");
   pomoce.zrobione("sklep");
+  wybor(false);
   sklep.przelacz();
   if (sklep.wlaczony) { // urządza się zawsze przy zwykłym widoku całej klatki
     obrotKu = Math.round(obrotK / (Math.PI * 2)) * Math.PI * 2; // najkrótszą drogą do widoku od przodu

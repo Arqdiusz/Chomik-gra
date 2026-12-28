@@ -1,6 +1,6 @@
-// Modele zabawek, które na chwilę pojawiają się w klatce. W grze jest na razie tunel; kiedy i gdzie się pojawia: js/zabawki.js.
+// Modele zabawek, które na chwilę pojawiają się w klatce. Kiedy i gdzie się pojawia: js/zabawki.js.
 import * as T from "../../vendor/three.min.js";
-import { dodaj, mat } from "./pomoc.js?v=49";
+import { dodaj, mat } from "./pomoc.js?v=50";
 
 const KORA = 0x9a6a45, JASNE = 0xf3d09a, LISC = 0x86bf5a;
 
@@ -13,7 +13,7 @@ function szum(x, y, z) { // gładki szum 0..1
   const k = (j, i) => l(mieszaj(X, Y + j, Z + i), mieszaj(X + 1, Y + j, Z + i), u);
   return l(l(k(0, 0), k(1, 0), v), l(k(0, 1), k(1, 1), v), w);
 }
-export function tunel() {
+function tunel() {
   const { pol, rw, rz, dziupla: [dU, dA] } = TUNEL, cy = rw - TUNEL.spod + 0.4, g = new T.Group(), { smoothstep, lerp } = T.MathUtils;
   const barwa = (k) => new T.Color(k), KORY = [barwa(0x5b3a26), barwa(0x8d6040), barwa(0xb58a60)], MECH = barwa(0x86a94f), DREWNO = [barwa(0xf0cd96), barwa(0xcf9a62)], SRODEK = [barwa(0xb07c4e), barwa(0x8a5b38)];
   // odległość od środka dziupli: 1 = jej brzeg (nieregularny, jak po wypadniętym sęku)
@@ -100,42 +100,134 @@ export function tunel() {
   return g;
 }
 
-// ── Giętki mostek (bendy bridge): patyki obok siebie, związane sznurkiem, wygięte w łuk ──
-export const MOSTEK = { dl: 58, h: 13 };
-export const luk = (x) => Math.max(0, MOSTEK.h * (1 - ((2 * x) / MOSTEK.dl) ** 2));
-export function mostek() {
-  const g = new T.Group(), { dl } = MOSTEK, N = 17, gr = dl / N / 2;
+const PATYKI = [0xd9a066, 0xe8b678, 0xc98f58, 0xdfaa6e], SZNUR = 0xf4e3bf, ROZ = 0xff9db4;
+const walec = (r1, r2, h, n = 28) => new T.CylinderGeometry(r1, r2, h, n);
+const drazek = (g, a, b, r, kolor) => { // zaokrąglony kijek między dwoma punktami
+  const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A), o = dodaj(g, new T.CapsuleGeometry(r, d.length(), 8, 20), kolor);
+  o.position.copy(A).add(B).multiplyScalar(0.5);
+  o.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize());
+  return o;
+};
+const sznurek = (g, pkt, r, kolor = SZNUR, n = 60) => dodaj(g, new T.TubeGeometry(new T.CatmullRomCurve3(pkt.map((q) => new T.Vector3(...q))), n, r, 10), kolor);
+// przekrój pieńka: jasne drewno ze słojami; patrzy w stronę s na osi z
+function sloje(g, r, x, y, z, s = 1) {
+  dodaj(g, new T.CircleGeometry(r, 40).rotateY(s < 0 ? Math.PI : 0), JASNE, x, y, z);
+  for (const k of [0.32, 0.6, 0.84]) dodaj(g, new T.TorusGeometry(r * k, Math.min(0.16, r * 0.07), 6, 36), 0xcf9a62, x, y, z + s * 0.03);
+}
+function stokrotka(g, x, y, z, s, kolor) {
+  const o = new T.Group();
+  for (let i = 0; i < 6; i++) dodaj(o, new T.SphereGeometry(0.62, 14, 10).scale(1, 1, 0.45), kolor, Math.cos(i * 1.047) * 0.82, Math.sin(i * 1.047) * 0.82, 0);
+  dodaj(o, new T.SphereGeometry(0.55, 14, 10), 0xffcf4a, 0, 0, 0.2);
+  o.position.set(x, y, z);
+  o.scale.setScalar(s);
+  g.add(o);
+  return o;
+}
+const listek = (g, x, y, z, s, kat, kolor = LISC) => { const l = dodaj(g, new T.SphereGeometry(1, 16, 10).scale(1.5 * s, 0.75 * s, 0.25 * s), kolor, x, y, z); l.rotation.z = kat; return l; };
+
+// Zabawki leżą wzdłuż osi x (tak chomik na nie wchodzi). `userData.ustaw(stan)` układa ruchome części.
+// ── Giętki mostek: patyki obok siebie, przewleczone sznurkiem, wygięte w łuk; ugina się pod chomikiem ──
+export const MOSTEK = { pol: 30, h: 11.5, gora: 3.1 };
+export const luk = (x) => MOSTEK.h * Math.max(0, Math.cos((Math.PI * Math.min(1, Math.abs(x) / MOSTEK.pol)) / 2)) ** 1.25;
+function mostek() {
+  const g = new T.Group(), luzem = new T.Group(), { pol } = MOSTEK, N = 19, gr = pol / N, y0 = MOSTEK.gora - gr * 2; // y0: patyk leży na trocinach
   for (let i = 0; i < N; i++) {
-    const x = -dl / 2 + gr + i * gr * 2, kolor = [0xd9a066, 0xeab97c, 0xc98f58][i % 3];
-    const y = luk(x) + gr * 0.55, pol = 13 + ((i * 7) % 3) * 0.7;
-    dodaj(g, new T.CylinderGeometry(gr * 0.98, gr * 0.98, pol * 2, 24).rotateX(Math.PI / 2), kolor, x, y, 0);
-    for (const s of [-1, 1]) {
-      dodaj(g, new T.CircleGeometry(gr * 0.98, 24).rotateY(s < 0 ? Math.PI : 0), JASNE, x, y, s * (pol + 0.03));
-      dodaj(g, new T.TorusGeometry(gr * 0.5, 0.14, 8, 24), 0xc98f58, x, y, s * (pol + 0.06));
+    const x = -pol + gr + i * gr * 2, y = y0 + luk(x) + gr, dl = 13.4 + ((i * 7) % 4) * 0.45, r = gr * (0.97 + ((i * 5) % 3) * 0.025);
+    const o = dodaj(luzem, walec(r, r * 0.96, dl * 2, 26).rotateX(Math.PI / 2), PATYKI[(i * 3) % 4], x, y, ((i * 5) % 3 - 1) * 0.35);
+    for (const s of [-1, 1]) sloje(o, r * 0.96, 0, 0, s * (dl + 0.02), s);
+  }
+  for (const z of [-8.8, 8.8]) {
+    for (const [dy, kolor] of [[gr * 2 + 0.12, ROZ], [-0.05, ROZ]]) sznurek(luzem, Array.from({ length: 25 }, (_, i) => { const x = -pol + gr * 0.6 + (i / 24) * (pol - gr * 0.6) * 2; return [x, y0 + luk(x) + dy, z]; }), 0.42, kolor, 110);
+    for (const s of [-1, 1]) { // kokardki na końcach
+      const x = s * (pol - gr), y = y0 + luk(x) + gr * 2 + 0.5;
+      for (const k of [-1, 1]) dodaj(luzem, new T.SphereGeometry(1, 16, 12).scale(1.35, 0.7, 0.75), ROZ, x + k * 1.25, y + 0.3, z).rotation.z = k * 0.45;
+      dodaj(luzem, new T.SphereGeometry(0.62, 14, 10), 0xf0708f, x, y + 0.15, z);
     }
   }
-  for (const z of [-8, 8]) {
-    const pkt = Array.from({ length: 21 }, (_, i) => { const x = -dl / 2 + (i / 20) * dl; return new T.Vector3(x, luk(x) + gr * 1.55, z); });
-    dodaj(g, new T.TubeGeometry(new T.CatmullRomCurve3(pkt), 80, 0.45, 10), 0xff8fa3);
-  }
+  g.add(luzem);
+  g.userData.ustaw = ({ ugiecie }) => { luzem.scale.y = 1 - ugiecie; };
   return g;
 }
 
-// ── Równoważnia: deska na okrągłym klocku, przechyla się pod ciężarem (userData.deska.rotation.z) ──
-export const WAZKA = { dl: 58, os: 9 };
-export function rownowaznia() {
-  const g = new T.Group(), deska = new T.Group(), { dl, os } = WAZKA;
-  dodaj(g, new T.CylinderGeometry(os - 1.6, os - 1.6, 20, 40).rotateX(Math.PI / 2), KORA, 0, os - 1.6, 0);
-  for (const s of [-1, 1]) {
-    dodaj(g, new T.CircleGeometry(os - 1.6, 40).rotateY(s < 0 ? Math.PI : 0), JASNE, 0, os - 1.6, s * 10.03);
-    for (const k of [0.35, 0.65]) dodaj(g, new T.TorusGeometry((os - 1.6) * k, 0.16, 8, 40), 0xd9a066, 0, os - 1.6, s * 10.06);
+// ── Równoważnia: deska na pieńku, przechyla się tam, gdzie stoi chomik ──
+export const WAZKA = { pol: 31, os: 10.2, gora: 1.25 };
+WAZKA.kat = Math.asin((WAZKA.os - 0.9) / WAZKA.pol);
+function rownowaznia() {
+  const g = new T.Group(), deska = new T.Group(), { pol, os } = WAZKA, r = (os - 0.75) / 2 + 0.3;
+  const pien = dodaj(g, walec(r, r, 23, 48).rotateX(Math.PI / 2), KORA, 0, r - 0.6, 0);
+  for (let i = 0; i < 17; i++) { // kora: miękkie listwy
+    const a = i * 0.37 + 2.2, dl = 5 + ((i * 7) % 9);
+    dodaj(pien, new T.CapsuleGeometry(0.42, dl, 6, 10).rotateX(Math.PI / 2), i % 2 ? 0x7d5338 : 0xb08558, Math.cos(a) * r, Math.sin(a) * r, ((i * 5) % 11) - 5);
   }
+  for (const s of [-1, 1]) { sloje(pien, r * 0.97, 0, 0, s * 11.53, s); dodaj(pien, new T.TorusGeometry(r - 0.2, 0.5, 10, 48), KORA, 0, 0, s * 11.4); }
+  // deska z zaokrąglonymi rogami
+  const k = new T.Shape(), a = pol, b = 9.6, q = 5;
+  k.moveTo(-a + q, -b); k.lineTo(a - q, -b); k.quadraticCurveTo(a, -b, a, -b + q); k.lineTo(a, b - q); k.quadraticCurveTo(a, b, a - q, b); k.lineTo(-a + q, b); k.quadraticCurveTo(-a, b, -a, b - q); k.lineTo(-a, -b + q); k.quadraticCurveTo(-a, -b, -a + q, -b);
+  dodaj(deska, new T.ExtrudeGeometry(k, { depth: 1.3, bevelEnabled: true, bevelThickness: 0.5, bevelSize: 0.5, bevelSegments: 4, curveSegments: 10 }).translate(0, 0, -0.65).rotateX(Math.PI / 2), 0xe8b678);
+  for (let i = -4; i <= 4; i++) if (i) dodaj(deska, new T.CapsuleGeometry(0.42, 13, 6, 12).rotateX(Math.PI / 2), 0xc98f58, i * 6.2, WAZKA.gora - 0.1, 0); // szczebelki, żeby łapki się nie ślizgały
+  for (const s of [-1, 1]) {
+    const pas = dodaj(deska, new T.CapsuleGeometry(0.75, 13.5, 8, 16).rotateX(Math.PI / 2), s < 0 ? ROZ : 0x6fd0c4, s * (pol - 1.6), WAZKA.gora - 0.1, 0);
+    pas.scale.y = 0.7;
+    for (const z of [-1, 1]) dodaj(deska, new T.SphereGeometry(1.15, 20, 14), 0xffd45e, s * (pol - 1.6), WAZKA.gora - 0.1, z * 8);
+  }
+  for (const z of [-1, 1]) { dodaj(g, new T.SphereGeometry(1.5, 22, 16), 0xffd45e, 0, os - 0.2, z * 11.2); }
+  dodaj(g, walec(0.9, 0.9, 21.6).rotateX(Math.PI / 2), 0xc98f58, 0, os - 0.35, 0);
   deska.position.y = os;
-  dodaj(deska, new T.BoxGeometry(dl, 2.2, 18), 0xeab97c, 0, 0, 0);
-  for (const z of [-9, 9]) dodaj(deska, new T.CapsuleGeometry(1.25, dl - 1, 6, 14).rotateZ(Math.PI / 2), 0x6fd6c8, 0, 0.3, z);
-  for (let i = -3; i <= 3; i++) if (i) dodaj(deska, new T.CapsuleGeometry(0.55, 13, 6, 12).rotateX(Math.PI / 2), 0xc98f58, i * 7.5, 1.2, 0);
-  for (const s of [-1, 1]) dodaj(deska, new T.SphereGeometry(2, 24, 16), 0xff8fa3, (s * dl) / 2, 0.3, 9);
   g.add(deska);
-  g.userData.deska = deska;
+  g.userData.ustaw = ({ kat }) => { deska.rotation.z = kat; };
   return g;
 }
+
+// ── Huśtawka: dwie nogi w kształcie litery A, belka z girlandą i siedzisko na sznurkach; buja się wzdłuż osi x ──
+export const HUSTAWKA = { os: 45, sznur: 37.5 }; // wysokość belki i długość od belki do wierzchu siedziska
+function hustawka() {
+  const g = new T.Group(), buja = new T.Group(), { os, sznur } = HUSTAWKA, W = 15.5;
+  for (const z of [-W, W]) {
+    for (const s of [-1, 1]) {
+      drazek(g, [s * 16, -1, z * 1.08], [-s * 1.3, os + 2.6, z], 1.5, PATYKI[s < 0 ? 0 : 3]);
+      for (let i = 0; i < 3; i++) dodaj(g, new T.TorusGeometry(2.1, 0.36, 8, 24).rotateX(Math.PI / 2), SZNUR, 0, 0, 0).position.set(s * (15 - i * 0.28), 3.4 + i * 0.75, z * 1.07);
+    }
+    drazek(g, [-10.5, 15.5, z * 1.05], [10.5, 15.5, z * 1.05], 0.95, PATYKI[2]);
+    for (let i = -2; i <= 2; i++) dodaj(g, new T.TorusGeometry(2.25, 0.42, 8, 28), SZNUR, 0, os - 0.4, z + i * 0.75); // wiązanie
+  }
+  drazek(g, [0, os, -W - 3], [0, os, W + 3], 1.75, PATYKI[1]);
+  for (const s of [-1, 1]) sloje(g, 1.2, 0, os, s * (W + 4.72), s);
+  // girlanda: gałązka z listkami i stokrotkami, zwisa z belki po obu stronach
+  for (const s of [-1, 1]) {
+    const galaz = new T.Group(), y = (q) => -2.6 * Math.sin(q * Math.PI * 3) ** 2 - 0.9;
+    sznurek(galaz, Array.from({ length: 25 }, (_, i) => [-13 + (i / 24) * 26, y(i / 24), 0]), 0.28, 0x6fa348);
+    for (let i = 0; i < 18; i++) { const q = (i + 0.5) / 18; listek(galaz, -13 + q * 26, y(q) + (i % 2 ? 0.7 : -0.7), 0.1, 0.8 + (i % 3) * 0.12, (i % 2 ? 0.7 : -0.8) + (i % 5) * 0.2, i % 3 ? LISC : 0xa3cf73); }
+    [0.08, 0.3, 0.5, 0.7, 0.92].forEach((q, i) => stokrotka(galaz, -13 + q * 26, y(q), 0.55, 1.15, [0xffffff, 0xffc2d6, 0xffffff, 0xd9c7ff, 0xffffff][i]));
+    galaz.rotation.y = (s * Math.PI) / 2;
+    galaz.position.set(s * 2, os, 0);
+    g.add(galaz);
+  }
+  // siedzisko z poduszką; sznurki od belki do czterech rogów
+  buja.position.y = os;
+  const dno = -sznur - 2.3;
+  for (let i = -2; i <= 2; i++) drazek(buja, [i * 4.7, dno, -9.6], [i * 4.7, dno, 9.6], 1.25, PATYKI[(i + 2) % 4]);
+  for (const z of [-10.6, 10.6]) {
+    drazek(buja, [-11, dno, z], [11, dno, z], 0.95, PATYKI[2]);
+    for (const x of [-10.6, 10.6]) {
+      sznurek(buja, [[x, dno, z], [x * 0.55, dno * 0.5, z], [0, -0.4, z]], 0.42);
+      dodaj(buja, new T.SphereGeometry(1.05, 16, 12), 0xffd45e, x, dno + 0.5, z);
+    }
+    dodaj(buja, new T.TorusGeometry(2.2, 0.45, 8, 28), SZNUR, 0, 0, z);
+  }
+  const p = new T.Shape(), a = 10.6, b = 8.8, q = 4;
+  p.moveTo(-a + q, -b); p.lineTo(a - q, -b); p.quadraticCurveTo(a, -b, a, -b + q); p.lineTo(a, b - q); p.quadraticCurveTo(a, b, a - q, b); p.lineTo(-a + q, b); p.quadraticCurveTo(-a, b, -a, b - q); p.lineTo(-a, -b + q); p.quadraticCurveTo(-a, -b, -a + q, -b);
+  dodaj(buja, new T.ExtrudeGeometry(p, { depth: 0.5, bevelEnabled: true, bevelThickness: 0.7, bevelSize: 0.8, bevelSegments: 6, curveSegments: 12 }).translate(0, 0, -0.25).rotateX(Math.PI / 2), 0xffb3c6, 0, -sznur - 0.75, 0);
+  g.add(buja);
+  g.userData.ustaw = ({ kat }) => { buja.rotation.z = kat; };
+  return g;
+}
+
+// Wszystkie zabawki w jednostkach zwierzątka: pół długości, pół szerokości, środek i pół wysokości (dla czarów).
+// Nowa zabawka = wpis tutaj, trasa w TRASY (js/mieszkaniec.js) i obrazek ikony/ui/zabawka-<nazwa>.webp (ikony/zabawki.cjs).
+export const ZABAWKI = {
+  tunel: { nazwa: "Tunel z pnia", zbuduj: tunel, pol: TUNEL.pol, szer: 11, srodek: 9.3, wys: 6 },
+  hustawka: { nazwa: "Huśtawka", zbuduj: hustawka, pol: 22, szer: 18, srodek: 24, wys: 20 },
+  rownowaznia: { nazwa: "Równoważnia", zbuduj: rownowaznia, pol: WAZKA.pol, szer: 13, srodek: 8, wys: 6 },
+  mostek: { nazwa: "Giętki mostek", zbuduj: mostek, pol: MOSTEK.pol, szer: 14, srodek: 8, wys: 6 },
+};
+export const WLOT = 16; // tyle przed zabawką chomik staje, zanim na nią wejdzie

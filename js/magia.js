@@ -124,21 +124,21 @@ export function nowaMagia(scena) {
     czar.byl.copy(q);
   }
   // „puf!”: pastelowe obłoczki zasłaniają zabawkę, a z nich strzelają gwiazdki
-  function puf({ srodek: c, os, pol, k }) {
-    for (let i = 0; i < 26; i++) {
+  function puf({ srodek: c, os, pol, wys, k }) {
+    for (let i = 0; i < 24 + (wys / k) * 0.8; i++) {
       const u = los(-1, 1) * pol, a = los(0, 6.28), v = los(6, 15) * k;
-      pusc(OBLOK, c.x + os.x * u, c.y + los(-4, 6) * k, c.z + os.z * u, { vx: Math.cos(a) * v + os.x * u * 0.5, vy: los(2, 11) * k, vz: Math.sin(a) * v + os.z * u * 0.5, opor: 2.6, s: los(19, 32) * k, rosnie: 0.5, ile: los(0.75, 1.25), barwa: ktorys(OBLOKI), mig: 0, obrot: los(-0.4, 0.4), kat: los(-0.4, 0.4), moc: 0.96 });
+      pusc(OBLOK, c.x + os.x * u, c.y + los(-1, 1) * wys, c.z + os.z * u, { vx: Math.cos(a) * v + os.x * u * 0.5, vy: los(2, 11) * k, vz: Math.sin(a) * v + os.z * u * 0.5, opor: 2.6, s: los(19, 32) * k, rosnie: 0.5, ile: los(0.75, 1.25), barwa: ktorys(OBLOKI), mig: 0, obrot: los(-0.4, 0.4), kat: los(-0.4, 0.4), moc: 0.96 });
     }
     for (let i = 0; i < 90; i++) {
       const u = los(-1, 1) * pol, a = los(0, 6.28), v = los(12, 42) * k, l = i % 4;
-      pusc(l ? (l === 1 ? ISKRA : KROPKA) : GWIAZDKA, c.x + os.x * u, c.y, c.z + os.z * u, { vx: Math.cos(a) * v, vy: los(14, 46) * k, vz: Math.sin(a) * v, g: 34 * k, opor: 1.3, s: (l ? los(2.4, 6) : los(4.5, 9)) * k, ile: los(1.1, 2.4) });
+      pusc(l ? (l === 1 ? ISKRA : KROPKA) : GWIAZDKA, c.x + os.x * u, c.y + los(-0.6, 1) * wys, c.z + os.z * u, { vx: Math.cos(a) * v, vy: los(14, 46) * k, vz: Math.sin(a) * v, g: 34 * k, opor: 1.3, s: (l ? los(2.4, 6) : los(4.5, 9)) * k, ile: los(1.1, 2.4) });
     }
   }
   // migoczący pył powoli opada na zabawkę albo się z niej unosi
-  function mzy({ srodek: c, os, pol, k }, ile, wGore) {
+  function mzy({ srodek: c, os, pol, wys, k }, ile, wGore) {
     for (let i = 0; i < ile; i++) {
       const u = los(-1.1, 1.1) * pol, a = los(0, 6.28), r = los(4, 15) * k;
-      pusc(Math.random() < 0.45 ? ISKRA : KROPKA, c.x + os.x * u + Math.cos(a) * r, c.y + (wGore ? los(-6, 8) : los(8, 26)) * k, c.z + os.z * u + Math.sin(a) * r, { vy: (wGore ? los(8, 20) : los(-9, -4)) * k, vx: los(-2, 2) * k, vz: los(-2, 2) * k, s: los(2.4, 6) * k, ile: los(0.9, 1.9), po: los(0, 0.25), mig: 0.8 });
+      pusc(Math.random() < 0.45 ? ISKRA : KROPKA, c.x + os.x * u + Math.cos(a) * r, c.y + (wGore ? los(-1, 1.2) * wys : wys + los(2, 18) * k), c.z + os.z * u + Math.sin(a) * r, { vy: (wGore ? los(8, 20) : los(-9, -4)) * k, vx: los(-2, 2) * k, vz: los(-2, 2) * k, s: los(2.4, 6) * k, ile: los(0.9, 1.9), po: los(0, 0.25), mig: 0.8 });
     }
   }
   const gdzie = new T.Vector3(), glowka = { rodzaj: GWIAZDKA, barwa: ZLOTO, kat: 0, s: 0, moc: 0, x: 0, y: 0, z: 0 }, blask = { rodzaj: KROPKA, barwa: new T.Color(0xffe9a0), kat: 0, s: 0, moc: 0, x: 0, y: 0, z: 0 };
@@ -146,7 +146,7 @@ export function nowaMagia(scena) {
   function droga(w, m) {
     const kat = 1.9 + smoothstep(w, 0.3, 1) * 9.5, r = lerp(1.25, 0.5, smoothstep(w, 0.45, 1)), leci = 1 - smoothstep(w, 0, 0.5);
     const u = Math.cos(kat) * (m.pol + 9 * m.k) * r, b = Math.sin(kat) * 21 * m.k * r;
-    return gdzie.set(m.srodek.x + m.os.x * u + m.os.z * b - 90 * leci, m.srodek.y + (3 + 9 * Math.sin(w * 5) * w) * m.k + 78 * leci ** 1.4, m.srodek.z + m.os.z * u - m.os.x * b - 40 * leci);
+    return gdzie.set(m.srodek.x + m.os.x * u + m.os.z * b - 90 * leci, m.srodek.y + (3 * m.k + 9 * m.k * Math.sin(w * 5) * w) + (m.wys - 6 * m.k) * Math.sin(w * 9) * 0.8 + 78 * leci ** 1.4, m.srodek.z + m.os.z * u - m.os.x * b - 40 * leci);
   }
   const CZAS = { pojaw: 2.7, znikaj: 2.6 };
 

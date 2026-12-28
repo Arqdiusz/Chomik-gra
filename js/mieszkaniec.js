@@ -1,11 +1,11 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=49";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=49";
-import { nowySen } from "./sen.js?v=49";
-import { SMAKOLYKI } from "./smakolyki.js?v=49";
-import { TUNEL } from "./dodatki/zabawki.js?v=49";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=49";
+import { GATUNKI } from "./gatunki.js?v=50";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=50";
+import { nowySen } from "./sen.js?v=50";
+import { SMAKOLYKI } from "./smakolyki.js?v=50";
+import { TUNEL, HUSTAWKA, WLOT } from "./dodatki/zabawki.js?v=50";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=50";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -60,7 +60,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   let wspin = null; // przy wspinaniu: pochylenie ciałka i miejsca wszystkich czterech łapek
   let stanBoku = null; // które futerko myje i od jak dawna
   let ciasno = 0; // 0..1: przeciska się przez pień
-  const u1 = (q) => { const m = zabawki?.tunel; return !!m && Math.abs((q.x - m.x) * m.ox + (q.z - m.z) * m.oz) < (TUNEL.pol + 9) * m.k; }; // jest w pniu albo tuż przed wlotem
+  const u1 = (q) => { const m = zabawki?.miejsce; return !!m && Math.abs((q.x - m.x) * m.ox + (q.z - m.z) * m.oz) < (TUNEL.pol + 9) * m.k; }; // jest w pniu albo tuż przed wlotem
   let zastyga = false, zryw = 1, postawa = null; // przystanek: nieruchomieje albo węszy; tempo bieżącego zrywu; postawa w słupku
 
   // Miejsca, do których się wskakuje: droga (kolejne punkty skoku) i zabawa na miejscu.
@@ -259,20 +259,160 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     zacznijStan("niechce");
     return wola;
   }
-  // ── Zabawka na chwilę: tunel z pnia ──
-  // Wszystko w jednostkach zwierzątka wzdłuż pnia; `s` to strona, w którą idzie.
-  let tunelBylo = 0;
-  function naZabawke() {
+  // ── Zabawki na chwilę ──
+  // Wszystko w jednostkach zwierzątka wzdłuż zabawki; `s` to strona, w którą idzie.
+  let tunelBylo = 0, okrazal = false; // okrazal: próbował już dojść z drugiej strony
+  function naZabawke(zDrugiej) {
     if (!zabawki?.zaprasza) return false;
-    const { wloty } = zabawki.tunel, wlot = (s) => zabawki.punkt(s * (TUNEL.pol + 16)), daleko = (s) => (wloty[+(s > 0)] ? 0 : 1e6) + Math.hypot(wlot(s)[0] - p.x, wlot(s)[1] - p.z);
-    const od = daleko(-1) < daleko(1) ? -1 : 1;
-    idz(...wlot(od), "tunel");
+    const { wloty } = zabawki.miejsce, wlot = (s) => zabawki.punkt(s * (zabawki.Z.pol + WLOT)), daleko = (s) => (wloty[+(s > 0)] ? 0 : 1e6) + Math.hypot(wlot(s)[0] - p.x, wlot(s)[1] - p.z);
+    let od = daleko(-1) < daleko(1) ? -1 : 1;
+    if (zDrugiej && wloty.every(Boolean)) od = -zabawki.stan.strona;
+    okrazal = !!zDrugiej;
+    zabawki.stan.strona = od; // równoważnia opuszcza deskę po tej stronie
+    idz(...wlot(od), "zabawka");
     if (stan === "idzie") { doPrzerwy = 9; zryw = 1.25; } // pędzi prosto do zabawki
     return true;
   }
+  // Coś zagrodziło drogę: próbuje z drugiej strony, a gdy i tam się nie da, przeskakuje przeszkodę.
+  function innaDroga() {
+    if (!zabawki.zaprasza) { poCelu = null; czas = 0; return; }
+    if (!okrazal) return naZabawke(true);
+    const { x, y: z } = cel, ile = Math.hypot(x - p.x, z - p.z);
+    skocz([{ x, y: wys(x, z), z, gora: 8 * zw.skala + ile * 0.3, postoj: 0.2 }], null, () => { if (zabawki.gotowa) zacznijZabawke(); else zacznijStan("podziwia"); });
+  }
+  // strona, w którą pójdzie, i droga po ziemi do punktu u
+  function naStart() {
+    const m = zabawki.miejsce, { pol } = zabawki.Z, blizej = (u) => Math.hypot(...minus(zabawki.punkt(u), p));
+    const s = blizej(-pol) < blizej(pol) ? 1 : -1, v = zw.predkosc * 0.5;
+    const dojdz = (u) => { const [x, z] = zabawki.punkt(u * s), ile = Math.hypot(x - p.x, z - p.z) / v; return { x, y: wys(x, z), z, ile: Math.max(0.15, ile), postoj: 0, plynnie: true }; };
+    return { m, s, k: zw.skala, pol, dojdz, daleki: m.wloty[+(s > 0)] };
+  }
+  // Pochyla ciałko tak, jak zabawka: kat > 0 to wyższy koniec +u.
+  function pochyl(kat) {
+    const m = zabawki.miejsce, r = zw.grupa.rotation, sn = Math.sin(r.y), cs = Math.cos(r.y);
+    r.x = -kat * (sn * m.ox + cs * m.oz);
+    r.z = kat * (cs * m.ox - sn * m.oz);
+  }
+  // Spacer po mostku albo desce według listy kroków:
+  // { do: u } idzie (`tylem`: cofa się), { stoi: s, poza } zatrzymuje się, { zawroc } odwraca się na ziemi.
+  function spacer(kroki, s0) {
+    const m = zabawki.miejsce, k = zw.skala, S = zabawki.stan;
+    let i = 0, t0 = 0, s = s0, u = null, v = 0, y = null, nach = 0;
+    const h = (x) => { const [a, b] = zabawki.punkt(x); return Math.max(wys(a, b), zabawki.wierzch(x) ?? -99); };
+    return (dt, ku, doKamery) => {
+      u ??= ((p.x - m.x) * m.ox + (p.z - m.z) * m.oz) / k;
+      const K = kroki[i], r = zw.grupa.rotation, nowy = t0 === 0, wzdluz = Math.atan2(m.ox * s, m.oz * s);
+      t0 += dt;
+      S.balans = !!K.balans;
+      let dalej = false, ku_v = 0, podskok = 0;
+      if (K.do !== undefined) {
+        const cel = K.do * s0, d = cel - u, kier = Math.sign(d) || 1;
+        if (!K.tylem) s = kier;
+        const krzywo = obroc(Math.atan2(m.ox * s, m.oz * s), dt, 8);
+        ku_v = krzywo > 0.7 ? 0 : (zw.predkosc / k) * (K.v ?? 0.42) * Math.min(1, 0.3 + Math.abs(d) / 5);
+        v += (ku_v - v) * Math.min(1, dt * 8);
+        const krok = Math.min(Math.abs(d), v * dt);
+        u += krok * kier;
+        faza += zw.krokZaDroge(krok * k) * (K.tylem ? -1 : 1);
+        ku.krok = Math.min(1, v / 14);
+        dalej = Math.abs(cel - u) < 0.05;
+      } else if (K.zawroc) {
+        v = 0;
+        if (nowy) s = -s;
+        ku.krok = 0.55;
+        faza += dt * 9;
+        dalej = obroc(Math.atan2(m.ox * s, m.oz * s), dt, 5) < 0.15;
+      } else {
+        v = 0;
+        obroc(K.kamera ? doKamery : wzdluz, dt, 4.5);
+        Object.assign(ku, K.poza);
+        if (K.macha) ku.macha = +(Math.sin(t0 * 11) > -0.2);
+        if (K.rozglada) ku.skret = Math.sin(t0 * 2.6) * 0.6;
+        if (K.chwieje) { ku.wygiecie = Math.sin(t0 * 5.2) * 0.22; ku.skret = Math.sin(t0 * 3.1) * 0.3; }
+        if (K.podskakuje) { // odbija się od mostka jak od trampoliny
+          const T0 = 0.62, q = (t0 % T0) / T0;
+          podskok = 4 * q * (1 - q) * 4.6 * k;
+          if (Math.floor(t0 / T0) !== Math.floor((t0 - dt) / T0)) { S.vug += 2.1; zw.ugnij(0.7); }
+          ku.lot = (1 - 2 * q) * 0.35;
+        }
+        dalej = t0 > K.stoi;
+      }
+      const { pol } = zabawki.Z;
+      S.ciezar = Math.abs(u) < pol + 1 ? u : null;
+      if (Math.abs(u) > pol) S.strona = Math.sign(u);
+      zabawki.licz(dt);
+      const a = h(u + 7), b = h(u - 7), ySrodek = h(u) * 0.62 + (a + b) * 0.19;
+      y = y === null ? ySrodek : y + (ySrodek - y) * Math.min(1, dt * 26);
+      nach += (Math.atan2(a - b, 14 * k) - nach) * Math.min(1, dt * 20);
+      const [x, z] = zabawki.punkt(u);
+      p.set(x, y + podskok, z);
+      pochyl(nach);
+      if (dalej) { i++; t0 = 0; }
+      return i >= kroki.length;
+    };
+  }
+  // Każda zabawka ma swoją trasę: listę kroków skoku (`skocz`), a w nich `jazda(dt, ku, doKamery)`, która oddaje true, gdy skończy.
+  const TRASY = {
+    tunel: () => trasaTunelu(),
+    // Na szczycie rozgląda się i podskakuje, a mostek sprężynuje pod nim.
+    mostek() {
+      const { s, pol, dojdz, daleki, m } = naStart(), K = pol + 15, u = -K;
+      const szczyt = [{ stoi: 1.3, rozglada: true, poza: { czujny: 1 } }, { stoi: 1.86, podskakuje: true, poza: { radosc: 1 } }, { stoi: 1.7, kamera: true, macha: true, poza: { siad: 1, radosc: 1 } }];
+      const kroki = [{ do: 0 }, ...szczyt];
+      if (daleki) {
+        kroki.push({ do: K });
+        if (m.zakrety[+(s > 0)] && m.wloty[+(s < 0)] && Math.random() < 0.5) kroki.push({ zawroc: true }, { do: 0, v: 0.55 }, { stoi: 1.24, podskakuje: true, poza: { radosc: 1 } }, { do: -K, v: 0.6 });
+      } else kroki.push({ do: -K });
+      return [dojdz(u), { jazda: spacer(kroki, s) }];
+    },
+    // Wchodzi pod górkę, za środkiem deska przeważa i chomik zastyga zaskoczony. Potem łapie równowagę na środku i schodzi.
+    rownowaznia() {
+      const { s, pol, dojdz, daleki } = naStart(), K = pol + 15;
+      return [dojdz(-K), { jazda: spacer([
+        { do: 5.5, v: 0.36 }, { stoi: 1.25, poza: { czujny: 1, kuli: 0.5 } }, { do: 0, v: 0.2, tylem: true },
+        { stoi: 3.4, balans: true, chwieje: true, poza: { kuli: 0.4 } }, { stoi: 2, balans: true, kamera: true, macha: true, poza: { siad: 1, radosc: 1 } },
+        { do: daleki ? K : -K, v: 0.4 },
+      ], s) }];
+    },
+    // Wskakuje na poduszkę, buja się coraz wyżej, a gdy huśtawka zwolni, zeskakuje.
+    hustawka() {
+      const { m, s, k, dojdz, daleki } = naStart(), S = zabawki.stan, siada = { x: m.x, y: m.y + (HUSTAWKA.os - HUSTAWKA.sznur) * k, z: m.z };
+      const przod = m.oz < 0 ? -1 : 1, kat = Math.atan2(m.ox * przod, m.oz * przod); // siada buzią do dziecka
+      let t0 = 0;
+      const BUJA = los(9, 11.5);
+      const [x, z] = zabawki.punkt((daleki ? 1 : -1) * s * 33);
+      return [dojdz(-27), { ...siada, kat, gora: 5 * k, postoj: 0.4, plynnie: true }, {
+        jazda: (dt, ku, doKamery) => {
+          if (!t0) { S.vkat += s * 0.55; zw.ugnij(0.6); }
+          t0 += dt;
+          S.rozbuja = t0 < BUJA;
+          S.hamuje = !S.rozbuja;
+          zabawki.licz(dt);
+          obroc(kat, dt, 6);
+          const l = HUSTAWKA.sznur * k, u = Math.sin(S.kat) * l;
+          p.set(m.x + m.ox * u, m.y + HUSTAWKA.os * k - Math.cos(S.kat) * l, m.z + m.oz * u);
+          pochyl(S.kat);
+          const pedzi = S.vkat * przod;
+          ku.siad = 1;
+          ku.radosc = +(t0 > 2 && t0 < BUJA);
+          ku.macha = +(t0 > 5 && t0 < BUJA - 1 && S.kat * przod > 0.2); // na samej górze puszcza łapki
+          ku.wygiecie = Math.sin(t0 * 1.3) * 0.06;
+          ku.ped = Math.max(-0.6, Math.min(0.6, pedzi * 0.5));
+          ku.skret = S.hamuje || t0 < 1.5 ? 0.3 * Math.sin(t0 * 2) : 0;
+          return S.hamuje && Math.hypot(S.kat, S.vkat / 2.35) < 0.06;
+        },
+      }, { x, y: wys(x, z), z, gora: 5 * k, postoj: 0.35 }];
+    },
+  };
+  function zacznijZabawke() {
+    const l = TRASY[zabawki.miejsce.rodzaj]();
+    l.at(-1).konczy = true;
+    zabawki.zajmij();
+    skocz(l, null, () => zacznijStan("podziwia"));
+  }
   // Wchodzi z jednej strony, wystawia główkę przez dziuplę, a potem idzie dalej albo wychodzi górą i zeskakuje.
   function trasaTunelu() {
-    const m = zabawki.tunel, k = zw.skala, v = zw.predkosc * 0.5, dach = m.y + (TUNEL.rw - TUNEL.spod + 0.4 + TUNEL.rz) * k, RANT = TUNEL.dziupla[0] + 0.4, POD = RANT - 16;
+    const m = zabawki.miejsce, k = zw.skala, v = zw.predkosc * 0.5, dach = m.y + (TUNEL.rw - TUNEL.spod + 0.4 + TUNEL.rz) * k, RANT = TUNEL.dziupla[0] + 0.4, POD = RANT - 16;
     const s0 = Math.hypot(...minus(zabawki.punkt(-TUNEL.pol), p)) < Math.hypot(...minus(zabawki.punkt(TUNEL.pol), p)) ? 1 : -1, l = [];
     let s = s0, u0 = -(TUNEL.pol + 16);
     const kat = () => Math.atan2(m.ox * s, m.oz * s);
@@ -305,7 +445,6 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       else przejdz();
     } else if (zeskoczy && (jakaTrasa < 0.9 || !m.wloty[+(s > 0)])) gora();
     else przejdz();
-    zabawki.zajmij();
     return l;
   }
   const minus = ([x, z], q) => [x - q.x, z - q.z];
@@ -868,7 +1007,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   const DODATKOWE = {
     // patrzy, jak zabawka się pojawia albo znika
     podziwia: (dt, ku) => {
-      const m = zabawki?.tunel;
+      const m = zabawki?.miejsce;
       if (m) obroc(Math.atan2(m.x - p.x, m.z - p.z), dt, 6);
       ku.siad = ku.czujny = 1;
       if (zabawki?.gotowa) naZabawke();
@@ -977,12 +1116,12 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     if (stan === "idzie") {
       const d = omijaj(p.x, p.z, cel.x, cel.y, 12 * zw.skala);
       // przy wlocie do pnia bywa ciasno: gdy utknie tuż obok, po prostu do niego podchodzi
-      if (d < (poCelu === "tunel" ? (bezPostepu > 0.5 ? 34 : 4) * zw.skala : poCelu === "kolowrotek" ? 7 : poCelu === "kopiec" ? 3 : 0.8)) { // tam może wskoczyć z daleka
+      if (d < (poCelu === "zabawka" ? (bezPostepu > 0.5 ? 34 : 4) * zw.skala : poCelu === "kolowrotek" ? 7 : poCelu === "kopiec" ? 3 : 0.8)) { // tam może wskoczyć z daleka
         const co = poCelu, m = MIEJSCA[co];
         poCelu = null;
         if ((co === "kuweta" && opieka.kuwetaPelna()) || (co === "wanienka" && opieka.maloPiasku())) zacznijStan(CZEKA[co]);
-        else if (co === "tunel") {
-          if (zabawki.gotowa) skocz(trasaTunelu(), null, () => zacznijStan("podziwia"));
+        else if (co === "zabawka") {
+          if (zabawki.gotowa) zacznijZabawke();
           else if (zabawki.zaprasza) zacznijStan("podziwia"); // jeszcze się czaruje
           else czas = 0;
         } else if (m) skocz(m.droga(), m, () => zacznij(m));
@@ -1000,7 +1139,8 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
         const stoi = przerwa > 0;
         // gdyby coś zagrodziło drogę, po chwili wymyśla sobie co innego
         if (d < najblizej - 0.5) { najblizej = d; bezPostepu = 0; }
-        else if (!stoi && (bezPostepu += dt) > 5) { poCelu = null; czas = 0; bezPostepu = 0; }
+        else if (!stoi && (bezPostepu += dt) > 2.2 && poCelu === "zabawka") { bezPostepu = 0; return innaDroga(); }
+        else if (!stoi && bezPostepu > 5) { poCelu = null; czas = 0; bezPostepu = 0; }
         const skret = stoi ? 0 : obroc(Math.atan2(D.x, D.y), dt, 7);
         const vKu = stoi ? 0 : Math.min(zw.predkosc * zryw, 5 + d * 2) * Math.max(0.12, Math.cos(Math.min(1.5, skret)));
         const vByla = v;
@@ -1019,7 +1159,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       }
     } else v = 0;
 
-    if (stan !== "biega" && !skok?.brzeg && !skok?.nurek) { r.x -= r.x * Math.min(1, dt * 9); r.z -= r.z * Math.min(1, dt * 9); }
+    if (stan !== "biega" && !skok?.brzeg && !skok?.nurek && !skok?.droga[skok.i].jazda) { r.x -= r.x * Math.min(1, dt * 9); r.z -= r.z * Math.min(1, dt * 9); }
     if (stan === "skacze") {
       const s = skok, c = s.droga[s.i], a = s.z0;
       const przezBrzeg = !!zw.wspina && (c.brzeg !== undefined || !!c.przezRant);
@@ -1029,13 +1169,15 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       }
       if (c.nurek) s.nurek ??= zaplanujNurka(a, c);
       if (c.kolko) s.kolko ??= zaplanujKolko(a, c);
+      if (c.jazda) s.ile = 1e4; // trwa, aż sama się skończy
       s.ile ??= s.kolko ? s.kolko.ile : s.nurek ? s.nurek.ile : c.ile ? c.ile : c.brzeg !== undefined ? 0.85 : !c.gora ? 1.5 : 0.36 + Math.hypot(c.x - a.x, c.z - a.z) * 0.007;
       // kat: np. pod daszek wchodzi tyłem; do kołowrotka obraca się już schodząc z obręczy
       const bokiem = przezBrzeg && c.przezRant && s.nowe && s.t * s.ile > s.brzeg.tw + s.brzeg.tc * 0.74;
       const przeciska = c.ciasno && u1(p) ? 1 : c.rant ? 0.5 : 0;
       ciasno += (przeciska - ciasno) * Math.min(1, dt * 7);
-      const krzywo = (s.nurek || s.kolko) && s.t >= 0 ? 0 : obroc(bokiem ? Math.PI / 2 : c.kat === "kamera" ? doKamery : c.kat ?? Math.atan2(c.x - a.x, c.z - a.z), dt, przezBrzeg ? (bokiem ? 5 : 7) : c.stoi ? 4.5 : 12);
-      s.t += dt / (s.t < 0 ? 1 : s.ile);
+      const krzywo = c.jazda || ((s.nurek || s.kolko) && s.t >= 0) ? 0 : obroc(bokiem ? Math.PI / 2 : c.kat === "kamera" ? doKamery : c.kat ?? Math.atan2(c.x - a.x, c.z - a.z), dt, przezBrzeg ? (bokiem ? 5 : 7) : c.stoi ? 4.5 : 12);
+      if (c.jazda) s.t = c.jazda(dt, ku, doKamery) ? 1 : 0;
+      else s.t += dt / (s.t < 0 ? 1 : s.ile);
       if (przezBrzeg && krzywo > 0.12 && !bokiem && s.t > -0.02 && s.t < 0.04) s.t = -0.01; // najpierw staje przodem do brzegu
       if (s.nurek && s.t < 0) { // celuje: przysiada i kręci kuperkiem
         ku.kuli = 1;
@@ -1043,7 +1185,8 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       } else if (s.t < 0) { ku.kuli = +!(przezBrzeg || s.kolko || c.stoi); ku.siad = +(!!c.siad || !!c.wstaje || (przezBrzeg && !s.nowe && !c.przezRant)); }
       else {
         const u = Math.min(1, s.t);
-        if (s.nurek) nurkuj(s, u, dt, t, ku);
+        if (c.jazda); // już się poruszył
+        else if (s.nurek) nurkuj(s, u, dt, t, ku);
         else if (s.kolko) wDomku(s, u, dt, t, ku);
         else if (przezBrzeg) wspinaj(s, c, a, c.rant ? wDziupli(c, u, s.brzeg) : u, ku);
         else if (c.stoi) { // na pniu cieszy się i macha, a przed wlotem zawraca w miejscu
@@ -1075,7 +1218,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
           ku.lot = Math.max(-1, Math.min(1, (c.y - a.y) / 25 + (1 - 2 * u) * 0.9));
         }
         if (u === 1) {
-          if (!c.plynnie) zw.ugnij(przezBrzeg ? 0.4 : 1);
+          if (!c.plynnie && !c.jazda) zw.ugnij(przezBrzeg ? 0.4 : 1);
           if (++s.i < s.droga.length) Object.assign(s, { t: -(c.postoj ?? 0.2), z0: p.clone(), ile: undefined, brzeg: undefined });
           else {
             miejsce = s.nowe;
@@ -1083,7 +1226,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
             if (s.kolko) zw.grupa.scale.setScalar(zw.skala);
             else if (s.nurek) r.x = r.z = 0;
             else if (c.gora !== 0 && !c.siad) for (let i = 0; i < 12; i++) drobinki.sypnij(p.x, p.y + 0.5, p.z, { piasek: miejsce?.podloga !== undefined, sila: 7, dno: miejsce?.podloga });
-            if (s.droga.some((d) => d.rant)) { zabawki.znikaj(); radosc = 1.5; }
+            if (c.konczy) { zabawki.znikaj(); radosc = 1.5; }
             s.potem();
           }
         }
@@ -1188,7 +1331,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     gruntY: () => (stan === "kopiec" ? wys(p.x, p.z) - 9 * zw.skala : skok?.nurek ? Math.max(p.y, wys(p.x, p.z) - 9 * zw.skala) : p.y),
     // kamera przybliża lub oddala: chodzenie się kończy, zabawa trwa dalej
     zatrzymaj(ile) {
-      if (poCelu === "tunel" || stan === "podziwia") return; // zabawka jest tylko na chwilę
+      if (poCelu === "zabawka" || stan === "podziwia") return; // zabawka jest tylko na chwilę
       poCelu = null;
       if (skok) { if (!skok.nowe) nowyStan("siedzi", 2); }
       else if (!ZABAWY.includes(stan) && stan !== "je" && stan !== "pije") nowyStan("siedzi", ile); // jedzenie i picie warto obejrzeć z bliska
