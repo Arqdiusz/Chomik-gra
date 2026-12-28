@@ -328,7 +328,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, gatunek = "chomik", e
     const G = a.y / k, F = c.y / k, R = B.y / k, wys0 = R - G, glebia = R - F, startP = -B.d / k, koniecP = (B.dl - B.d) / k;
     const nachyl = (y0, y1, max) => Math.asin(clamp((y1 - y0) / DO_BARKU, 0, Math.sin(max)));
     const katA = nachyl(G + H, R + 2.5, 1.2), xA = -(3.4 + 2.8 * Math.sin(katA)) - DO_BARKU * Math.cos(katA);
-    const p0 = zNaczynia ? startP : Math.max(startP, wys0 > 5 ? -16.2 : -12.5), p1 = Math.min(koniecP, 15), h0 = p0 + hz, h1 = p1 + hz; // podejście i zejście to zwykły chód
+    const p0 = zNaczynia ? startP : Math.max(startP, wys0 > 5 ? -17.4 : -13.5), p1 = Math.min(koniecP, 15), h0 = p0 + hz, h1 = p1 + hz; // podejście i zejście to zwykły chód
     const yF = clamp(F + 6.5 + DO_BARKU * Math.sin(1.1), F + H + 0.2, Math.max(F + H + 0.2, R + 2)), xF = Math.min(h1 + 2, 4.5 + 0.35 * Math.max(0, R + 2 - yF));
     const katC = nachyl(R + 1, R + 6.5, 0.7) * smoothstep(wys0, 2, 9), katE = nachyl(F + 6.5, R + 6, 0.95), katF = nachyl(F + 6.5, yF, 1.1);
     const cialo = [ // [chwila, odległość bioder, wysokość bioder, pochylenie w górę, wygięcie w dół]

@@ -178,9 +178,9 @@ const nowy = {
     czaszka: [[0, 14, 6.8], [5.6, 5.2, 5]],
     czub: [[[0, 18.7, 7], [0.1, 20, 5.9], 0.6, 0.2], [[0.5, 18.6, 7.2], [1.2, 19.7, 6.4], 0.55, 0.2], [[-0.5, 18.6, 7.2], [-1, 19.6, 6.2], 0.55, 0.2]],
     policzek: [[4.1, 11, 7], [3.4, 3, 3.6]],
-    pyszczek: [[[0, 12, 10.8], [2.5, 2, 2.3]]],
-    zuchwa: { zawias: [0, 11, 8.2], kat: 0.5, bryly: [[[0, 10, 10.9], [1.7, 0.95, 1.75]]], jama: [[0, 10, 10.9], [1.2, 0.62, 2.3], 0.24], srodek: (z) => 10 - (z - 10.9) * 0.24 },
-    poduszeczka: [[1.05, 11.2, 12.1], [1.5, 1.2, 1.3]],
+    pyszczek: [[[0, 12.7, 9.6], [3.2, 2.6, 3.6]], [[0, 12.1, 11.9], [2.2, 1.75, 2.4]]], // klin od czoła do noska
+    zuchwa: { zawias: [0, 11, 8.2], kat: 0.42, bryly: [[[0, 10.05, 11.5], [1.55, 0.95, 2.4]]], jama: [[0, 10.05, 12.3], [1.05, 0.6, 2.4], 0.2], srodek: (z) => 10.05 - (z - 12.3) * 0.2, kacik: 1.3 },
+    poduszeczka: [[0.98, 11.2, 13.3], [1.4, 1.15, 1.35]],
     bark: [4.3, 7.8, 4], lokiec: [4.2, 4.4, 3.8], nadgarstek: [3.6, 1.7, 5.1], dlon: [3.5, 0.6, 5.8], grubosc: [2.6, 1.85, 0.95],
     biodro: [4.4, 6.8, -6.4], kolano: [5.3, 4.3, -2.2], kostka: [5.3, 1.5, -6], stopa: [5.4, 0.75, -4.4],
     ogon: [[0, 6.8, -11.5], [0, 7.7, -13.4], 1.2, 0.95],
@@ -189,7 +189,7 @@ const nowy = {
       const bok = Math.abs(x);
       c.copy(K.futro);
       if (czesc === "dlon" || czesc === "stopa") return c.copy(K.roz);
-      if (czesc === "jama") return plynnie(c.copy(K.buzia), K.roz, smoothstep(z, 12, 12.9) * 0.6);
+      if (czesc === "jama") return plynnie(c.copy(K.buzia), K.roz, smoothstep(z, 13.2, 14.1) * 0.6);
       if (czesc === "ucho") return plynnie(c.copy(K.ucho), K.srodekUcha, smoothstep(-glebia, -0.35, -0.1));
       if (czesc === "ogon") return plynnie(c, K.krem, 0.75 * smoothstep(-z, 11.9, 13.1));
       plynnie(c, K.grzbiet, 0.55 * smoothstep(y, 9, 15) * (1 - smoothstep(z, 3, 7)));
@@ -224,10 +224,11 @@ const nowy = {
   szyjaZ: 11.4,
   piersZ: 7.6,
   przesun: 1.8,
+  pyszczekDl: 1.2, // o tyle dalej z przodu są uśmiech, ząbki, języczek i trzymana chrupka
   glowaPoz: [0, 5.9, 12.2],
   glowaSiad: [2.1, 13.6],
   krok: 10.4,
-  obrys: [[-4.2, 7.6], [7.2, 7.2]],
+  obrys: [[-4.2, 7.6], [8.4, 7.2]],
 };
 
 export const GATUNKI = { chomik, nowy, myszka, szczurek };
