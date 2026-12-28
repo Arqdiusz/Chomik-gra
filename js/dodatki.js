@@ -1,18 +1,22 @@
 // Wyposażenie klatki, które można podmieniać: trociny, miska, kołowrotek, kuweta, wanienka, domek i tło.
 // `KATALOG` to spis, `ustawDodatek(kategoria, klucz)` podmienia. Nowa rzecz do wyboru = nowy wpis w odpowiednim pliku w js/dodatki/ (domki są w domki.js).
 import * as T from "../vendor/three.min.js";
-import { DOMKI } from "./domki.js?v=40";
-import { TROCINY } from "./dodatki/trociny.js?v=40";
-import { MISKI, KUWETY, WANIENKI } from "./dodatki/naczynia.js?v=40";
-import { KOLOWROTKI } from "./dodatki/kolowrotki.js?v=40";
-import { TLA, SKALA } from "./dodatki/tla.js?v=40";
-import { dodaj, kula, kopczyk, sprzatnij, wSrodku } from "./dodatki/pomoc.js?v=40";
+import { DOMKI } from "./domki.js?v=41";
+import { TROCINY } from "./dodatki/trociny.js?v=41";
+import { MISKI, KUWETY, WANIENKI } from "./dodatki/naczynia.js?v=41";
+import { KOLOWROTKI } from "./dodatki/kolowrotki.js?v=41";
+import { TLA, SKALA } from "./dodatki/tla.js?v=41";
+import { dodaj, kula, kopczyk, sprzatnij, wSrodku } from "./dodatki/pomoc.js?v=41";
 
 // Miejsca zabawy. Reszta pól (r, podloga, h, sciana, obrot, wejscie, kryje) zależy od wybranego przedmiotu.
 export const KUWETA = { x: -74, z: 34, r: 15, podloga: 2.1, obrot: 0 };
 export const WANIENKA = { x: 60, z: 28, r: 17, podloga: 4.6, h: 12, sciana: 12.5, obrot: 0 };
 export const MISKA = { x: -6, z: 43 }, KOLO = { x: 62, z: -41, wejscie: [-0.6, 0.8], skala: 1.3 };
 export const DOMEK = { x: -68, z: -34, r: 19, obrot: 0.35, wejscie: [Math.sin(0.35), Math.cos(0.35)] }; // próg i podloga zależą od wybranego domku
+
+// Rzeczy nie stoją na baczność: każda jest trochę przekręcona, jak postawiona ręką.
+const SKOS = { miska: 0.55, kuweta: 0.52, wanienka: -0.62 };
+const PRZECHYL = { miska: [0.02, 0.07], kuweta: [-0.015, -0.035], wanienka: [0.02, 0.05] }; // lekko krzywo w trocinach
 
 // Co można wstawić do klatki. Pierwszy wariant w każdej grupie to wygląd na start.
 // Rzeczy mają `zbuduj()` (nowa grupa z samym modelem), trociny i tła `kolor` do obrazka.
@@ -36,6 +40,7 @@ export function zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, po
     return g;
   };
   const miska = miejsce(MISKA), kolo = miejsce(KOLO), kuweta = miejsce(KUWETA), wanienka = miejsce(WANIENKA);
+  for (const [g, [x, z]] of [[miska, PRZECHYL.miska], [kuweta, PRZECHYL.kuweta], [wanienka, PRZECHYL.wanienka]]) Object.assign(g.rotation, { x, z });
   const postaw = (grupa, m, [, zbuduj, opis = {}], r) => {
     sprzatnij(grupa);
     const nowe = zbuduj();
@@ -43,6 +48,15 @@ export function zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, po
     grupa.rotation.y = opis.obrot ?? 0;
     przeszkoda(m)[2] = opis.r ?? r;
     return [nowe, opis];
+  };
+  // obraca naczynie razem z kierunkiem, z którego się do niego wchodzi
+  const przekrec = (grupa, m, kat) => {
+    m.obrot += kat;
+    grupa.rotation.y = m.obrot;
+    if (m.wejscie) {
+      const [x, z] = m.wejscie, c = Math.cos(kat), s = Math.sin(kat);
+      m.wejscie = [x * c + z * s, z * c - x * s];
+    }
   };
   // po podmianie trzeba na nowo zebrać materiały, które robią się przezroczyste
   const odswiez = (z) => {
@@ -153,6 +167,7 @@ export function zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, po
     trociny: (k) => kolorTrocin(TROCINY[k][1]),
     miski(k) {
       karma = postaw(miska, MISKA, MISKI[k], 10)[0].userData.karma;
+      miska.rotation.y += SKOS.miska;
       pelnaKarma = karma.count;
       ustawKarme(poziomKarmy);
     },
@@ -171,6 +186,7 @@ export function zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, po
     kuwety(k) {
       const [nowa, o] = postaw(kuweta, KUWETA, KUWETY[k], 15);
       Object.assign(KUWETA, { r: 15, podloga: 2.1, obrot: 0, wejscie: undefined, srodek: undefined, kryje: 0 }, o);
+      przekrec(kuweta, KUWETA, SKOS.kuweta);
       KUWETA.podloga += kuweta.position.y;
       brud.position.y = KUWETA.podloga;
       brud.rotation.y = KUWETA.obrot;
@@ -182,7 +198,8 @@ export function zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, po
       const [nowa, o] = postaw(wanienka, WANIENKA, WANIENKI[k], 17);
       sypki = nowa.children.find((c) => c.userData.piasek);
       ustawPiasek(poziomPiasku);
-      Object.assign(WANIENKA, { obrot: 0, wejscie: undefined }, o);
+      Object.assign(WANIENKA, { obrot: 0, wejscie: undefined, srodek: undefined }, o);
+      przekrec(wanienka, WANIENKA, SKOS.wanienka);
       WANIENKA.podloga += wanienka.position.y;
     },
     tla: (k) => (k === "las" ? postawTlo(las, 1) : postawTlo(TLA[k][1], SKALA)),
