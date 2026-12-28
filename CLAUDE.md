@@ -12,7 +12,7 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 - Czcionka: Fredoka. Nie używać Ranchers (z gry o jamniku).
 
 - Chomik ma być **zwierzątkiem**, nie kulką: podłużny tułów na 4 łapkach, osobna głowa z pyszczkiem i wąsami, siada słupka.
-- Sceneria wesoła, dla dzieci: pastele, łąka, drzewa, krzaki, drewniany domek z bali (autor wybrał go zamiast grzybka). **Bez tęczy**, tło ma być naturalne. Bez szarych krat.
+- Sceneria wesoła, dla dzieci: pastele, łąka, drzewa, krzaki, drewniany domek z bali (bez grzybka-muchomora). **Bez tęczy**, tło ma być naturalne. Bez szarych krat.
 - Klatka ma przypominać prawdziwą, domową klatkę autora: duża, pełna trocin, z kuwetą z drobnym piaskiem i otwartym od góry słoikiem z piaskiem.
 
 ## Pliki
@@ -21,7 +21,7 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 - `js/chomik.js` — model chomika i funkcja `poza({siad, krok, mycie, wech, pije, radosc, …})`.
 - `js/klatka.js` — sceneria, poidełko, `PRZESZKODY` (omijane przez chomika; dodaj tu każdy nowy duży przedmiot), `zaslony` (przedmioty robiące się przezroczyste, gdy zasłaniają chomika), `przyroda()` (drzewa, krzaki, pagórki dookoła; wysokie rzeczy dalej niż 290 od środka, bo bliżej krąży kamera).
 - `wys(x, z)` w `klatka.js` to wysokość trocin; chomik i nowe przedmioty muszą z niej korzystać. `KOPIEC`, `KUWETA`, `SLOIK` to położenie miejsc zabawy.
-- `js/domek.js` — drewniany domek.
+- `js/domki.js` — domki do wyboru (`DOMKI`: drewniany, jabłko, kokos, pieniek). `skorupa()` robi wydrążoną bryłę z wejściem wyciętym w niej samej; w owocach nie doklejać osobnych ram. W `klatka.js` domek podmienia `postawDomek(nazwa)`. Podgląd w grze: `?domek=jablko`.
 - `js/drobinki.js` — lecące trociny i pył z piasku.
 - `vendor/three.min.js` (Three.js 0.188, bez budowania), `fonts/`.
 
@@ -44,9 +44,11 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Kliknięcie w chomika przybliża, kolejne to głaskanie (serduszka, wesołe oczy), ✕ wraca.
 - Kliknięcie w poidełko dolewa wody i woła chomika. Rurka dopasowuje wysokość do etapu wzrostu.
 - Trzy etapy wzrostu, przełączane przyciskiem testowym. W pionie prośba o obrócenie telefonu.
-- Drewniany domek z turkusowym dachem, kominem i okienkiem-serduszkiem stoi w miejscu grzybka.
+- Drewniany domek stoi w miejscu grzybka. Gotowe do podmiany są też jabłko, kokos i pieniek, wydrążone w środku. W grze nie ma jeszcze przycisku wyboru.
 
 ## Do zrobienia
+- Serduszka za opiekę nad chomikiem: zdobywanie, licznik, sklepik. Wydaje się je m.in. na domki (`DOMKI`); wybrany domek zapamiętać.
+- Drewniany domek wydrążyć w środku (teraz ma tylko ciemną płaszczyznę), jeśli chomik ma wchodzić do domków.
 - Poczekać na uwagi autora po teście na telefonie (wygląd, płynność, wygoda obracania).
 - Ustalić, od czego chomik rośnie (czas, karmienie, zabawa) i usunąć przycisk testowy.
 - Pomysły: jedzenie z miski, spanie w domku, bieg w kołowrotku, dźwięki.
