@@ -1,10 +1,10 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=41";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=41";
-import { nowySen } from "./sen.js?v=41";
-import { SMAKOLYKI } from "./smakolyki.js?v=41";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=41";
+import { GATUNKI } from "./gatunki.js?v=42";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=42";
+import { nowySen } from "./sen.js?v=42";
+import { SMAKOLYKI } from "./smakolyki.js?v=42";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=42";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
