@@ -261,6 +261,7 @@ export function zbudujZwierzatko(g, etap) {
     const luk = new T.Mesh(new T.TorusGeometry(0.95, bryla ? 0.15 : 0.2, 10, 20, Math.PI), okoMat); // wesołe, zamknięte oko
     luk.position.copy(oko.position).add(v3(s * (g.kremGlowy ? 0.5 : 0.25), -0.2, bryla ? 1.05 : g.kremGlowy ? 0.8 : 0.55));
     luk.rotation.copy(oko.rotation);
+    luk.userData.z = luk.position.z;
     glowa.add(oko, luk);
     oczy.push([oko, luk]);
 
@@ -373,7 +374,7 @@ export function zbudujZwierzatko(g, etap) {
     tyl.rotation.y = s * 0.2;
     przednie.push({ stopa, s });
     tylne.push({ stopa: tyl, s });
-    receB.push({ s, stopa, ramie: staw(cialo, A), przed: staw(cialo, B), bark: A.clone().sub(srodekPiersi), nadg: C.clone().sub(D), l1: A.distanceTo(B), l2: B.distanceTo(C), k1: B.clone().sub(A).normalize(), k2: C.clone().sub(B).normalize(), zgiecie: B.clone().sub(A.clone().lerp(C, 0.5)).normalize() });
+    receB.push({ s, objecie: 0, stopa, ramie: staw(cialo, A), przed: staw(cialo, B), bark: A.clone().sub(srodekPiersi), nadg: C.clone().sub(D), l1: A.distanceTo(B), l2: B.distanceTo(C), k1: B.clone().sub(A).normalize(), k2: C.clone().sub(B).normalize(), zgiecie: B.clone().sub(A.clone().lerp(C, 0.5)).normalize() });
     nogiB.push({ s, stopa: tyl, udo: staw(cialo, U), biodro: U.clone().sub(biodra.position), k: F.clone().sub(U).normalize() });
     policzkiB.push(staw(glowa, w(b.policzek[0]).sub(v3(0, H + gy, BIODRA_Z + gz))));
   } else for (const s of [-1, 1]) {
@@ -433,20 +434,62 @@ export function zbudujZwierzatko(g, etap) {
   // Jedna skóra: ramię i przedramię zginają się w łokciu między barkiem a dłonią, udo idzie za stopą.
   const Q = new T.Quaternion(), Qo = new T.Quaternion(), Qz = new T.Quaternion(), pA = v3(), pB = v3(), pC = v3(), kr = v3(), zg = v3();
   const zwroc = (o, spocz, kierunek) => o.quaternion.copy(Q).multiply(Qz.setFromUnitVectors(spocz, kierunek.applyQuaternion(Qo)));
+  // Droga łapki po główce (liczona od jej środka): od pyszczka, po policzku, aż pod uszko. Punkty leżą na skórze.
+  const DROGA = bryla && [[1.5, -3.5, 5], [2.9, -3, 5.1], [5, -2, 3.8], [6.4, -0.9, 1.6], [6.2, 0.6, 0.4], [5.8, 1.8, 0.3]].map((q) => {
+    const n = v3(), kr = v3(...q), p = naSkorze(glowaSdf, S, kr), e = 0.05;
+    for (const o of ["x", "y", "z"]) {
+      const a = p.clone(), b = p.clone();
+      a[o] += e; b[o] -= e;
+      n[o] = glowaSdf(a) - glowaSdf(b);
+    }
+    return [p, n.normalize()];
+  });
+  const M3 = new T.Matrix4(), M4 = new T.Matrix4(), naGl = v3(), nGl = v3(), palceKu = v3(), bokiem = v3();
+  const Qg = new T.Quaternion();
+  // Łapka przy główce: `mycie` głaszcze ją z boku (raz jedna, raz druga łapka, od uszka do pyszczka), `je` trzyma chrupkę przed pyszczkiem.
+  function lapkaPrzyGlowie(rk, t, mycie, je, kes) {
+    const { s, stopa } = rk, w = Math.min(1, mycie + je);
+    rk.objecie = w;
+    if (w < 0.001) return;
+    let przodem = 0; // przy samym pyszczku paluszki leżą obok siebie, do przodu
+    if (je > mycie) {
+      naGl.set(s * (1.05 + 0.75 * kes), -4.35 + Math.sin(t * 21) * 0.1, 6.5);
+      nGl.set(s, -0.35, 0.1).normalize();
+    } else {
+      const pociera = smoothstep(Math.sin(t * 1.25), -0.5, 0), f = (((t * 1.25 + (s > 0 ? 0.5 : 0)) % 1) + 1) % 1;
+      const glask = f < 0.62, u = glask ? 1 - smoothstep(f / 0.62, 0, 1) : smoothstep((f - 0.62) / 0.38, 0, 1);
+      const x = u * pociera * smoothstep(mycie, 0.6, 1) * (DROGA.length - 1.001), i = Math.floor(x), [p0, n0] = DROGA[i], [p1, n1] = DROGA[i + 1];
+      nGl.copy(n0).lerp(n1, x - i).normalize();
+      naGl.copy(p0).lerp(p1, x - i).addScaledVector(nGl, 0.85 + 0.25 * (1 - smoothstep(x, 1, 2.5)) + (glask ? 0 : Math.sin(u * Math.PI) * 0.7 * pociera));
+      naGl.y += (1 - pociera) * Math.sin(t * 15 + s) * 0.25; // lizanie łapek
+      przodem = 1 - smoothstep(x, 0.2, 1.6);
+      naGl.x *= s;
+      nGl.x *= s;
+    }
+    naGl.applyMatrix4(M3);
+    nGl.transformDirection(M3);
+    // paluszki przedłużają przedramię, które przychodzi z boku
+    palceKu.set(s * 2.4, -1.8, 0.6).add(rk.bark).applyMatrix4(M1).sub(naGl).negate();
+    if (przodem) palceKu.normalize().lerp(bokiem.set(-s * 0.12, 0.25, 1).transformDirection(M3), przodem);
+    palceKu.addScaledVector(nGl, -palceKu.dot(nGl)).normalize();
+    M4.makeBasis(bokiem.crossVectors(nGl, palceKu), nGl, palceKu);
+    stopa.position.lerp(naGl, w);
+    stopa.quaternion.slerp(Qg.setFromRotationMatrix(M4), w);
+  }
   function ulozLapki() {
     Q.copy(biodra.quaternion).multiply(piers.quaternion);
     Qo.copy(Q).invert();
     for (const r of receB) {
       pA.copy(r.bark).applyMatrix4(M1);
       pC.copy(r.nadg).applyQuaternion(r.stopa.quaternion).add(r.stopa.position);
-      const d = Math.max(0.5, kr.subVectors(pC, pA).length()), pelna = r.l1 + r.l2;
+      const w = r.objecie, d = Math.max(0.5, kr.subVectors(pC, pA).length()), dluzej = lerp(1, Math.max(1, (d * 1.2) / (r.l1 + r.l2)), w), l1 = r.l1 * dluzej, l2 = r.l2 * dluzej, pelna = l1 + l2;
       kr.divideScalar(d);
-      if (d >= pelna) pB.copy(pA).addScaledVector(kr, (d * r.l1) / pelna);
+      if (d >= pelna) pB.copy(pA).addScaledVector(kr, (d * l1) / pelna);
       else {
-        const a = clamp((r.l1 * r.l1 - r.l2 * r.l2 + d * d) / (2 * d), -r.l1, r.l1);
-        zg.copy(r.zgiecie).applyQuaternion(Q);
+        const a = clamp((l1 * l1 - l2 * l2 + d * d) / (2 * d), -l1, l1);
+        zg.copy(r.zgiecie).lerp(bokiem.set(r.s, -0.45, -0.1), w).applyQuaternion(Q); // obejmując główkę odstawia łokcie na boki
         zg.addScaledVector(kr, -zg.dot(kr)).normalize();
-        pB.copy(pA).addScaledVector(kr, a).addScaledVector(zg, Math.sqrt(Math.max(0, r.l1 * r.l1 - a * a)));
+        pB.copy(pA).addScaledVector(kr, a).addScaledVector(zg, Math.sqrt(Math.max(0, l1 * l1 - a * a)));
       }
       r.ramie.position.copy(pA);
       r.przed.position.copy(pB);
@@ -516,10 +559,18 @@ export function zbudujZwierzatko(g, etap) {
       gY * 0.55 + mycie * sin(t * 2.2) * 0.2,
       mycie * sin(t * 4.5) * 0.2 + radosc * sin(t * 8) * 0.13 - gY * 0.12 + gZ + boczek * 0.3 - drz * 0.25 - drapie * 0.3 + skrob * 0.05);
 
+    if (bryla) { // do mycia i jedzenia chyli główkę do łapek
+      glowa.rotation.x += mycie * 0.3 + je * 0.16;
+      glowa.position.y -= mycie * 0.7 + je * 0.3;
+    }
+
     // łapki
     biodra.updateMatrix();
     piers.updateMatrix();
     M1.multiplyMatrices(biodra.matrix, piers.matrix);
+    szyja.updateMatrix();
+    glowa.updateMatrix();
+    M3.multiplyMatrices(M1, szyja.matrix).multiply(glowa.matrix);
     const dl = g.krok * krok * (1 + SUS * galop), stoi = 0.5 - 0.12 * galop;
     for (const { stopa, ramie, s } of przednie) {
       const [kz, ky] = stawiaj(faza + (s > 0 ? lerp(Math.PI, 0.55, galop) : 0), dl, stoi);
@@ -541,7 +592,7 @@ export function zbudujZwierzatko(g, etap) {
       cel.z += dalej * 0.5;
       cel.applyMatrix4(M1);
       if (bok) { // przytrzymuje futerko łapkami z boku
-        ziemia2.set(boczek * 3.4 + s * 1.2, -4.6 + sin(t * 12 + s) * 0.25, 2.6).applyMatrix4(M1);
+        ziemia2.set(boczek * (bryla ? 4.4 : 3.4) + s * 1.2, (bryla ? -6.4 : -4.6) + sin(t * 12 + s) * 0.25, 2.6).applyMatrix4(M1);
         cel.lerp(ziemia2, bok);
       }
       ziemia.lerp(cel, Math.max(siad, macha) * (1 - siega));
@@ -549,10 +600,7 @@ export function zbudujZwierzatko(g, etap) {
       stopa.position.copy(ziemia);
       stopa.rotation.set(Math.max(siad, macha) * 0.5 - mycie * 0.9 - ky * 0.5 * krok, 0, 0);
       if (bryla) {
-        stopa.rotation.x -= mycie * 0.9; // do mycia paluszki idą w górę, płasko przy pyszczku
-        stopa.rotation.z = s * mycie * 0.35;
-        stopa.position.x += s * mycie * 0.5;
-        stopa.position.z -= mycie * 1.1;
+        lapkaPrzyGlowie(receB[s < 0 ? 0 : 1], t, mycie, je, kes);
         continue;
       }
       if (rece) bark.set(s * rece.bark[0], rece.bark[1], rece.bark[2]).applyMatrix4(M1);
@@ -623,7 +671,9 @@ export function zbudujZwierzatko(g, etap) {
     for (const [o, k] of powieki) o.rotation.x = k > 0 ? lerp(-1.15, 0.78, zamk) : lerp(1.45, 0.8, zamk);
     for (const [oko, luk] of oczy) {
       if (bryla) {
+        oko.children[0].scale.z = g.oczy.r * lerp(0.8, 0.52, zamk);
         luk.visible = zamk > 0.97;
+        luk.position.z = luk.userData.z - 0.25;
         oko.children.forEach((o, i) => (o.visible = !i || zamk < 0.9)); // zamknięte oko to sama powieka i rzęsy
         luk.rotation.z = wesole && !zamkniete ? 0 : Math.PI;
         continue;
