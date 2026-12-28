@@ -11,18 +11,30 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 - **Bez** pixel artu i kostek (voxeli).
 - Czcionka: Fredoka. Nie używać Ranchers (z gry o jamniku).
 
-## Pliki
-`index.html`, `style.css`, `js/gra.js` (klatka, zachowanie, kamera, dotyk), `js/chomik.js` (model),
-`vendor/three.min.js` (Three.js 0.188, bez budowania), `fonts/`.
-Po zmianie kodu podbij `?v=N` (index.html i import w gra.js) oraz wersję w `<title>`.
-Test: Playwright z `--use-gl=swiftshader --enable-unsafe-swiftshader`, ekran 844×390.
+- Chomik ma być **zwierzątkiem**, nie kulką: podłużny tułów na 4 łapkach, osobna głowa z pyszczkiem i wąsami, siada słupka.
+- Sceneria wesoła, dla dzieci: pastele, łąka, tęcza, domek-grzybek. Bez szarych krat.
 
-## Status (v0.1)
-Prototyp: pozioma klatka (domek, kołowrotek, miska), chomik chodzi, węszy i patrzy; kliknięcie przybliża,
-drugie kliknięcie daje serduszka, ✕ wraca. Trzy etapy wzrostu przełączane przyciskiem testowym.
-W pionie prośba o obrócenie telefonu.
+## Pliki
+- `index.html`, `style.css` — strona i przyciski.
+- `js/gra.js` — zachowanie, kamera, dotyk, serduszka. `window.CH` służy do testów.
+- `js/chomik.js` — model chomika i funkcja `poza({siad, krok, mycie, wech, pije, radosc, …})`.
+- `js/klatka.js` — sceneria, poidełko, `PRZESZKODY` (omijane przez chomika; dodaj tu każdy nowy duży przedmiot).
+- `vendor/three.min.js` (Three.js 0.188, bez budowania), `fonts/`.
+
+Po zmianie kodu podbij `?v=N` (index.html i importy w gra.js) oraz wersję w `<title>`.
+Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader --enable-unsafe-swiftshader`, ekran 844×390.
+
+## Praca w kilku czatach naraz
+- Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
+- Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
+
+## Status (v0.2)
+- Chomik sam chodzi, omija przedmioty, węszy, siada słupka, myje pyszczek, pije z poidełka.
+- Kliknięcie w chomika przybliża, kolejne to głaskanie (serduszka, wesołe oczy), ✕ wraca.
+- Kliknięcie w poidełko dolewa wody i woła chomika. Rurka dopasowuje wysokość do etapu wzrostu.
+- Trzy etapy wzrostu, przełączane przyciskiem testowym. W pionie prośba o obrócenie telefonu.
 
 ## Do zrobienia
-- Poczekać na uwagi autora po teście na telefonie.
+- Poczekać na uwagi autora po teście na telefonie (wygląd, płynność).
 - Ustalić, od czego chomik rośnie (czas, karmienie, zabawa) i usunąć przycisk testowy.
-- Pomysły: karmienie, picie, spanie w domku, bieg w kołowrotku.
+- Pomysły: jedzenie z miski, spanie w domku, bieg w kołowrotku, dźwięki.
