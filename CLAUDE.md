@@ -56,14 +56,17 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.41)
+## Status (v1.42)
 - Zabawki na chwilę (życzenie autora): tunel z pnia, huśtawka, równoważnia i giętki mostek. Gwiazdka w prawym dolnym rogu rozwija cztery obrazki, dziecko dotyka jednego (za darmo, zwija się po 9 s albo po dotknięciu obok). Co 2–3 minuty losowa pojawia się sama. Miejsce jest losowe, możliwie daleko od rzeczy, kopca i chomika; przy dorosłym chomiku bywa ciaśniej. Gdy coś zagrodzi drogę, chomik próbuje z drugiej strony, a potem przeskakuje (`innaDroga()`). Nieużyta znika po 45 s. Serduszek za zabawki nie ma.
 - Tunel: trasa losowa (`trasaTunelu()`), za pierwszym razem pełna, z wyjściem górą (to samo wspinanie co przy wanience, brzeg w `rant`). Huśtawka: siada buzią do dziecka, rozbujuje się i na górze puszcza łapki. Równoważnia: za środkiem deska przeważa, chomik zastyga, potem łapie równowagę. Mostek: podskakuje na szczycie, a mostek sprężynuje (`spacer()`).
 - Dymki (sklepiku i potrzeb) ustawia się przez `style.translate`, nie `transform`: inaczej `scale` przy wciśnięciu uciekało spod palca i kliknięcie ginęło. Testować kliknięciem z przytrzymaniem (mouse down/up), nie `force`.
 - Wanienka, miska i kuweta nie stoją na baczność: są przekręcone i lekko przechylone (`SKOS`, `PRZECHYL` w `dodatki.js`); kierunek wejścia obraca się razem z nimi. Autor chce, żeby rzeczy w klatce wyglądały na ułożone swobodnie, nie sztucznie równo.
 - Pasek wyboru w sklepiku: ✕ stoi w miejscu, przewija się tylko lista; gdy rzeczy się nie mieszczą, po bokach są strzałki (na końcu listy blednieją), przesuwanie palcem zostało.
 - Sklepik: wybór rzeczy zawsze na dole (niższy pasek), a po otwarciu widok wraca na całą klatkę od przodu; obraz podjeżdża nad pasek (`setViewOffset` w `ustawKamere`). W sklepiku nie da się obracać ani przybliżać.
-- Własna wola chomika (życzenie autora): na każdą zabawę ma `ochota` 0..1 (rośnie z czasem, po zabawie spada), sam wybiera to, na co ma największą (`zachcianka()`). Prośby gracza idą przez `popros()`: zadbany chomik czasem odmawia (ok. 1 na 4–5 próśb), kręci główką (stan `niechce`), chmurka pokazuje, co woli, i idzie to robić; zajęty bawi się dalej. Głodny, spragniony i przy pełnej kuwecie nie odmawia. Nie odmawia dwa razy pod rząd ani przy pierwszych dwóch prośbach. Po trzech smakołykach z ręki pod rząd ma dość.
+- Własna wola chomika (życzenie autora): na każdą zabawę ma `ochota` 0..1 (rośnie z czasem, po zabawie spada), sam wybiera to, na co ma największą (`zachcianka()`). Prośby gracza idą przez `popros()`: zadbany chomik czasem odmawia (ok. 1 na 4–5 próśb), kręci główką (stan `niechce`), chmurka pokazuje, co woli, i idzie to robić. Głodny, spragniony i przy pełnej kuwecie nie odmawia bez powodu. Kapryśnie nie odmawia dwa razy pod rząd ani przy pierwszych dwóch prośbach. Po trzech smakołykach z ręki pod rząd ma dość.
+- Dziecko klika bez przerwy (uwaga autora z testu): co chomik zaczął, to kończy. `zajecie()` w `mieszkaniec.js` mówi, czym jest zajęty (także w drodze i w skoku); prośby wtedy niczego nie zmieniają, a chmurka najwyżej co 3,4 s przypomina, co robi. Wybrana zabawka czeka, aż skończy. Tej samej rzeczy nie powtarza przez 70–100 s (`DOSC`), ani sam, ani na prośbę: wtedy zawsze odmawia.
+- Sprzeciw jest wyraźny: stan `niechce` 2,9 s, tupie, mocno kręci główką, `poza({smutek})` daje podkówkę zamiast uśmiechu, opadnięte powieki i uszka.
+- Czasem podbiega do zabawy pędem (`biegnie`: na prośbę w ok. 55%, sam z siebie w 20%): susami, bez postojów, trociny lecą spod łapek.
 - Sprzątanie i dosypywanie **nigdy nie wołają** chomika, także głodnego i spragnionego (życzenie autora, zgłoszone dwa razy): dotknięcie miski i poidełka tylko dosypuje, wanienki zawsze uzupełnia, gdy brakuje choć trochę piasku. `porzadki(co)` w `gra.js` po każdej takiej czynności na 8 s wyłącza wołanie wszędzie, na 20 s przy tej rzeczy, zeruje ochotę na nią (`zachcianka()` pomija ochotę poniżej 0,15) i odsuwa pojawienie się zabawki. Każda nowa czynność przy klatce ma wołać `porzadki()`. Zaprasza dopiero dotknięcie czystej kuwety i pełnej wanienki, nieruszanych od 20 s, oraz kopca, kołowrotka i domku.
 - Kuweta ma trzy fazy (`MAX_KUPEK` = 3, jedna kupka = trzy bobki). Do pełnej chomik nie wchodzi: czeka smutny (stan `smutny`), a po sprzątnięciu cieszy się i idzie dalej po swojemu. Dymek 🧹 od 2 kupek.
 - Piasek w wanience ubywa po kąpieli (`sypki` w `opieka.js`, −0,34). Po trzech chomik zagląda (`zaglada`) i czeka; dymek wanienki albo dotknięcie (poniżej połowy) dosypuje z woreczka (`sypPiasek()` w `gra.js`), 1 serduszko.
@@ -106,7 +109,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Po kąpieli przed wanienką zostaje kupka piasku (najwyżej jedna, nowa nie wcześniej niż 5 minut po sprzątnięciu). Dotknięcie albo przeciągnięcie palcem zmiata ją za 1 serduszko; chomik ją omija. Ma dymek 🧹 (w kolejce po innych).
 - Zbliżenie nie przerywa zabawy w trocinach i piasku, głaskanie tak.
 - Przeciągnięcie palcem lub myszką obraca widok wokół klatki, w zbliżeniu wokół chomika (poza samym chomikiem, tam głaszcze). Krótkie dotknięcie to nadal kliknięcie.
-- Domek i kołowrotek robią się przezroczyste, gdy zasłaniają chomika.
+- Kołowrotek (i rzeczy z `zaslony`) robi się przezroczysty, gdy zasłania chomika. Domek **nigdy** (życzenie autora).
 - Dookoła klatki drzewa, krzaki i pagórki, bez tęczy.
 - Chomik sam chodzi, omija przedmioty, węszy, siada słupka, myje pyszczek, pije z poidełka.
 - Kliknięcie w chomika przybliża, ✕ wraca.
@@ -131,6 +134,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Sprawdzić nowego chomika na telefonie: płynność i czas wczytywania.
 - Ruchy chomika: nagrania autora są w zwolnionym tempie, więc prędkość biegu i mycia dostroić po jego uwagach.
 - Własna wola: po uwagach autora dostroić częstość odmów (`szansa` w `popros()`) i tempo ochoty (`NABIERA`).
+- Po uwagach autora dostroić przerwy między tymi samymi zabawami (`DOSC`) i częstość biegu (`zrob(co, szansa)`).
 - Kąpiel: po uwagach autora dostroić długość i częstość wygłupów (`KAPIEL`, a w kołowrotku `planBiegu()`).
 
 ### Przegląd v1.1 (od najważniejszych)
