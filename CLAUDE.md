@@ -40,6 +40,7 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 - `js/otoczenie.js` — miękkie otoczenie do odbić na gładkich rzeczach.
 - `js/ekran.js` — pełny ekran po dotknięciu; na iPhonie podpowiedź „Do ekranu początkowego” (`manifest.webmanifest`, `ikony/`).
 - `js/ikony.js`, `ikony/ui/` — ikony interfejsu od autora (WEBP 192 px). `js/efekty.js` puszcza w scenie unoszące się obrazki. `ikony/wytnij.py` tnie arkusz 3×3 z magentowym tłem.
+- `js/smakolyki.js` — 9 smakołyków jako bryły 3D według obrazków autora (`WZORY`; jabłko celowo największe). `nadgryziony(nazwa, n)` odcina `n` kęsów od góry i pokazuje miąższ. Te same bryły są w łapkach, w misce (`karma()` w `pomoc.js`, jedna siatka) i w locie (`efekty.js`).
 - `js/drobinki.js` — lecące trociny i pył z piasku.
 - `vendor/three.min.js` (Three.js 0.188, bez budowania), `fonts/`.
 
@@ -50,7 +51,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.24)
+## Status (v1.25)
 - Sklepik: wybór rzeczy zawsze na dole (niższy pasek), a po otwarciu widok wraca na całą klatkę od przodu; obraz podjeżdża nad pasek (`setViewOffset` w `ustawKamere`). W sklepiku nie da się obracać ani przybliżać.
 - Kuweta ma trzy fazy (`MAX_KUPEK` = 3, jedna kupka = trzy bobki). Do pełnej chomik nie wchodzi: czeka smutny (stan `smutny`), a po sprzątnięciu cieszy się i od razu wskakuje. Dymek 🧹 od 2 kupek.
 - Piasek w wanience ubywa po kąpieli (`sypki` w `opieka.js`, −0,34). Po trzech chomik zagląda (`zaglada`) i czeka; dymek wanienki albo dotknięcie (poniżej połowy) dosypuje z woreczka (`sypPiasek()` w `gra.js`), 1 serduszko.
@@ -61,14 +62,14 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Wyjście ze zbliżenia (✕) i ze sklepiku (✓) to duży, pulsujący przycisk 108 px; w sklepiku przycisk dźwięku jest schowany.
 - Bajkowy wygląd zatwierdzony przez autora (v1.23): okrągła główka i pupa, duże oczy, rumiane policzki (`rumieniec` w `gatunki.js`), dwa loczki, ogonek-pomponik. Zmianę wyglądu najpierw pokazać autorowi na porównaniu.
 - Nowy chomik z jednej gładkiej bryły, bez futerka: ciałko się nie rozłącza, łapki otulają główkę przy myciu i jedzeniu, pyszczek się otwiera, przez brzegi wchodzi na łapkach. Maluszek (63% wielkości dorosłego, wielka główka, małe uszka), podrostek (82%, duże uszy, rozczochrana grzywka) i dorosły różnią się kształtem, kolorem i wielkością.
-- 9 rodzajów smakołyków od autora (`ZIARNA` w `efekty.js`): losowo wyskakują z miski przy jedzeniu i dosypywaniu.
+- 9 rodzajów smakołyków 3D wyskakuje z miski przy jedzeniu i dosypywaniu.
 - Kłąb piasku odbija się lustrzanie w stronę lotu; w wannie leci tam, gdzie chomik chlapnął.
 - Efekty z obrazków autora: serduszka, iskierki i gwiazdki przy nagrodach, „Zzz” przy spaniu, kłęby piasku przy kąpieli i sprzątaniu, pianka po kąpieli, nasionka przy jedzeniu, korona przy wzroście.
 - Ikony sklepiku, miotła i rączka także od autora; rączka stuka w cel i zostawia kółko.
 - Ikony od autora (serce, dźwięk, koszyk, potrzeby, ✕, ✓).
 - Nowy wygląd interfejsu według makiety; imię chomika widać tylko w zbliżeniu.
 - Poidełko ma niebieskawe szkło, korek i podziałkę, więc widać je także puste.
-- Jedzenie: sięga do miski, siada z chrupką w łapkach i skubie ją, policzki się wypychają (3 chrupki po 3 s, `KESY`). Mycie: liże łapki i przeciąga nimi od uszu po policzkach. Główka wystaje z kopca wyżej.
+- Jedzenie jak na nagraniach autora: sięga do miski, odwraca się bokiem ze smakołykiem w łapkach i skubie go seriami; między seriami żuje, zerka na boki i obraca go w łapkach, a ostatni kęs ląduje w policzku (3 różne smakołyki po 5,2 s: `KESY`, `NA_KES`, `SERIE`, `skubanie()` w `mieszkaniec.js`). Zbliżenie nie przerywa jedzenia ani picia, a kamera zagląda wtedy z boku miski (`zBoku` w `gra.js`). Mycie: liże łapki i przeciąga nimi od uszu po policzkach. Główka wystaje z kopca wyżej.
 - Płynność: gdy telefon nie nadąża, `pilnujPlynnosci()` w `gra.js` zmniejsza najpierw cienie i futerko, potem ostrość obrazu.
 - Kołowrotek (powiększony, `KOLO.skala`): chomik wskakuje, rozpędza się i biegnie, koło kręci się zgodnie z biegiem (`wKolowrotku()`, `klatka.kolowrotek`). Domek: wchodzi tyłem i zasypia z główką na progu, nad nim literki „z” (`js/sen.js`); podglądany i głaskany śpi dalej. Oba miejsca woła też kliknięcie.
 - Światło: ciepłe słońce z boku, słabsze niebo, odbicia z `js/otoczenie.js` i `NeutralToneMapping` (`gra.js`; tła przeliczają swoje światło w `postawTlo`). Miękki cień klatki na trawie i ciemniejsze trociny wokół rzeczy (`klatka.cienPrzyRzeczach()`, wołać po podmianie wyposażenia).

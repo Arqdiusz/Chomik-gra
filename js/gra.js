@@ -1,19 +1,20 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=34";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=34";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=34";
-import { zbudujDrobinki } from "./drobinki.js?v=34";
-import { KATALOG } from "./dodatki.js?v=34";
-import { nowaOpieka } from "./opieka.js?v=34";
-import { nowySklep } from "./sklep.js?v=34";
-import { wczytajSiatke } from "./zapas.js?v=34";
-import { otoczenie } from "./otoczenie.js?v=34";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=34";
-import { noweEfekty, ZIARNA } from "./efekty.js?v=34";
-import { pelnyEkran } from "./ekran.js?v=34";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=34";
-import { TROCINY } from "./dodatki/trociny.js?v=34";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=34";
+import { GATUNKI } from "./gatunki.js?v=35";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=35";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=35";
+import { zbudujDrobinki } from "./drobinki.js?v=35";
+import { KATALOG } from "./dodatki.js?v=35";
+import { nowaOpieka } from "./opieka.js?v=35";
+import { nowySklep } from "./sklep.js?v=35";
+import { wczytajSiatke } from "./zapas.js?v=35";
+import { otoczenie } from "./otoczenie.js?v=35";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=35";
+import { noweEfekty } from "./efekty.js?v=35";
+import { SMAKOLYKI } from "./smakolyki.js?v=35";
+import { pelnyEkran } from "./ekran.js?v=35";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=35";
+import { TROCINY } from "./dodatki/trociny.js?v=35";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=35";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -206,7 +207,7 @@ function nagroda(ile, x, y, z) {
 }
 // losowy smakołyk z karmy wyskakuje z miski
 function ziarno(vx, po = 0) {
-  efekty.pusc(ZIARNA[Math.floor(Math.random() * ZIARNA.length)], miska.x + vx, 8, miska.z + 4, { s: 4.8, vx, vy: rnd(14, 19), g: 30, ile: 1.1, po, kolysz: 0, obrot: 5 });
+  efekty.pusc(SMAKOLYKI[Math.floor(Math.random() * SMAKOLYKI.length)], miska.x + vx, 8, miska.z + 4, { s: 3.4, vx, vy: rnd(14, 19), g: 30, ile: 1.1, po, kolysz: 0, obrot: 5 });
 }
 // kąpiel kłębi piaskiem i kończy się pianką, przy jedzeniu wyskakują nasionka
 let wozilo = false, stanPrzed = "", nastepnyEfekt = 0, ostatniChlap = null;
@@ -221,7 +222,7 @@ function efektyZachowan(t) {
     efekty.pusc("piasek", p.x + dx * 11 * k, WANIENKA.podloga + rnd(8, 12), p.z + dz * 11 * k + 3, { s: rnd(6, 9) * k, vx: dx * 9, vz: dz * 9, vy: 4, ile: 0.8, kolysz: 0, rosnie: 0.5 });
   }
   if (stan === "je" && t > nastepnyEfekt) {
-    nastepnyEfekt = t + 1.4;
+    nastepnyEfekt = t + 2.4;
     ziarno(rnd(-6, 6));
   }
   if (stanPrzed === "kapie" && stan !== "kapie") {
@@ -385,10 +386,11 @@ function laskocz() {
 }
 // smakołyk z ręki: nadlatuje od strony gracza prosto do łapek
 function poczestuj() {
-  if (!pupil.smakolyk()) return void graj("klik");
+  const co = SMAKOLYKI[Math.floor(Math.random() * SMAKOLYKI.length)];
+  if (!pupil.smakolyk(co)) return void graj("klik");
   graj("karma");
   const { zw, pozycja: p } = pupil, k = zw.skala, dx = kamera.position.x - p.x, dz = kamera.position.z - p.z, d = Math.hypot(dx, dz) || 1;
-  efekty.pusc(ZIARNA[Math.floor(Math.random() * ZIARNA.length)], p.x + (dx / d) * 30 * k, pupil.gruntY() + 8 * k, p.z + (dz / d) * 30 * k, { s: 6 * k, vx: (-dx / d) * 30 * k, vz: (-dz / d) * 30 * k, vy: 14 * k, g: 34 * k, ile: 0.75, kolysz: 0, obrot: 4 });
+  efekty.pusc(co, p.x + (dx / d) * 30 * k, pupil.gruntY() + 8 * k, p.z + (dz / d) * 30 * k, { s: 6 * k, vx: (-dx / d) * 30 * k, vz: (-dz / d) * 30 * k, vy: 14 * k, g: 34 * k, ile: 0.75, kolysz: 0, obrot: 4 });
 }
 // czynności przy rzeczach: po dotknięciu samej rzeczy albo jej dymka
 function dolej() {
@@ -510,7 +512,7 @@ for (const [guzik, cel] of [["#karma", "karma"], ["#woda", "woda"], ["#czysto", 
 // ── Kamera i pętla ──
 // Kamera krąży wokół punktu „patrz”: obrot w poziomie, pion w górę, dal to odległość.
 const PION = 0.3, PION_BLISKO = 0.15;
-let obrotKu = 0, pionKu = PION, dalKu = 0, obrotK = 0, pion = PION, dal = 0;
+let zBoku = 0, obrotKu = 0, pionKu = PION, dalKu = 0, obrotK = 0, pion = PION, dal = 0;
 let zoom = 1, zoomBlisko = 1; // mnożniki odległości: poniżej 1 to bliżej
 const patrz = new T.Vector3(), celPatrzenia = new T.Vector3();
 let uniesienie = 0;
@@ -542,9 +544,10 @@ function ustawKamere(dt) {
   const k = 1 - Math.exp(-dt * 4), kObrot = 1 - Math.exp(-dt * 14); // obrót nadąża za palcem
   patrz.lerp(celPatrzenia, k);
   dal += (dalKu - dal) * k;
-  obrotK += (obrotKu - obrotK) * kObrot;
+  zBoku += ((swiat.blisko && pupil.stan === "je" ? 0.7 : 0) - zBoku) * (1 - Math.exp(-dt * 2.5)); // przy misce kamera zagląda z boku
+  obrotK += (obrotKu + zBoku - obrotK) * kObrot;
   // w zbliżeniu na wanienkę patrzymy bardziej z góry, bo brzeg zasłaniałby małego chomika
-  const pionTu = swiat.blisko && pupil.miejsce === "wanienka" ? Math.max(pionKu, 0.55) : pionKu;
+  const pionTu = swiat.blisko && pupil.miejsce === "wanienka" ? Math.max(pionKu, 0.55) : swiat.blisko && pupil.stan === "je" ? Math.max(pionKu, 0.24) : pionKu; // miska nie może zasłaniać maluszka
   pion += (pionTu - pion) * (palec?.ciagnie ? kObrot : k);
   // pasek sklepiku zajmuje dół ekranu: obraz podjeżdża do góry, żeby cała klatka była nad nim
   uniesienie += ((sklep?.wysokoscPaska ?? 0) * 0.45 - uniesienie) * Math.min(1, dt * 8);

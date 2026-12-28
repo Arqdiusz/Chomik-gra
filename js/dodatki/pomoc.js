@@ -1,5 +1,6 @@
 // Wspólne klocki do dodatków. Ziemia to y = 0, przód patrzy w +z.
 import * as T from "../../vendor/three.min.js";
+import { SMAKOLYKI, bryla, material as smakMat } from "../smakolyki.js?v=35";
 
 export const PIASEK = 0xf5ead6;
 export const mat = (color, inne = {}) => new T.MeshStandardMaterial({ color, roughness: 0.75, ...inne });
@@ -93,11 +94,34 @@ export function piasek(rodzic, p, y, ile = 150) {
   rozrzuc(odsun(p, -0.7), ile, (x, z, i) => l.push([[0xe6d5b4, 0xfffaf0, 0xdcc7a2][i % 3], [x, y, z], 0.28]));
   wiele(sypki, new T.SphereGeometry(1, 6, 4), l);
 }
+const drobne = {}, drobny = (n) => (drobne[n] ??= bryla(n, 28, 14));
 export function karma(rodzic, p, y, ile = 90) {
   plaska(rodzic, p, 0xfff1dc, y - 0.3); // dno, widoczne, gdy karmy ubywa
-  const l = [];
-  rozrzuc(odsun(p, -0.7), ile, (x, z, i) => p.every((q) => Math.hypot(q.x - x, q.y - z) > 1) && l.push([[0xffd97a, 0xc98a55, 0xffb765, 0x9bd68a][i % 4], [x, y + los(0, 0.7), z], [1.25, 0.8, 0.9], [los(-0.4, 0.4), los(0, 6), 0]]));
-  rodzic.userData.karma = wiele(rodzic, new T.SphereGeometry(1, 12, 8), l);
+  // mieszanka tych samych smakołyków, które chomik bierze w łapki; wszystko w jednej siatce
+  const poz = [], nor = [], kol = [], idx = [], konce = [0], o = new T.Object3D(), q = new T.Vector3(), nm = new T.Matrix3();
+  rozrzuc(odsun(p, -0.7), Math.round(ile * 0.62), (x, z, i) => {
+    if (!p.every((r) => Math.hypot(r.x - x, r.y - z) > 1.1)) return;
+    const g = drobny(SMAKOLYKI[(i * 4) % SMAKOLYKI.length]), od = poz.length / 3;
+    o.position.set(x, y + los(0.1, 0.8), z);
+    o.rotation.set(-Math.PI / 2 + los(-0.35, 0.35), los(-0.3, 0.3), los(0, 6), "YXZ");
+    o.scale.setScalar(0.52);
+    o.updateMatrix();
+    nm.getNormalMatrix(o.matrix);
+    const { position: gp, normal: gn, color: gc } = g.attributes;
+    for (let k = 0; k < gp.count; k++) {
+      poz.push(...q.fromBufferAttribute(gp, k).applyMatrix4(o.matrix).toArray());
+      nor.push(...q.fromBufferAttribute(gn, k).applyMatrix3(nm).normalize().toArray());
+      kol.push(gc.getX(k), gc.getY(k), gc.getZ(k));
+    }
+    for (const k of g.index.array) idx.push(k + od);
+    konce.push(idx.length);
+  });
+  const g = new T.BufferGeometry();
+  for (const [n, d] of [["position", poz], ["normal", nor], ["color", kol]]) g.setAttribute(n, new T.Float32BufferAttribute(d, 3));
+  g.setIndex(idx);
+  dodaj(rodzic, g, smakMat.clone());
+  let widac = konce.length - 1;
+  rodzic.userData.karma = { get count() { return widac; }, set count(n) { g.setDrawRange(0, konce[(widac = n)]); } };
 }
 // Zaokrąglony listek w płaszczyźnie x, y, z nerwem; wygięty do przodu
 export function liscGeo(dl, szer, wygiecie = 0.15) {
