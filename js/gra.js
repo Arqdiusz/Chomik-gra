@@ -1,25 +1,25 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=55";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=55";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=55";
-import { zbudujDrobinki } from "./drobinki.js?v=55";
-import { KATALOG } from "./dodatki.js?v=55";
-import { nowaOpieka } from "./opieka.js?v=55";
-import { nowySklep } from "./sklep.js?v=55";
-import { wczytajSiatke } from "./zapas.js?v=55";
-import { otoczenie } from "./otoczenie.js?v=55";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=55";
-import { noweEfekty } from "./efekty.js?v=55";
-import { noweMysli } from "./mysli.js?v=55";
-import { SMAKOLYKI } from "./smakolyki.js?v=55";
-import { noweOkruszki } from "./okruszki.js?v=55";
-import { noweZabawki } from "./zabawki.js?v=55";
-import { ZABAWKI } from "./dodatki/zabawki.js?v=55";
-import { ikona } from "./ikony.js?v=55";
-import { pelnyEkran } from "./ekran.js?v=55";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=55";
-import { TROCINY } from "./dodatki/trociny.js?v=55";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=55";
+import { GATUNKI } from "./gatunki.js?v=56";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=56";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=56";
+import { zbudujDrobinki } from "./drobinki.js?v=56";
+import { KATALOG } from "./dodatki.js?v=56";
+import { nowaOpieka } from "./opieka.js?v=56";
+import { nowySklep } from "./sklep.js?v=56";
+import { wczytajSiatke } from "./zapas.js?v=56";
+import { otoczenie } from "./otoczenie.js?v=56";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=56";
+import { noweEfekty } from "./efekty.js?v=56";
+import { noweMysli } from "./mysli.js?v=56";
+import { SMAKOLYKI } from "./smakolyki.js?v=56";
+import { noweOkruszki } from "./okruszki.js?v=56";
+import { noweZabawki } from "./zabawki.js?v=56";
+import { ZABAWKI } from "./dodatki/zabawki.js?v=56";
+import { ikona } from "./ikony.js?v=56";
+import { pelnyEkran } from "./ekran.js?v=56";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=56";
+import { TROCINY } from "./dodatki/trociny.js?v=56";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=56";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -216,7 +216,7 @@ function porzadki(co) {
   const teraz = performance.now();
   cisza.reszta = teraz + 1500;
   if (co) {
-    cisza[co] = teraz + 20000;
+    cisza[co] = teraz + 8000;
     pupil.ochota[co] = 0;
   }
   doZabawki = Math.max(doZabawki, 30);

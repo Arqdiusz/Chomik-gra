@@ -56,7 +56,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.45)
+## Status (v1.46)
 - Kamera w widoku klatki stoi w miejscu (autorowi chodzenie za chomikiem przeszkadzało w sprzątaniu). Kółko i dwa palce przybliżają ku miejscu pod palcami, dwa palce przesuwają kadr. Za chomikiem idzie tylko zbliżenie po dotknięciu chomika.
 - Zbliżenie, łaskotki i głaskanie **nie przerywają** zaczętej czynności ani drogi do niej (`bezczynny()` w `mieszkaniec.js`): są wtedy tylko serduszka i uśmiech.
 - Smakołyk z ręki w zbliżeniu usunięty (życzenie autora).
@@ -73,7 +73,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Odmowa to rzadki wyjątek: gdy robił to samo mniej niż 25 s temu albo ma kaprys (5%), nie częściej niż co 40 s i nie przy pierwszych czterech prośbach.
 - Sprzeciw jest wyraźny: stan `niechce` 2,3 s, tupie, mocno kręci główką, `poza({smutek})` daje podkówkę zamiast uśmiechu, opadnięte powieki i uszka.
 - Czasem podbiega do zabawy pędem (`biegnie`: na prośbę w ok. 70–85%, sam z siebie w 20%): susami, bez postojów, trociny lecą spod łapek.
-- Sprzątanie i dosypywanie **nigdy nie wołają** chomika, także głodnego i spragnionego (życzenie autora, zgłoszone dwa razy): dotknięcie miski i poidełka tylko dosypuje, wanienki zawsze uzupełnia, gdy brakuje choć trochę piasku. `porzadki(co)` w `gra.js` po każdej takiej czynności na 1,5 s wyłącza wołanie wszędzie, na 20 s przy tej rzeczy, zeruje ochotę na nią (`zachcianka()` pomija ochotę poniżej 0,15) i odsuwa pojawienie się zabawki. Każda nowa czynność przy klatce ma wołać `porzadki()`. Zaprasza dopiero dotknięcie czystej kuwety i pełnej wanienki, nieruszanych od 20 s, oraz kopca, kołowrotka i domku.
+- Sprzątanie i dosypywanie **nigdy nie wołają** chomika, także głodnego i spragnionego (życzenie autora, zgłoszone dwa razy): dotknięcie miski i poidełka tylko dosypuje, wanienki zawsze uzupełnia, gdy brakuje choć trochę piasku. `porzadki(co)` w `gra.js` po każdej takiej czynności na 1,5 s wyłącza wołanie wszędzie, na 8 s przy tej rzeczy, zeruje ochotę na nią (`zachcianka()` pomija ochotę poniżej 0,15) i odsuwa pojawienie się zabawki. Każda nowa czynność przy klatce ma wołać `porzadki()`. Zaprasza dopiero dotknięcie czystej kuwety i pełnej wanienki, nieruszanych od 8 s, oraz kopca, kołowrotka i domku.
 - Kuweta ma trzy fazy (`MAX_KUPEK` = 3, jedna kupka = trzy bobki). Do pełnej chomik nie wchodzi: czeka smutny (stan `smutny`), a po sprzątnięciu cieszy się i idzie dalej po swojemu. Dymek 🧹 od 2 kupek.
 - Piasek w wanience ubywa po kąpieli (`sypki` w `opieka.js`, −0,34). Po trzech chomik zagląda (`zaglada`) i czeka; dymek wanienki albo dotknięcie (poniżej połowy) dosypuje z woreczka (`sypPiasek()` w `gra.js`), 1 serduszko.
 - Skok do kopca to nurkowanie (`zaplanujNurka()`, `nurkuj()` w `mieszkaniec.js`): staje kawałek przed kopcem, przysiada i kręci kuperkiem, skacze łukiem główką w dół, trociny pryskają, a kopiec się ugina. W ok. 70% skoków kuperek jeszcze chwilę wystaje i się wierci, zanim wsunie się cały. Głębokie trociny z przezroczystym przodem autor odrzucił (gałąź `proba-norka`).
