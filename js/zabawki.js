@@ -1,11 +1,12 @@
 // Zabawki na chwilę: kiedy i gdzie się pojawiają, jak długo czekają i jak się ruszają. Modele: js/dodatki/zabawki.js,
 // czary: js/magia.js, a jak chomik się nimi bawi: `TRASY` w js/mieszkaniec.js.
 import * as T from "../vendor/three.min.js";
-import { ZABAWKI, WLOT, WAZKA, MOSTEK, ZJAZD, PILKA, luk, rynna } from "./dodatki/zabawki.js?v=64";
-import { nowaMagia } from "./magia.js?v=64";
-import { wys, POL, GLEB, PRZESZKODY, KOPIEC } from "./klatka.js?v=64";
-import { znajdzDroge } from "./drogi.js?v=64";
+import { ZABAWKI, WLOT, WAZKA, MOSTEK, ZJAZD, PILKA, luk, rynna } from "./dodatki/zabawki.js?v=65";
+import { nowaMagia } from "./magia.js?v=65";
+import { wys, POL, GLEB, PRZESZKODY, KOPIEC } from "./klatka.js?v=65";
+import { znajdzDroge } from "./drogi.js?v=65";
 
+let wybrana = false; // zabawkę wybrało dziecko, a nie pojawiła się sama
 const CZEKA = 45; // po tylu sekundach bez zabawy znika sama
 // ile miejsca od innych rzeczy i czy ma być wolne przejście z obu stron; ciaśniej dopiero wtedy, gdy inaczej się nie da
 const LUZ = [[15, true], [11, true], [8, true], [15], [11], [8], [5, true], [5], [2]];
@@ -159,7 +160,7 @@ export function noweZabawki(scena, { przyPufie, przyKoncu, przyDzwonku, przesunK
   return {
     magia, stan, punkt: (u, b) => punkt(jest, u, b),
     get miejsce() { return jest; }, get Z() { return ZABAWKI[jest.rodzaj]; },
-    get faza() { return faza; }, get gotowa() { return faza === "czeka" && naMiejscu(); }, get kopiec() { return kopiec; }, get zaprasza() { return faza === "czeka" || faza === "pojawia"; }, get wolna() { return faza === "nie ma"; },
+    get faza() { return faza; }, get wybrana() { return wybrana; }, get gotowa() { return faza === "czeka" && naMiejscu(); }, get kopiec() { return kopiec; }, get zaprasza() { return faza === "czeka" || faza === "pojawia"; }, get wolna() { return faza === "nie ma"; },
     zajmij() {
       faza = "zabawa";
       if (jest.rodzaj === "pilka") zwolnijMiejsce(); // potoczy się, więc nie ma już czego omijać
@@ -200,6 +201,7 @@ export function noweZabawki(scena, { przyPufie, przyKoncu, przyDzwonku, przesunK
     // Bez nazwy: losowa, inna niż ostatnio. Oddaje false, gdy nie ma teraz miejsca.
     pojaw(kto, k, rodzaj) {
       if (faza !== "nie ma") return false;
+      wybrana = !!rodzaj;
       const sama = !rodzaj; // nikt nie prosił, więc w ciasnocie lepiej poczekać
       rodzaj ??= ((l) => l[Math.floor(Math.random() * l.length)])(Object.keys(ZABAWKI).filter((n) => n !== ostatnia));
       const m = rodzaj === "zjezdzalnia" ? miejsceZjezdzalni(kto, k) : znajdzMiejsce(rodzaj, kto, k, sama);

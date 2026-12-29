@@ -1,12 +1,12 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=64";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=64";
-import { nowySen } from "./sen.js?v=64";
-import { SMAKOLYKI } from "./smakolyki.js?v=64";
-import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=64";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=64";
-import { znajdzDroge, prosto } from "./drogi.js?v=64";
+import { GATUNKI } from "./gatunki.js?v=65";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=65";
+import { nowySen } from "./sen.js?v=65";
+import { SMAKOLYKI } from "./smakolyki.js?v=65";
+import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=65";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=65";
+import { znajdzDroge, prosto } from "./drogi.js?v=65";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -317,7 +317,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     if (stan !== trwaStan) { trwaStan = stan; odKiedy = 0; }
     odKiedy += dt;
     if (prosba && (prosbaOd += dt) > 45) prosba = null;
-    if (blisko || skok || !(prosba || zabawki?.gotowa)) return;
+    if (blisko || skok || !(prosba || (zabawki?.gotowa && zabawki.wybrana))) return; // zabawka, która pojawiła się sama, może poczekać
     const robi = ZAJECIA[stan];
     if (robi) { if (odKiedy > CHWILE[robi]) czas = 0; }
     else if (prosba && !zabawki?.zaprasza && !zajecie() && !["cieszy", "czapka", "otrzep"].includes(stan)) spelnij();
@@ -1225,25 +1225,33 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
 
   // ── Bieg w kołowrotku: rozpędza się, biegnie, na chwilę zwalnia i znów pędzi ──
   // Czasem pędzi za szybko, traci równowagę i koło wozi go do góry nogami, aż się wyhuśta.
-  let bieg = null; // { ile, potyka: kiedy, wozi, kat, w: prędkość kątowa, plecki, stoi: jak długo dochodzi do siebie, potem }
+  let bieg = null; // { ile, potyka: kiedy, okrazen: ile pełnych kół, wozi, kat, w: prędkość kątowa, plecki, stoi: jak długo dochodzi do siebie, potem }
   function planBiegu() {
     const przygoda = zw.wspina && Math.random() < 0.6;
-    bieg = { ile: 11, potyka: przygoda ? los(4, 5.2) : Infinity, wozi: false, kat: 0, w: 0, plecki: Math.random() < 0.45, stoi: 0, potem: null };
+    const potyka = przygoda ? los(8.5, 11) : Infinity; // najpierw porządnie się wybiega
+    bieg = { ile: przygoda ? potyka + 3 : los(14, 17), potyka, okrazen: 2 + Math.floor(Math.random() * 2), wozi: false, kat: 0, w: 0, plecki: Math.random() < 0.45, stoi: 0, potem: null };
     return bieg.ile;
   }
   const osKola = new T.Vector3(), srodekKola = new T.Vector3(), qK = new T.Quaternion(), qB = new T.Quaternion(), eK = new T.Euler(0, 0, 0, "YXZ");
-  const rozped = (b) => b.w * b.w * 0.5 + 1.7 * (1 - Math.cos(b.kat)); // powyżej 3,4 przejdzie przez samą górę
+  // Fizyka koła (w radianach): na samej górze trzyma się tylko wtedy, gdy koło kręci się szybciej niż √G.
+  // Dlatego przez górę przechodzi wyłącznie rozpędzony, a po zahamowaniu buja się nisko (środek ciałka najwyżej do 40% wysokości koła).
+  const G = 9, W_ROZPED = 7.6, W_NA_GORZE = 1.12 * Math.sqrt(G);
+  const wPoHamowaniu = () => 2 * Math.sqrt(G * (0.4 - 0.17 * zw.skala)) * 0.97; // większy sięga wyżej kuperkiem, więc buja się niżej
+  const rozped = (b) => b.w * b.w * 0.5 + G * (1 - Math.cos(b.kat));
   function wozi(dt, ku) {
     const { bieg: dol, promien, pochyl } = KOLO, b = bieg, r = zw.grupa.rotation, luz = 3.5 * zw.skala;
     if (!b.stoi) {
-      // huśta się jak wahadło: najpierw pełne koła, potem coraz niżej
       for (let i = 0; i < 4; i++) {
-        const h = dt / 4, sila = rozped(b);
-        b.w -= (1.7 * Math.sin(b.kat) + (sila > 3.4 ? 0.17 : sila > 1.2 ? 0.5 : 1.2) * b.w) * h;
+        const h = dt / 4, szczyt = -PI2 * (b.okrazen - 0.5);
+        if (b.kat > szczyt) { // pełne koła: na ostatnim szczycie zostaje akurat tyle pędu, żeby nie spadł
+          const e = b.e0 + (2 * G + W_NA_GORZE ** 2 / 2 - b.e0) * Math.min(1, (b.kat0 - b.kat) / (b.kat0 - szczyt));
+          b.w = -Math.sqrt(Math.max(W_NA_GORZE ** 2, 2 * (e - G * (1 - Math.cos(b.kat)))));
+        } else if (b.kat > -PI2 * b.okrazen) b.w -= (b.w + Math.max(wPoHamowaniu(), W_NA_GORZE * Math.sqrt(Math.max(0, -Math.cos(b.kat))))) * Math.min(1, h * 14); // zjeżdża z góry i koło hamuje
+        else b.w -= (G * Math.sin(b.kat) + (rozped(b) > 1.5 ? 0.45 : 1.3) * b.w) * h; // buja się coraz niżej
         b.kat += b.w * h;
       }
       b.t += dt;
-      if (rozped(b) < 0.03 || b.t > 14) b.stoi = 0.001;
+      if ((b.kat < -PI2 * (b.okrazen - 0.1) && rozped(b) < 0.12) || b.t > 16) b.stoi = 0.001;
     } else {
       b.stoi += dt;
       b.w = 0;
@@ -1289,13 +1297,13 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   function wKolowrotku(dt, ku) {
     if (bieg.wozi) return wozi(dt, ku);
     const { bieg: dol, promien, pochyl } = KOLO, u = bieg.ile - czas, ile = bieg.ile;
-    const pedzi = smoothstep(u, bieg.potyka - 1.6, bieg.potyka - 0.2);
+    const pedzi = smoothstep(u, bieg.potyka - 3.6, bieg.potyka - 0.3);
     let tempo = smoothstep(u, 0.5, 2.2) * (1 - smoothstep(u, ile - 1.6, ile - 0.3)) * (1 - (bieg.potyka < 99 ? 0 : 0.65) * smoothstep(u, 5, 5.7) * (1 - smoothstep(u, 6.2, 7)));
-    const zwykla = zw.predkosc * 1.75, vB = zwykla * tempo + Math.max(0, 3.7 * promien - zwykla) * pedzi, r = zw.grupa.rotation;
+    const zwykla = zw.predkosc * 1.75, vB = zwykla * tempo + Math.max(0, W_ROZPED * promien - zwykla) * pedzi, r = zw.grupa.rotation;
     obroc(Math.PI / 2, dt, 8);
     kolowrotek.napedzaj(vB);
     ku.galop = smoothstep(tempo, 0.45, 0.8);
-    faza += zw.krokZaDroge(vB * dt, poza.galop, poza.krok);
+    faza += Math.min(zw.krokZaDroge(vB * dt, poza.galop, poza.krok), dt * 40); // łapki migają najwyżej ok. 6 razy na sekundę
     // im szybciej biegnie, tym wyżej wspina się po bieżni, a gdy nie nadąża, zjeżdża z nią do tyłu
     const wspina = pochyl ? 0 : 0.2 * tempo + Math.sin(u * 3.1) * 0.05 * tempo - 0.3 * pedzi, luz = 3.5 * zw.skala;
     p.x = dol.x + Math.sin(wspina) * promien - Math.cos(wspina) * luz;
@@ -1309,7 +1317,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     ku.radosc = +(tempo > 0.8 && pedzi < 0.3);
     ku.wech = +(tempo < 0.4);
     if (u > bieg.potyka) { // łapki się plączą
-      Object.assign(bieg, { wozi: true, kat: wspina, w: -vB / promien, t: 0 });
+      Object.assign(bieg, { wozi: true, kat: wspina, kat0: wspina, w: -vB / promien, e0: (vB / promien) ** 2 / 2 + G * (1 - Math.cos(wspina)), t: 0 });
       zw.ugnij(1.5);
     }
   }

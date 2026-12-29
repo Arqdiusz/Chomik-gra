@@ -57,7 +57,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.54)
+## Status (v1.55)
 - Zmęczenie i sen (życzenie autora, żeby dziecko nie grało bez końca): czwarte kółko 🌙 w panelu pokazuje siły. Po 15 min zabawy (`CZAS_ZABAWY`; liczy się tylko, gdy ktoś dotykał ekranu w ostatnie 90 s) chomik zasypia w domku na 12 min (`SEN` w `opieka.js`). Gra jest zablokowana ekranem nocy z pyszczkiem z bliska, paskiem od księżyca do słońca i minutami; odświeżenie strony snu nie przerywa. Po śnie „Dzień dobry!” i przycisk „Bawimy się!”, a wszystkie potrzeby są na zero (łatwe serduszka). Przerwa w grze też przywraca siły. Kod: `js/spanie.js`, `#spanie`, `zasnij()`/`wstan()` w `mieszkaniec.js`, `uSpiacego()` w `gra.js`.
 - Kamera w widoku klatki stoi w miejscu (autorowi chodzenie za chomikiem przeszkadzało w sprzątaniu). Kółko i dwa palce przybliżają ku miejscu pod palcami, dwa palce przesuwają kadr. Za chomikiem idzie tylko zbliżenie po dotknięciu chomika.
 - Zbliżenie, łaskotki i głaskanie **nie przerywają** zaczętej czynności ani drogi do niej (`bezczynny()` w `mieszkaniec.js`): są wtedy tylko serduszka i uśmiech.
@@ -108,7 +108,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Dymek nad miską, poidełkiem, kuwetą (od 3 kupek) lub górką; dotknięcie dymka wykonuje czynność. Rączka prowadzi przy pierwszym razie, a kółka 🥕💧✨ pokazują nią, gdzie się to robi.
 - Sklepik: obrazki teł i trocin, pasek uzbieranych serduszek, „Jeszcze ❤ N”. Przyciski 56–64 px.
 - Górki trocin za klatką to kopce płatków (`kopczyk()` w `js/dodatki/pomoc.js`).
-- Kołowrotek: w ok. 60% biegów chomik pędzi za szybko, traci równowagę i koło wozi go do góry nogami (`wozi()` w `mieszkaniec.js`): trzyma się łapkami albo leży na pleckach, huśta się coraz niżej jak wahadło, a na dole kręci mu się w główce i krążą gwiazdki. Na talerzu jeździ dookoła jak na karuzeli. Dopóki koło go wozi, polecenia czekają (`bieg.potem`).
+- Kołowrotek: najpierw biegnie 8–11 s, a w ok. 60% biegów rozpędza koło do ok. obrotu na sekundę, traci równowagę i koło wozi go do góry nogami (`wozi()` w `mieszkaniec.js`; życzenie autora: fizyka ma się zgadzać, więc przez górę przechodzi tylko szybko, `G`, `W_ROZPED`, 2–3 pełne koła, a po zahamowaniu buja się środkiem ciałka najwyżej do 40% wysokości, dorosły niżej, `wPoHamowaniu()`): trzyma się łapkami albo leży na pleckach, huśta się coraz niżej jak wahadło, a na dole kręci mu się w główce i krążą gwiazdki. Na talerzu jeździ dookoła jak na karuzeli. Dopóki koło go wozi, polecenia czekają (`bieg.potem`).
 - Klatka 192×112, trociny i wędrujący kopiec: chomik wskakuje, kopiec jeździ z nim po klatce, co jakiś czas wystaje główka, na końcu chomik wyskakuje i się otrzepuje. Kopiec rośnie razem z chomikiem (`rKopca`, `wysKopca` w `mieszkaniec.js`).
 - Ruchy z nagrań autora (żywy chomik): pędząc biega susami (`galop`: dłuższy krok, ciałko wyciąga się i zbiera), przeciąga się i ziewa (stan `ziewa`), po buzi myje futerko na boku (`boczek`), w słupku staje wysoko.
 - Zachowanie jak u żywego chomika: biega zrywami (raz drepcze, raz pędzi), nagle zastyga z uniesioną łapką i nasłuchuje (`czujny`), w słupku się wyciąga, przy hamowaniu się pochyla (`ped`).
