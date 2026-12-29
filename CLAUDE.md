@@ -57,11 +57,11 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.57)
+## Status (v1.58)
 - Miska i chomikowanie (życzenie autora): dotknięcie miski dosypuje **tylko**, gdy karmy jest poniżej 40% (`uMiski()` w `gra.js`, próg `NISKO`). Przy pełniejszej misce woła chomika po zapasy (prośba `zapas`): bierze 1, 3 albo 5 ziarenek i całe wpycha do policzków (stan `chomikuje`, `poza({worek, wpycha})`), biegiem zanosi je do domku (`spizarnia`), w środku wysypuje i zadowolony wygląda (stan `chowa`). Głodny najpierw zjada jeden smakołyk. Z pełnymi policzkami nic go nie zawróci, prośby czekają. Ziarenko zabiera 2% karmy, serduszek za to nie ma.
 - Zapasy w domku: kupka do 15 ziarenek widoczna przez wejście (`js/spizarnia.js`), zapamiętana w `opieka.stan.spizarnia`.
 - Zmęczenie i sen (życzenie autora, żeby dziecko nie grało bez końca): czwarte kółko 🌙 w panelu pokazuje siły. Po 15 min zabawy (`CZAS_ZABAWY`; liczy się tylko, gdy ktoś dotykał ekranu w ostatnie 90 s) chomik zasypia w domku na 12 min (`SEN` w `opieka.js`). Gra jest zablokowana ekranem nocy z pyszczkiem z bliska, paskiem od księżyca do słońca i minutami; odświeżenie strony snu nie przerywa. Po śnie „Dzień dobry!” i przycisk „Bawimy się!”, a wszystkie potrzeby są na zero (łatwe serduszka). Przerwa w grze też przywraca siły. Kod: `js/spanie.js`, `#spanie`, `zasnij()`/`wstan()` w `mieszkaniec.js`, `uSpiacego()` w `gra.js`.
-- Furtka dla autora: 5 s przytrzymane słońce na ekranie snu (albo kółko 🌙 w panelu) budzi chomika i wyłącza sen na tym urządzeniu (`stan.bezSnu`, znaczek ∞ na kółku). Ten sam gest na kółku włącza sen z powrotem. Nie pokazywać tego w grze.
+- Furtka dla autora: 5 szybkich stuknięć w słońce na ekranie snu budzi chomika i wyłącza sen na tym urządzeniu (`stan.bezSnu`, znaczek ∞ na kółku 🌙). 5 stuknięć w to kółko włącza sen z powrotem (tędy nie da się go wyłączyć). Przytrzymanie autorowi nie działało na komputerze. Nie pokazywać tego w grze.
 - Kamera w widoku klatki stoi w miejscu (autorowi chodzenie za chomikiem przeszkadzało w sprzątaniu). Kółko i dwa palce przybliżają ku miejscu pod palcami, dwa palce przesuwają kadr. Za chomikiem idzie tylko zbliżenie po dotknięciu chomika.
 - Zbliżenie, łaskotki i głaskanie **nie przerywają** zaczętej czynności ani drogi do niej (`bezczynny()` w `mieszkaniec.js`): są wtedy tylko serduszka i uśmiech.
 - Smakołyk z ręki w zbliżeniu usunięty (życzenie autora).

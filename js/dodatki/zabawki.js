@@ -1,6 +1,6 @@
 // Modele zabawek, które na chwilę pojawiają się w klatce. Kiedy i gdzie się pojawia: js/zabawki.js.
 import * as T from "../../vendor/three.min.js";
-import { dodaj, mat } from "./pomoc.js?v=67";
+import { dodaj, mat } from "./pomoc.js?v=68";
 
 const KORA = 0x9a6a45, JASNE = 0xf3d09a, LISC = 0x86bf5a;
 

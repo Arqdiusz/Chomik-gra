@@ -1,6 +1,6 @@
 // misek, kuwet i wanienek. Każde naczynie to jedna bryła, z wnętrzem wydrążonym w środku.
 import * as T from "../../vendor/three.min.js";
-import { mat, kula, v2, dodaj, wiele, rura, obrys, biegunowo, wielokat, odsun, naczynie, piasek, karma, lisc, liscGeo, los } from "./pomoc.js?v=67";
+import { mat, kula, v2, dodaj, wiele, rura, obrys, biegunowo, wielokat, odsun, naczynie, piasek, karma, lisc, liscGeo, los } from "./pomoc.js?v=68";
 
 const { sin, cos, PI, abs, hypot, sqrt } = Math;
 const serce = (s) => obrys((a) => [s * 16 * sin(a) ** 3, -s * (13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a) + 2.5)], 60);

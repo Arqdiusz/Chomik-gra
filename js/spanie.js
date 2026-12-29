@@ -1,6 +1,6 @@
 // Zmęczenie i sen (życzenie autora): po dłuższej zabawie chomik zasypia w domku, a gra odpoczywa.
 // Ten plik prowadzi ekran snu i pobudki; czasy i zapis są w opieka.js.
-import { SEN } from "./opieka.js?v=67";
+import { SEN } from "./opieka.js?v=68";
 
 const CISZA_PO = 90e3; // tyle po ostatnim dotknięciu czas zabawy przestaje się liczyć
 
@@ -38,35 +38,36 @@ export function noweSpanie({ opieka, naSen, naPobudke, graj }) {
     naPobudke();
   }
   wstaje.onclick = koniec;
-  // Furtka dla twórcy gry, żeby mógł testować dalej: 5 s przytrzymane słońce na ekranie snu albo kółko z księżycem
-  // w panelu. Nic po drodze nie widać, żeby dziecko na nią nie trafiło. Ten sam gest włącza sen z powrotem.
+  // Furtka dla twórcy gry, żeby mógł testować dalej: 5 szybkich stuknięć w słońce na ekranie snu budzi chomika
+  // i wyłącza sen; 5 stuknięć w kółko z księżycem włącza go z powrotem (tylko włącza, żeby dziecko go tędy nie wyłączyło).
+  // Nic po drodze nie widać.
   const meter = document.getElementById("sen"), dymek = document.getElementById("tworca");
   let zniknie = 0;
   const znacznik = () => meter.classList.toggle("tworca", !!opieka.stan.bezSnu);
   znacznik();
-  for (const el of [ekran.querySelector(".droga em"), meter]) {
-    let czeka = 0;
-    el.addEventListener("pointerdown", () => {
-      clearTimeout(czeka);
-      czeka = setTimeout(() => {
-        const bez = opieka.przelaczSen();
-        if (faza) koniec();
-        znacznik();
-        graj("budzik");
-        dymek.textContent = bez ? "Tryb twórcy: chomik nie zasypia" : "Sen znów włączony";
-        dymek.hidden = false;
-        clearTimeout(zniknie);
-        zniknie = setTimeout(() => (dymek.hidden = true), 3000);
-      }, 5000);
-    });
-    for (const n of ["pointerup", "pointercancel", "pointerleave"]) el.addEventListener(n, () => clearTimeout(czeka));
-    el.addEventListener("contextmenu", (e) => e.preventDefault()); // Android: długie przytrzymanie nie otwiera menu
+  function przelacz() {
+    const bez = opieka.przelaczSen();
+    if (faza) koniec();
+    znacznik();
+    graj("budzik");
+    dymek.textContent = bez ? "Tryb twórcy: chomik nie zasypia" : "Sen znów włączony";
+    dymek.hidden = false;
+    clearTimeout(zniknie);
+    zniknie = setTimeout(() => (dymek.hidden = true), 3000);
   }
-  // dotknięcie śpiącego tylko przypomina, że śpi
-  ekran.addEventListener("pointerdown", (e) => {
-    if (faza !== "sen" || e.target === wstaje) return;
-    tytul.animate([{ scale: 1 }, { scale: 1.12 }, { scale: 1 }], 350);
-  });
+  function piecRazy(el, gdy) {
+    let ile = 0, ostatnie = 0;
+    el.addEventListener("click", () => {
+      const teraz = performance.now();
+      ile = teraz - ostatnie < 800 ? ile + 1 : 1; // „szybko”: między stuknięciami mniej niż 0,8 s
+      ostatnie = teraz;
+      if (ile < 5 || !gdy()) return;
+      ile = 0;
+      przelacz();
+    });
+  }
+  piecRazy(ekran.querySelector(".droga em"), () => faza === "sen");
+  piecRazy(meter, () => opieka.stan.bezSnu);
 
   return {
     get faza() { return faza; },
