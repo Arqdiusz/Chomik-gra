@@ -121,6 +121,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Po kąpieli przed wanienką zostaje kupka piasku (najwyżej jedna, nowa nie wcześniej niż 5 minut po sprzątnięciu). Dotknięcie albo przeciągnięcie palcem zmiata ją za 1 serduszko; chomik ją omija. Ma dymek 🧹 (w kolejce po innych).
 - Zbliżenie nie przerywa zabawy w trocinach i piasku, głaskanie tak.
 - Przeciągnięcie palcem lub myszką obraca widok wokół klatki, w zbliżeniu wokół chomika (poza samym chomikiem, tam głaszcze). Krótkie dotknięcie to nadal kliknięcie.
+- W domku chomik **nie siada słupka** (uwaga autora, główka przebijała ścianę): stoi schylony tylko w stanach `spi` i `chowa`. Każdy inny stan w środku od razu wyprowadza go na zewnątrz (`ruch()` w `mieszkaniec.js`), także w zbliżeniu.
 - Kołowrotek (i rzeczy z `zaslony`) robi się przezroczysty, gdy zasłania chomika. Domek **nigdy** (życzenie autora).
 - Dookoła klatki drzewa, krzaki i pagórki, bez tęczy.
 - Chomik sam chodzi, omija przedmioty, węszy, siada słupka, myje pyszczek, pije z poidełka.
