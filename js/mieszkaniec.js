@@ -1,14 +1,14 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=69";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=69";
-import { nowySen } from "./sen.js?v=69";
-import { SMAKOLYKI } from "./smakolyki.js?v=69";
-import { ZIARNA } from "./spizarnia.js?v=69";
-import { NA_ZIARENKO } from "./opieka.js?v=69";
-import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=69";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=69";
-import { znajdzDroge, prosto } from "./drogi.js?v=69";
+import { GATUNKI } from "./gatunki.js?v=70";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=70";
+import { nowySen } from "./sen.js?v=70";
+import { SMAKOLYKI } from "./smakolyki.js?v=70";
+import { ZIARNA } from "./spizarnia.js?v=70";
+import { NA_ZIARENKO } from "./opieka.js?v=70";
+import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=70";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=70";
+import { znajdzDroge, prosto } from "./drogi.js?v=70";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));

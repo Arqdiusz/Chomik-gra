@@ -1,7 +1,7 @@
 // Zapasy chomika: kupka ziarenek w głębi domku, którą widać przez wejście. Rośnie, gdy chomik przynosi je w policzkach.
 import * as T from "../vendor/three.min.js";
-import { nadgryziony } from "./smakolyki.js?v=69";
-import { DOMEK } from "./dodatki.js?v=69";
+import { nadgryziony } from "./smakolyki.js?v=70";
+import { DOMEK } from "./dodatki.js?v=70";
 
 export const ZIARNA = ["slonecznik", "dynia", "kukurydza", "owies", "groszek"];
 // miejsca w kupce: trzy warstwy, każda następna węższa [ile, promień, wysokość]
