@@ -1,27 +1,27 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=71";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=71";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=71";
-import { zbudujDrobinki } from "./drobinki.js?v=71";
-import { KATALOG } from "./dodatki.js?v=71";
-import { nowaOpieka, NISKO } from "./opieka.js?v=71";
-import { nowySklep } from "./sklep.js?v=71";
-import { wczytajSiatke } from "./zapas.js?v=71";
-import { otoczenie } from "./otoczenie.js?v=71";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=71";
-import { noweEfekty } from "./efekty.js?v=71";
-import { noweMysli } from "./mysli.js?v=71";
-import { nowaSpizarnia } from "./spizarnia.js?v=71";
-import { SMAKOLYKI } from "./smakolyki.js?v=71";
-import { noweOkruszki } from "./okruszki.js?v=71";
-import { noweZabawki } from "./zabawki.js?v=71";
-import { ZABAWKI } from "./dodatki/zabawki.js?v=71";
-import { ikona } from "./ikony.js?v=71";
-import { noweSpanie } from "./spanie.js?v=71";
-import { pelnyEkran } from "./ekran.js?v=71";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=71";
-import { TROCINY } from "./dodatki/trociny.js?v=71";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=71";
+import { GATUNKI } from "./gatunki.js?v=72";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=72";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=72";
+import { zbudujDrobinki } from "./drobinki.js?v=72";
+import { KATALOG } from "./dodatki.js?v=72";
+import { nowaOpieka, NISKO, MALO } from "./opieka.js?v=72";
+import { nowySklep } from "./sklep.js?v=72";
+import { wczytajSiatke } from "./zapas.js?v=72";
+import { otoczenie } from "./otoczenie.js?v=72";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=72";
+import { noweEfekty } from "./efekty.js?v=72";
+import { noweMysli } from "./mysli.js?v=72";
+import { nowaSpizarnia } from "./spizarnia.js?v=72";
+import { SMAKOLYKI } from "./smakolyki.js?v=72";
+import { noweOkruszki } from "./okruszki.js?v=72";
+import { noweZabawki } from "./zabawki.js?v=72";
+import { ZABAWKI } from "./dodatki/zabawki.js?v=72";
+import { ikona } from "./ikony.js?v=72";
+import { noweSpanie } from "./spanie.js?v=72";
+import { pelnyEkran } from "./ekran.js?v=72";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=72";
+import { TROCINY } from "./dodatki/trociny.js?v=72";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=72";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -79,6 +79,7 @@ function zachowanie(dt, t) {
     pupil.ziewnij();
   }
   pupil.ruch(dt, t, swiat);
+  pilnujPotrzeb();
   zabawki.ruch(dt, swiat.blisko, pupil.wPniu, pupil.zajety, pupil.wKopcu);
   if ((doZabawki -= dt) < 0 && !spanie?.faza && !swiat.blisko && !sklep?.wlaczony && pupil.nudziSie) wyczaruj();
   drobinki.ruch(dt);
@@ -336,6 +337,24 @@ function efektyZachowan(t) {
   }
   stanPrzed = stan;
 }
+// Wskaźniki (życzenie autora): trzy kreseczki na szarym obrysie, który pokazuje pełną wartość. Ubywa ich; na ostatniej
+// robią się czerwone, a ikonka mruga. Na zerze zostaje czerwona kropka.
+const KRESKI = [4, 54, 104].map((a) => {
+  const pt = (k) => `${(32 + 29 * Math.sin((k * Math.PI) / 180)).toFixed(2)} ${(32 - 29 * Math.cos((k * Math.PI) / 180)).toFixed(2)}`;
+  return `M${pt(a)}A29 29 0 0 1 ${pt(a + 27)}`;
+});
+for (const svg of document.querySelectorAll("#potrzeby svg")) {
+  svg.innerHTML = ["obrys", "tor", "stan"].map((k) => KRESKI.map((d) => `<path class="${k}" pathLength="100" d="${d}"/>`).join("")).join("");
+}
+function pokazWskaznik(id, v) {
+  const guzik = $(`#${id}`);
+  guzik.classList.toggle("malo", v <= MALO);
+  guzik.querySelectorAll(".stan").forEach((kreska, i) => {
+    const ile = Math.max(0, Math.min(1, v * 3 - i)), kropka = i === 0 && ile < 0.02;
+    kreska.style.strokeDasharray = `${kropka ? 0.1 : ile * 100} 200`;
+    kreska.style.visibility = kropka || ile >= 0.02 ? "" : "hidden";
+  });
+}
 function odswiez() {
   const s = opieka.stan;
   $("#ile").textContent = s.serca;
@@ -343,12 +362,10 @@ function odswiez() {
   poidelko.ustawPoziom(s.woda);
   if (toaleta.ile !== s.kupki) toaleta.ustaw(s.kupki);
   pokazGorki();
-  for (const [id, v] of [["#karma", s.karma], ["#woda", s.woda], ["#czysto", 1 - s.kupki / 3]]) {
-    $(id).style.setProperty("--v", v);
-    $(id).classList.toggle("malo", v < 0.4);
-  }
-  $("#sen").style.setProperty("--v", 1 - s.zmeczenie);
-  $("#sen").classList.toggle("malo", s.zmeczenie > 0.8);
+  pokazWskaznik("karma", s.jedzenie);
+  pokazWskaznik("woda", s.picie);
+  pokazWskaznik("czysto", 1 - s.kupki / 3);
+  pokazWskaznik("sen", 1 - s.zmeczenie);
   $("#magia").hidden = !zabawki.wolna || swiat.blisko;
   if ($("#magia").hidden) wybor(false);
   $("#trociny").hidden = !opieka.trocinyGotowe() || swiat.blisko;
@@ -515,10 +532,36 @@ function dosyp() {
   odswiez();
   porzadki("miska"); // dosypanie nigdy nie woła: zje, kiedy sam zechce
 }
-// Dotknięcie miski: dosypuje tylko wtedy, gdy karmy brakuje. Inaczej chomik przychodzi napchać policzki i zanosi ziarenka do domku.
+// Głodny albo spragniony chomik, zawołany przez dziecko, zaspokaja potrzebę, gdy zacznie jeść albo pić.
+// Sam z siebie też podchodzi, ale wtedy tylko ubywa z miski i buteleczki.
+const zawolany = {}; // do kiedy (ms) czekamy, aż zacznie
+const czekamy = (co) => performance.now() < (zawolany[co] ?? 0);
+function doPotrzeby(co) {
+  if (performance.now() < (cisza.zapas ?? 0) && co === "miska") return; // podwójne stuknięcie zaraz po dosypaniu nie woła
+  delete cisza[co];
+  zawolany[co] = performance.now() + 60e3;
+  zawolaj(co);
+}
+function pilnujPotrzeb() {
+  for (const [co, stan, zaspokoj] of [["miska", "je", opieka.najedz], ["poidelko", "pije", opieka.napij]]) {
+    if (!czekamy(co) || pupil.stan !== stan) continue;
+    zawolany[co] = 0;
+    zaspokoj();
+    graj("pisk");
+    serduszko(1);
+    serduszko(2);
+    odswiez();
+  }
+}
+// Dotknięcie miski: dosypuje, gdy karmy brakuje. Głodny chomik przychodzi jeść, najedzony pcha ziarenka w policzki i niesie do domku.
 function uMiski() {
   if (opieka.stan.karma < NISKO) dosyp();
+  else if (opieka.glodny()) doPotrzeby("miska");
   else zawolaj("zapas");
+}
+function uPoidelka() {
+  if (opieka.stan.woda >= NISKO && opieka.spragniony()) doPotrzeby("poidelko");
+  else dolej();
 }
 function kuweta() {
   if (!toaleta.brudna) {
@@ -552,7 +595,7 @@ function dotkniecie(e) {
     if (!blisko) return przybliz(true);
     laskocz();
   } else if (blisko) return;
-  else if (trafiony(POIDLO.x, poidelko.grupa.position.y + 11, POIDLO.z, 13)) dolej();
+  else if (trafiony(POIDLO.x, poidelko.grupa.position.y + 11, POIDLO.z, 13)) uPoidelka();
   else if (trafiony(miska.x, 4, miska.z, 12)) uMiski();
   else if (trafiony(WANIENKA.x, 8, WANIENKA.z, 16)) uWanienki();
   else if (trafiony(KUWETA.x, 2, KUWETA.z, 12)) kuweta();
@@ -639,8 +682,8 @@ const uChomika = (ile) => () => [pupil.pozycja.x, pupil.gruntY() + pupil.zw.wyso
 const pomoce = nowePodpowiedzi({
   kamera,
   cele: [
-    { id: "karma", nazwa: "Dosyp karmy", dymek: "karma", gdy: () => opieka.stan.karma < 0.4, miejsce: () => [miska.x, 13, miska.z], zrob: dosyp },
-    { id: "woda", nazwa: "Dolej wody", dymek: "woda", gdy: () => opieka.stan.woda < 0.4, miejsce: () => [POIDLO.x - 3, poidelko.grupa.position.y + 24, POIDLO.z], zrob: dolej },
+    { id: "karma", nazwa: "Nakarm chomika", dymek: "karma", gdy: () => opieka.stan.karma < NISKO || (opieka.glodny() && !czekamy("miska")), miejsce: () => [miska.x, 13, miska.z], zrob: uMiski },
+    { id: "woda", nazwa: "Napój chomika", dymek: "woda", gdy: () => opieka.stan.woda < NISKO || (opieka.spragniony() && !czekamy("poidelko")), miejsce: () => [POIDLO.x - 3, poidelko.grupa.position.y + 24, POIDLO.z], zrob: uPoidelka },
     { id: "kupki", nazwa: "Posprzątaj kuwetę", dymek: "miotla", gdy: () => opieka.stan.kupki >= brudno, miejsce: () => [KUWETA.x, 14, KUWETA.z], zrob: kuweta },
     { id: "sypki", nazwa: "Dosyp piasku", dymek: "wanienka", gdy: () => opieka.maloPiasku() && sypanie <= 0, miejsce: () => [WANIENKA.x, WANIENKA.podloga + WANIENKA.h + 8, WANIENKA.z], zrob: dosypPiasek },
     { id: "gorka", nazwa: "Zamieć trociny", dymek: "miotla", gdy: () => !!pierwszaGorka(), miejsce: () => { const { x, z } = pierwszaGorka().position; return [x, 8, z]; }, zrob: () => {
@@ -661,13 +704,15 @@ const pomoce = nowePodpowiedzi({
     { id: "glaskanie", tryb: "blisko", gdy: () => true, miejsce: uChomika(0.4) },
   ],
 });
-// kółka potrzeb pokazują rączką, gdzie się to robi
+// Kółka potrzeb: głodny albo spragniony chomik przychodzi od razu, o ile jest do czego. Inaczej rączka pokazuje, gdzie się to robi.
 for (const [guzik, cel] of [["#karma", "karma"], ["#woda", "woda"], ["#czysto", "kupki"]]) {
   $(guzik).onclick = () => {
     if (swiat.blisko) przybliz(false);
     zoom = 1; // cała klatka, żeby było widać, co pokazuje rączka
     graj("klik");
-    pomoce.wskaz(cel);
+    if (cel === "karma" && opieka.glodny() && opieka.stan.karma >= NISKO) doPotrzeby("miska");
+    else if (cel === "woda" && opieka.spragniony() && opieka.stan.woda >= NISKO) doPotrzeby("poidelko");
+    else pomoce.wskaz(cel);
   };
 }
 
