@@ -25,17 +25,18 @@ body.urzadzanie #glos{display:none}
 #zwierzeta .uwaga{position:absolute;right:-11px;top:-9px;width:36px;height:36px;border-radius:50%;box-sizing:border-box;border:3px solid #fff;background:#f0233f;color:#fff;font-size:27px;line-height:29px;text-align:center;box-shadow:0 2px 5px #7a1a2a88;animation:uwaga .8s ease-in-out infinite}
 @keyframes uwaga{50%{scale:1.28;background:#ffb300;box-shadow:0 0 0 7px #ffcf4a77,0 0 16px 6px #ffcf4a}}
 #zwierzeta .sprawa{position:absolute;right:-13px;bottom:-9px;width:42px;height:42px;filter:drop-shadow(0 2px 3px #4a6a3a77)}
-/* jeszcze nieadoptowane: przygaszone, z ceną; po dotknięciu obok staje duży zielony przycisk */
+/* jeszcze nieadoptowane: przygaszone, z ceną; po dotknięciu przychodzi w odwiedziny, a pod portretami staje duży zielony przycisk */
 #zwierzeta .obce .twarz{opacity:.5;filter:saturate(.45)}
 #zwierzeta .wybrane{box-shadow:0 0 0 4px #5fb760,0 4px 9px #7a4a5a55}
 #zwierzeta .wybrane .twarz{opacity:1;filter:none}
 #zwierzeta .cena,#zwierzeta .adoptuj span{display:flex;align-items:center;justify-content:center;gap:3px;font-style:normal}
 #zwierzeta .cena{position:absolute;left:50%;bottom:-9px;translate:-50%;padding:0 9px 0 4px;height:28px;border-radius:14px;border:2px solid #fff;background:#fbd0d9;color:#e0486f;font-size:18px;box-shadow:0 2px 4px #7a4a5a55}
 #zwierzeta .cena img{width:23px;height:23px}
-#zwierzeta .portrety .adoptuj{width:104px;height:78px;border-radius:24px;border:3px solid #fff;color:#fff;font-size:21px;line-height:1.1;text-shadow:0 1px 2px #1f5c24;background:linear-gradient(#8fdc72,#4fb548);box-shadow:inset 0 -5px 0 #2f8c3488,0 0 0 3px #3f9c42,0 6px 12px #2f5c2a66;animation:kupuj 1s ease-in-out infinite}
-#zwierzeta .adoptuj strong{font-size:19px}
+#zwierzeta .portrety .adoptuj{position:absolute;left:92px;top:calc(100% + 14px);width:226px;height:68px;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:34px;border:3px solid #fff;color:#fff;font-size:25px;line-height:1.1;text-shadow:0 1px 2px #1f5c24;background:linear-gradient(#8fdc72,#4fb548);box-shadow:inset 0 -5px 0 #2f8c3488,0 0 0 3px #3f9c42,0 6px 12px #2f5c2a66;animation:kupuj 1s ease-in-out infinite}
+#zwierzeta .adoptuj strong{font-size:23px}
 #zwierzeta .adoptuj img{width:28px;height:28px}
 #zwierzeta .portrety .brak{background:linear-gradient(#d9d3d6,#b9b0b4);box-shadow:inset 0 -5px 0 #8a7f8488,0 0 0 3px #968a90;text-shadow:0 1px 2px #5a5054;animation:none}
+body.gosc :is(#potrzeby,#magia,#zabawki,#trociny,#otworz-sklep){visibility:hidden}
 .blisko #zwierzeta,.urzadzanie #zwierzeta{display:none}
 body:has(#zwierzeta .portrety:not([hidden])) :is(#raczka,.dymek){visibility:hidden}
 /* gwiazdka: wyczarowuje zabawkę na chwilę */
