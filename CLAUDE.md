@@ -58,6 +58,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 ## Praca w kilku czatach naraz
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
+- Po wypchnięciu na `main` sprawdź, czy publikacja strony („pages build and deployment”) przeszła dla **tego** commita; 2026-12-29 raz nie ruszyła.
 
 ## Status (v1.70)
 - Autor 2026-12-29: **nic nie wgrywać do gry (`main`) bez jego decyzji**; pokazywać zrzuty do oceny. Wzory zabawek zaakceptował i są w grze.
