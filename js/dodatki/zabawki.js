@@ -222,9 +222,9 @@ function hustawka() {
   return g;
 }
 
-// ── Piłeczka: gałązki i sianko splecione w ażurową kulę, w środku złoty dzwonek. Toczy się po klatce ──
+// ── Piłeczka: gałązki i sianko splecione w ażurową kulę, w środku złoty dzwonek. Leży w klatce na stałe (js/pilka.js) ──
 export const PILKA = { r: 9 };
-function pilka() {
+export function pilka() {
   const g = new T.Group(), kula = new T.Group(), { r } = PILKA, pos = [], nor = [], kol = [], idx = [];
   const doloz = (geo, kolor) => { // wszystko trafia do jednej siatki
     const c = new T.Color(kolor), od = pos.length / 3;
@@ -280,6 +280,5 @@ export const ZABAWKI = {
   hustawka: { nazwa: "Huśtawka", zbuduj: hustawka, pol: 22, szer: 18, srodek: 24, wys: 20 },
   rownowaznia: { nazwa: "Równoważnia", zbuduj: rownowaznia, pol: WAZKA.pol, szer: 13, srodek: 8, wys: 6 },
   mostek: { nazwa: "Giętki mostek", zbuduj: mostek, pol: MOSTEK.pol, szer: 14, srodek: 8, wys: 6 },
-  pilka: { nazwa: "Piłeczka z dzwonkiem", zbuduj: pilka, pol: 12, szer: 10, srodek: 9, wys: 8 },
 };
 export const WLOT = 16; // tyle przed zabawką chomik staje, zanim na nią wejdzie
