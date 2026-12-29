@@ -1,6 +1,6 @@
 // Wspólne klocki do dodatków. Ziemia to y = 0, przód patrzy w +z.
 import * as T from "../../vendor/three.min.js";
-import { SMAKOLYKI, bryla, material as smakMat } from "../smakolyki.js?v=60";
+import { SMAKOLYKI, bryla, material as smakMat } from "../smakolyki.js?v=61";
 
 export const PIASEK = 0xf5ead6;
 export const mat = (color, inne = {}) => new T.MeshStandardMaterial({ color, roughness: 0.75, ...inne });

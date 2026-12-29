@@ -1,11 +1,11 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=60";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=60";
-import { nowySen } from "./sen.js?v=60";
-import { SMAKOLYKI } from "./smakolyki.js?v=60";
-import { TUNEL, HUSTAWKA, ZJAZD, WLOT } from "./dodatki/zabawki.js?v=60";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=60";
+import { GATUNKI } from "./gatunki.js?v=61";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=61";
+import { nowySen } from "./sen.js?v=61";
+import { SMAKOLYKI } from "./smakolyki.js?v=61";
+import { TUNEL, HUSTAWKA, ZJAZD, WLOT } from "./dodatki/zabawki.js?v=61";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=61";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -1593,6 +1593,21 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     get miejsce() { return Object.keys(MIEJSCA).find((k) => MIEJSCA[k] === miejsce) ?? null; },
     // poziom, na którym zwierzątko widać (także gdy jest zakopane)
     gruntY: () => (stan === "kopiec" ? wys(p.x, p.z) - 9 * zw.skala : skok?.nurek ? Math.max(p.y, wys(p.x, p.z) - 9 * zw.skala) : p.y),
+    // sen ze zmęczenia: od razu leży w domku z główką na progu, cokolwiek przed chwilą robił
+    zasnij() {
+      skok = kop = bieg = prosba = poNiechce = poOtrzepaniu = poCelu = null;
+      biegnie = false;
+      ciasno = v = radosc = 0;
+      miejsce = MIEJSCA.domek;
+      const [c] = miejsce.droga();
+      p.set(c.x, c.y, c.z);
+      zw.grupa.rotation.set(0, DOMEK.obrot, 0);
+      zw.grupa.scale.setScalar(zw.skala);
+      nowyStan("spi", 1e9);
+    },
+    // pobudka: jeszcze chwilę leży, a potem wyskakuje z domku jak po zwykłej drzemce
+    wstan() { if (stan === "spi") { radosc = 3; nowyStan("spi", 1.2); } },
+    ziewnij() { if (bezczynny() && !skok && !miejsce) zacznijStan("ziewa"); },
     // kamera przybliża lub oddala: chodzenie się kończy, zabawa trwa dalej
     zatrzymaj(ile) {
       if (poCelu === "zabawka" || stan === "podziwia") return; // zabawka jest tylko na chwilę

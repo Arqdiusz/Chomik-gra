@@ -2,7 +2,7 @@
 // więc przy ruchu nic się nie rozłącza. Kształt powstaje z miękko zlanych brył (opis w gatunki.js, wpis `bryla`),
 // a wagi stawów rozpływają się po powierzchni siatki, dlatego zgięcia są łagodne.
 import * as T from "../vendor/three.min.js";
-import { gotowaSiatka, odcisk } from "./zapas.js?v=60";
+import { gotowaSiatka, odcisk } from "./zapas.js?v=61";
 
 const { smoothstep, lerp, clamp } = T.MathUtils;
 

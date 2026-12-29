@@ -1,8 +1,8 @@
 // Piłeczka z sianka z dzwonkiem: leży w klatce na stałe i nikomu nie zagradza drogi. Toczy się, odbija od rzeczy i ścianek,
 // zsuwa z kopca, gdy na nią najedzie, i ustępuje chomikowi. Model: js/dodatki/zabawki.js, zabawa: `gonPilke()` w js/mieszkaniec.js.
 import * as T from "../vendor/three.min.js";
-import { PILKA, pilka } from "./dodatki/zabawki.js?v=60";
-import { wys, POL, GLEB, PRZESZKODY, KOPIEC } from "./klatka.js?v=60";
+import { PILKA, pilka } from "./dodatki/zabawki.js?v=61";
+import { wys, POL, GLEB, PRZESZKODY, KOPIEC } from "./klatka.js?v=61";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const OS = new T.Vector3(), OBROT = new T.Quaternion();
