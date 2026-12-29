@@ -651,7 +651,9 @@ $("#trociny").onclick = () => {
 
 // ── Sklepik: tryb urządzania ──
 // Umaszczenia (tylko dla chomika z jednej bryły) kupuje się jak dodatki do klatki; obrazek to portret chomika w tych barwach.
-const masci = GATUNKI[gatunek].bryla && {
+// Wycofane ze sklepiku na życzenie autora („na razie”). Żeby przywrócić, wystarczy `true`; kod i barwy zostały.
+const UMASZCZENIA_W_SKLEPIKU = false;
+const masci = UMASZCZENIA_W_SKLEPIKU && GATUNKI[gatunek].bryla && {
   nazwa: "Umaszczenie",
   warianty: Object.fromEntries(Object.entries(UMASZCZENIA).map(([klucz, { nazwa }]) => [klucz, { nazwa, widok: () => portret(klucz) }])),
 };

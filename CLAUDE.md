@@ -59,10 +59,10 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.70, gałąź `zabawki-wersje`, czeka na decyzję autora; nie na `main`)
-- Autor 2026-12-29: **nic nie wgrywać do gry (`main`) bez jego decyzji**; pokazywać zrzuty do oceny.
+## Status (v1.70)
+- Autor 2026-12-29: **nic nie wgrywać do gry (`main`) bez jego decyzji**; pokazywać zrzuty do oceny. Wzory zabawek zaakceptował i są w grze.
 - Wzory zabawek w sklepiku: przycisk „Zabawki” (piłeczka) → lista sześciu zabawek → trzy wzory każdej (darmowy, ❤ 30, ❤ 40; `CENY_ZABAWEK`). Wzory to `wersje` w `ZABAWKI` i zmieniają tylko wygląd, wymiary i zabawa są te same. Przymierzana zabawka stoi z przodu klatki, a kamera do niej podjeżdża (`pokaz()` w `js/zabawki.js`); wybrany wzór pokazuje się w grze i na obrazku pod gwiazdką (`ikony/ui/zabawka-<nazwa>-<wzór>.webp`, robi `ikony/zabawki.cjs`). Zakup zapisany w `opieka` jako `z-<zabawka>`.
-- Umaszczenia (życzenie autora): sześć do wyboru w sklepiku (Rudasek za darmo, to dotychczasowy; Śmietanka 30, Czekoladka 40, Popiołek, Łatek, Pandzik po 50 serduszek). Przycisk z portretem chomika obok trocin i tła. Po otwarciu kamera podjeżdża, a chomik siada i pozuje (`swiat.pozuje`). Długowłosego chomika autor rozważa na później (osobna próbka).
+- Umaszczenia: autor kazał je **na razie wycofać**; w sklepiku ich nie ma (`UMASZCZENIA_W_SKLEPIKU = false` w `gra.js`), kod i barwy zostały (kopia też na gałęzi `umaszczenia`). Nie przywracać bez jego prośby.
 - Potrzeby chomika to **nie** zawartość miski i poidełka (uwaga autora). Kółka 🥕💧 pokazują głód i pragnienie (`stan.jedzenie`, `stan.picie`; od pełna do zera 30 i 20 min, `GLOD_PO`, `PRAGNIENIE_PO`). Na ostatniej kreseczce (`MALO`) dziecko woła go miską, poidełkiem, dymkiem albo kółkiem i dopiero wtedy jedzenie czy picie odnawia kreseczki (`doPotrzeby()`, `pilnujPotrzeb()` w `gra.js`). Sam z siebie też podchodzi, ale wtedy tylko ubywa z miski i buteleczki. Serduszka jak dotąd są za dosypanie i dolanie.
 - Wskaźniki (wybór autora, układ „C” z trzech propozycji; nie zmieniać bez pytania): łuk o środku w środku ikonki, trochę od niej odsunięty, trzy równe kreseczki od godziny 12 do ok. 5, grubość i kolory jak w makiecie, bez obrysów. Na ostatniej są czerwone, puste miejsca szarzeją i ikonka mruga, na zerze zostaje czerwona kropka. ✨ to kuweta, 🌙 siły chomika.
 - Interfejs ma być **zawsze duży** (życzenie autora), na komputerze też.
@@ -145,8 +145,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Chomik nie przenika przez rzeczy: `odsunCialo()` odsuwa biodra i głowę od `PRZESZKODY` i kratki, `srodek()` sadza go w naczyniu. Nowe naczynie wymaga wpisów `r`, `sciana`, `h`, `podloga`, ewentualnie `srodek` (przesunięcie środka) i `wejscie`; sprawdź je z dorosłym chomikiem (najdłuższy, ok. 32).
 
 ## Do zrobienia
-- Wzory zabawek: autor ma ocenić zrzuty (`zabawki/wzory-zabawek.jpg`, `wzory-w-grze.jpg`) i ceny; po jego zgodzie połączyć `zabawki-wersje` z `main`.
-- Umaszczenia: poczekać na uwagi autora do barw, nazw i cen.
+- Wzory zabawek: po uwagach autora dostroić ceny i wygląd; sprawdzić na telefonie.
 - Potrzeby: po uwagach autora dostroić tempo głodu i pragnienia (`GLOD_PO`, `PRAGNIENIE_PO`).
 - Chomikowanie: po uwagach autora dostroić próg dosypywania (`NISKO`), tempo (`NA_ZIARNO`) i wielkość policzków (`worek` w `zwierzatko.js`). Pomysł: chomik podjada z zapasów, gdy miska jest pusta.
 - Sen: po uwagach autora dostroić czas zabawy i snu (`CZAS_ZABAWY`, `SEN`).
