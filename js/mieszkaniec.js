@@ -1,15 +1,15 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI, malowanie } from "./gatunki.js?v=84";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=84";
-import { nowySen } from "./sen.js?v=84";
-import { SMAKOLYKI } from "./smakolyki.js?v=84";
-import { ZIARNA } from "./spizarnia.js?v=84";
-import { NA_ZIARENKO } from "./opieka.js?v=84";
-import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=84";
-import { KOPCE, listkiNaKolcach } from "./kopce.js?v=84";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=84";
-import { znajdzDroge, prosto } from "./drogi.js?v=84";
+import { GATUNKI, malowanie } from "./gatunki.js?v=85";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=85";
+import { nowySen } from "./sen.js?v=85";
+import { SMAKOLYKI } from "./smakolyki.js?v=85";
+import { ZIARNA } from "./spizarnia.js?v=85";
+import { NA_ZIARENKO } from "./opieka.js?v=85";
+import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=85";
+import { KOPCE, listkiNaKolcach } from "./kopce.js?v=85";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=85";
+import { znajdzDroge, prosto } from "./drogi.js?v=85";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -1659,7 +1659,8 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
           if (zabawki.gotowa) zacznijZabawke();
           else if (zabawki.zaprasza) zacznijStan("podziwia"); // jeszcze się czaruje
           else czas = 0;
-        } else if (co === "kopiec" && szukaZiarenka) zacznijSzukanie();
+        } else if (co === "kopiec" && KOPIEC.znika) { nowyStan("siedzi", 2); prosba = co; prosbaOd = 0; } // trociny właśnie się wymieniają: poczeka na nowy kopiec
+        else if (co === "kopiec" && szukaZiarenka) zacznijSzukanie();
         else if (m) skocz(m.droga(), m, () => zacznij(m));
         else if (co === "pije") { ochota.poidelko = 0; nowyStan("pije", 5); }
         else czas = 0;
@@ -1972,7 +1973,20 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       nowyStan("siedzi", 3);
     },
     // kopiec wraca do zwykłej wielkości (zabawka mogła go rozsypać na miarę poprzedniego zwierzątka)
-    ulozKopiec() { przesunKopiec(KOPIEC.x, KOPIEC.z, wysKopca(), rKopca()); },
+    // k: 0..1, przy wymianie trocin znika i usypuje się od nowa
+    ulozKopiec(k = 1) { przesunKopiec(KOPIEC.x, KOPIEC.z, wysKopca() * k, rKopca() * Math.max(0.05, Math.sqrt(k))); },
+    // Wychodzi z kopca przed wymianą trocin; wołane co klatkę, oddaje true, dopóki jeszcze w nim siedzi albo właśnie skacze.
+    zejdzZKopca() {
+      if (stan === "szuka") {
+        if (szuk.u < SZUKANIE.wtyka) { szuk = null; zw.grupa.rotation.x = zw.grupa.rotation.z = 0; nowyStan("siedzi", 5); return false; }
+        if (szuk.u > SZUKANIE.wierci && szuk.u < SZUKANIE.wychodzi) szuk.u = SZUKANIE.wychodzi;
+        return true;
+      }
+      if (skok) return miejsce === MIEJSCA.kopiec || skok.nowe === MIEJSCA.kopiec || !!skok.nurek;
+      if (miejsce !== MIEJSCA.kopiec) return false;
+      wyskocz(() => nowyStan("siedzi", 5), true);
+      return true;
+    },
     // pobudka: jeszcze chwilę leży, a potem wyskakuje z domku jak po zwykłej drzemce
     wstan() { if (stan === "spi") { radosc = 3; nowyStan("spi", 1.2); } },
     ziewnij() { if (bezczynny() && !skok && !miejsce) zacznijStan("ziewa"); },

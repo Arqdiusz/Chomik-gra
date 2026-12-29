@@ -1,8 +1,8 @@
 // Wymiana trocin: przyjazny „smrodek” nad klatką, a po dotknięciu przycisku magiczny wir i świeże trociny jak konfetti.
 // Zasady (kiedy trociny są stare, ile serduszek) są w js/opieka.js. Zawijasy to jedno polecenie rysowania, płatki drugie.
 import * as T from "../vendor/three.min.js";
-import { wys, BARWY_TROCIN, POL, GLEB } from "./klatka.js?v=84";
-import { ISKRA, KROPKA, GWIAZDKA } from "./magia.js?v=84";
+import { wys, BARWY_TROCIN, POL, GLEB } from "./klatka.js?v=85";
+import { ISKRA, KROPKA, GWIAZDKA } from "./magia.js?v=85";
 
 const { smoothstep, lerp, clamp } = T.MathUtils, los = (a, b) => a + Math.random() * (b - a);
 const STARE = new T.Color(0xcfc79a), SWIEZE = new T.Color(0xffffff); // stare trociny są tylko lekko przygaszone
@@ -49,7 +49,7 @@ function zawijasy() {
   return m;
 }
 
-// { magia, trociny: { sciolka, platki } z klatka.js, znikaja(), puf(), gotowe() }
+// trociny: { sciolka, platki } z klatka.js
 export function nowaWymiana(scena, { magia, trociny }) {
   const smrodek = zawijasy(), u = smrodek.material.uniforms, WSZYSTKIE = trociny.platki.count;
   const lataja = new T.InstancedMesh(new T.SphereGeometry(1, 6, 4), new T.MeshStandardMaterial({ roughness: 1 }), PLATKOW);
@@ -100,6 +100,7 @@ export function nowaWymiana(scena, { magia, trociny }) {
   }
   return {
     get trwa() { return !!czar; },
+    // kiedy: { czekaj(): true, dopóki zwierzątko wychodzi z kopca, kopiec(0..1): jego wielkość, puf(), dzyn() }
     zacznij(kiedy) {
       if (czar) return;
       czar = { t: 0, kiedy };
@@ -111,16 +112,18 @@ export function nowaWymiana(scena, { magia, trociny }) {
       if (!czar) stare += ((czekaja ? 1 : 0) - stare) * Math.min(1, dt * 1.5);
       u.t.value += dt;
       u.moc.value += ((czar ? 1 : czekaja ? moc : 0) - u.moc.value) * Math.min(1, dt * 3);
-      if (czar) {
+      if (czar && (czar.t > 0 || !czar.kiedy.czekaj())) {
         const przed = czar.t, t = (czar.t += dt), minelo = (c) => przed < c && t >= c;
         u.wir.value = clamp(t / 1.5, 0, 1);
         if (t < PUF) {
           iskrzy(t, dt);
           platki.count = Math.round(WSZYSTKIE * (1 - smoothstep(t, 0.1, 1.1)));
+          if (przed < 1.1) czar.kiedy.kopiec(1 - smoothstep(t, 0.1, 1.1));
         } else {
           if (minelo(PUF)) { rozrzuc(true); wybuch(); czar.kiedy.puf(); }
           stare = 1 - smoothstep(t, PUF + 0.7, DZYN);
           platki.count = Math.round(WSZYSTKIE * smoothstep(t, PUF + 0.8, DZYN));
+          if (przed < DZYN) czar.kiedy.kopiec(smoothstep(t, PUF + 0.6, DZYN));
         }
         lataja.visible = true;
         plataj(t);
