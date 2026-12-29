@@ -7,6 +7,7 @@ import { SMAKOLYKI } from "./smakolyki.js?v=80";
 import { ZIARNA } from "./spizarnia.js?v=80";
 import { NA_ZIARENKO } from "./opieka.js?v=80";
 import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=80";
+import { KOPCE, listkiNaKolcach } from "./kopce.js?v=80";
 import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=80";
 import { znajdzDroge, prosto } from "./drogi.js?v=80";
 
@@ -35,7 +36,7 @@ const KAPIEL = { myje: 3, drapie: 1.9, kreci: 2, plecki: 4.2, turla: 3.6, fikole
 const WYGLUPY = ["kreci", "plecki", "turla", "fikolek", "wywrotka"];
 
 export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "chomik", etap = 0, opieka, zabawki = null }) {
-  const { poidelko, miska, toaleta, przesunKopiec, kolowrotek } = klatka, sen = nowySen(scena);
+  const { poidelko, miska, toaleta, przesunKopiec, ustawKopiec, kolowrotek } = klatka, sen = nowySen(scena);
   let ostatniChlap = null;
   let zw, stan = "siedzi", czas = 2, poCelu = null, radosc = 0, blisko = false;
   let miejsce = null, skok = null; // gdzie teraz jest (kuweta, wanienka, kopiec) i ewentualny skok
@@ -107,7 +108,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
         // staje kawałek od kopca, żeby miał z czego skoczyć: jak najbliżej miejsca, z którego idzie
         const a0 = Math.atan2(p.x - KOPIEC.x, p.z - KOPIEC.z), R = KOPIEC.r + 13 * zw.skala;
         // raz nurkuje, a raz szuka ziarenka: wtedy staje od strony gracza, żeby kopiec go nie zasłaniał
-        szukaZiarenka = !!zw.wspina && Math.random() < (szukaZiarenka ? 0.35 : 0.6);
+        szukaZiarenka = !!zw.wspina && KOPIEC.rodzaj !== "gniazdko" && Math.random() < (szukaZiarenka ? 0.35 : 0.6);
         if (szukaZiarenka) {
           const ak = Math.atan2(kamera.x - KOPIEC.x, kamera.z - KOPIEC.z), od = ak + Math.max(-1.15, Math.min(1.15, roznica(a0, ak)));
           for (let i = 0; i < 14; i++) {
@@ -181,6 +182,8 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     zw.grupa.rotation.order = "YXZ";
     if (stary) zw.grupa.rotation.copy(stary.rotation);
     // kopiec rośnie razem ze zwierzątkiem; większy odsuwa się od ścian i przedmiotów
+    ustawKopiec(new URLSearchParams(location.search).get("kopiec") ?? GATUNKI[g].kopiec);
+    listki = null;
     const q = { x: KOPIEC.x, z: KOPIEC.z };
     trzymajKopiec(q);
     if (miejsce === MIEJSCA.kopiec && !skok) Object.assign(p, q);
@@ -192,7 +195,26 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   }
 
   // ── Kopiec ──
-  const rKopca = () => 31 * zw.skala, wysKopca = () => 20 * zw.skala;
+  const rKopca = () => KOPCE[KOPIEC.rodzaj].r * zw.skala, wysKopca = () => KOPCE[KOPIEC.rodzaj].h * zw.skala;
+  let listki = null, zListkami = 0; // jeż wychodzi z kupki z listkami na kolcach i po chwili je gubi
+  function ruchListkow(dt) {
+    if (stan === "kopiec") zListkami = 14;
+    if (!listki) {
+      let kosci;
+      zw.grupa.traverse((o) => { kosci ??= o.skeleton?.bones; });
+      if (!kosci) return;
+      listki = listkiNaKolcach();
+      listki.position.set(0, 10.4, 0.5);
+      kosci[1].add(listki); // staw piersi
+    }
+    zListkami = Math.max(0, zListkami - dt);
+    listki.children.forEach((l, i) => {
+      l.userData.s ??= l.scale.x;
+      const ile = T.MathUtils.smoothstep(zListkami, i * 2.5, i * 2.5 + 0.4);
+      l.visible = ile > 0;
+      l.scale.setScalar(l.userData.s * ile || 0.001);
+    });
+  }
   function trzymajKopiec(q) {
     const r = rKopca() * 0.75;
     for (let i = 0; i < 4; i++) {
@@ -893,6 +915,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
           const m = rKopca() * 0.85, x = los(-1, 1) * (POL - m), z = los(-1, 1) * (GLEB - m), d = Math.hypot(x - p.x, z - p.z);
           if (d > 26 && d < 75 && wolne(x, z, m)) k.cel = [x, z];
         }
+        if (!KOPCE[KOPIEC.rodzaj].wedruje) k.cel = [p.x, p.z]; // gniazdko stoi w miejscu, tylko się buja
         k.cel ??= [0, 0];
         k.kat = null;
       }
@@ -924,13 +947,13 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       p.x += (odsuniety.x - p.x) * ile;
       p.z += (odsuniety.z - p.z) * ile;
       if (Math.random() < dt * k.v * 1.5) drobinki.sypnij(p.x - Math.sin(k.kat) * rKopca() * 0.45 + los(-5, 5), wys(p.x, p.z) * 0.7, p.z - Math.cos(k.kat) * rKopca() * 0.45 + los(-5, 5), { kierunek: k.kat + Math.PI, rozrzut: 0.9, sila: 9 });
-      if (d < 3 || k.t > 7) {
+      if ((d < 3 && (KOPCE[KOPIEC.rodzaj].wedruje || k.t > (k.szybko ? 0.5 : 1.8))) || k.t > 7) {
         if (k.szybko) radosc = 1.6;
         Object.assign(k, { faza: "glowka", t: 0, ile: k.szybko ? 3 : los(1.6, 2.8), v: 0, szybko: false });
       }
       obroc(doKamery, dt);
     } else {
-      glKu = 13 * s;
+      glKu = (KOPCE[KOPIEC.rodzaj].glowka ?? 13) * s;
       if (k.t - dt === 0) syp(12, 13);
       obroc(blisko ? przodem + 0.2 : doKamery, dt);
       if (k.t > k.ile) {
@@ -945,7 +968,10 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       gl += vGl * (dt / 2);
     }
     const h = wysKopca() + (k.faza === "jedzie" ? Math.sin(t * 14) * 0.5 * Math.min(1, k.v / 8) : -1);
-    przesunKopiec(p.x, p.z, KOPIEC.h + (h - KOPIEC.h) * Math.min(1, dt * 6));
+    const kreciSie = !KOPCE[KOPIEC.rodzaj].wedruje && k.faza === "jedzie" ? 1 : 0;
+    KOPIEC.buja = (KOPIEC.buja ?? 0) * Math.exp(-dt * 3) + kreciSie * Math.cos(t * 11) * dt * 1.1;
+    if (kreciSie && Math.random() < dt * 5) syp(1, 9);
+    przesunKopiec(p.x, p.z, KOPIEC.h + (h * (1 + kreciSie * 0.07 * Math.sin(t * 17)) - KOPIEC.h) * Math.min(1, dt * 6));
     p.y = wys(p.x, p.z) - gl;
   }
 
@@ -992,6 +1018,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     if (u > S.wtyka && !N.wpadl) { N.wpadl = 1; sypnij(16, 26 * k, { sila: 11 }); }
     if (wbity > 0.8 && Math.random() < dt * 26) sypnij(1, 30 * k, { sila: 12, kierunek: N.kat, rozrzut: 0.9 }); // odgarnia trociny za siebie
     if (u > S.wierci && !N.kopal) { N.kopal = 1; opieka.kopal(); }
+    if (u > S.wierci + 0.8) zListkami = 14;
     if (u > S.wychodzi + 0.2 && !N.wyszedl) { N.wyszedl = 1; sypnij(20, 24 * k, { sila: 14, kierunek: N.kat, rozrzut: 1.2 }); radosc = 0.8; }
     if (!zabawki?.kopiec) przesunKopiec(KOPIEC.x, KOPIEC.z, N.h * (1 + wbity * (0.05 + 0.035 * Math.sin(t * 18))));
     if (u > S.koniec) {
@@ -1005,20 +1032,20 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   // ── Nurkowanie w kopiec ──
   // Długi skok główką w dół; główka wpada w trociny, a kuperek zwykle jeszcze chwilę wystaje i macha łapkami.
   function zaplanujNurka(a, c) {
-    const k = zw.skala, dl = Math.hypot(c.x - a.x, c.z - a.z) || 1, lot = 0.4 + dl * 0.004, pupa = Math.random() < 0.7 ? los(0.9, 1.4) : 0.08, wsuw = 0.34;
-    return { k, dl, lot, pupa, wsuw, ile: lot + pupa + wsuw, kx: (c.x - a.x) / dl, kz: (c.z - a.z) / dl, kat: Math.atan2(c.x - a.x, c.z - a.z), y0: a.y, szczyt: wys(c.x, c.z), h: zabawki?.kopiec ? KOPIEC.h : wysKopca(), wpadl: 0 };
+    const k = zw.skala, dl = Math.hypot(c.x - a.x, c.z - a.z) || 1, lot = 0.4 + dl * 0.004, pupa = Math.random() < 0.7 ? los(0.9, 1.4) : 0.08, wsuw = 0.34, ogon = zw.dlugiOgon ? 1.5 : 0; // ogonek myszki sterczy jeszcze chwilę, zanim i on zniknie
+    return { k, dl, lot, pupa, wsuw, ogon, ile: lot + pupa + wsuw + ogon, kx: (c.x - a.x) / dl, kz: (c.z - a.z) / dl, kat: Math.atan2(c.x - a.x, c.z - a.z), y0: a.y, szczyt: wys(c.x, c.z), h: zabawki?.kopiec ? KOPIEC.h : wysKopca(), wpadl: 0 };
   }
   function nurkuj(s, u, dt, t, ku) {
     const { smoothstep } = T.MathUtils, N = s.nurek, { k } = N, a = s.z0, r = zw.grupa.rotation, w = u * N.ile, HC = 7 * k; // HC: środek ciałka nad łapkami
     const KAT = 1.12, sr = [N.dl - Math.cos(KAT) * 11 * k, N.szczyt + 4.5 * k]; // środek ciałka, gdy główka jest już w trocinach
-    const l = Math.min(1, w / N.lot), q = Math.max(0, Math.min(1, (w - N.lot) / N.pupa)), g = smoothstep(w, N.lot + N.pupa, N.ile);
+    const l = Math.min(1, w / N.lot), q = Math.max(0, Math.min(1, (w - N.lot) / N.pupa)), g = smoothstep(w, N.lot + N.pupa, N.ile - N.ogon), og = N.ogon ? smoothstep(w, N.ile - 0.5, N.ile) : 0;
     let d = sr[0] * l, y = N.y0 + HC + (sr[1] - N.y0 - HC) * l + 4 * l * (1 - l) * 11 * k, pochyl = -0.32 * smoothstep(l, 0, 0.2) + (KAT + 0.32) * smoothstep(l, 0.25, 1);
     ku.lot = 0.8 * (1 - l);
     ku.ciag = l < 1 ? smoothstep(l, 0.2, 0.6) : 0;
     r.y = N.kat;
     r.z = 0;
     if (l === 1) {
-      const szarp = Math.sin(t * 21) * Math.min(1, q * 6) * (1 - g * 0.6), wglab = q * 3 * k + g * 21 * k;
+      const szarp = Math.sin(t * 21) * Math.min(1, q * 6) * (1 - g * 0.6), wglab = q * 3 * k + (g * 21 + og * 24) * k;
       pochyl += 0.12 * q + 0.2 * g + Math.sin(t * 10.5) * 0.07 * (1 - g);
       r.y += szarp * 0.13;
       r.z = szarp * 0.2;
@@ -1817,6 +1844,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       naprowadz = null;
     }
     zw.grupa.visible = !ukryte;
+    if (KOPIEC.rodzaj === "liscie") ruchListkow(dt);
     zw.puszek(swiat.wlos - swiat.wlos * T.MathUtils.smoothstep(swiat.kamera.distanceTo(p) / zw.skala, 130, 300)); // włoski tylko z bliska
     sen(dt, t, poza.spi > 0.8, p.x + Math.sin(r.y) * 14 * zw.skala, p.y + 11 * zw.skala, p.z + Math.cos(r.y) * 14 * zw.skala, zw.skala);
     poidelko.ruch(dt, t, poza.pije > 0.8);

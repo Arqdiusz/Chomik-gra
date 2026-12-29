@@ -959,7 +959,7 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
   grupa.updateMatrixWorld(true);
   const pyszczek = jezyk.getWorldPosition(v3());
   return {
-    grupa, poza, pyszczek, skala, wysokosc: 25 * skala, obrys: g.obrys ?? [[-4, 7.5], [11.5, 7.5]],
+    grupa, poza, pyszczek, skala, dlugiOgon: ogonek.length > 0, wysokosc: 25 * skala, obrys: g.obrys ?? [[-4, 7.5], [11.5, 7.5]],
     // włoski rysowane tylko z bliska: 0 = wcale, 1 = wszystkie warstwy
     puszek(ile) {
       for (const w of wlos) {

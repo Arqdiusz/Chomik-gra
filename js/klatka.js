@@ -1,5 +1,6 @@
 // Sceneria: łąka z drzewami i krzakami, kolorowa kuweta, trociny z kopcem,
 // domek (domki.js) i poidełko. Resztę ustawia dodatki.js.
+import { KOPCE, PROFILE, przebierz } from "./kopce.js?v=80";
 import * as T from "../vendor/three.min.js";
 import { DOMKI } from "./domki.js?v=80";
 import { zbudujDodatki, KUWETA, MISKA } from "./dodatki.js?v=80";
@@ -11,14 +12,14 @@ export const POIDLO = { x: POL - 1, z: 4 };
 export const PRZESZKODY = [ // x, z, promień
   [-68, -34, 19], [62, -41, 16], [-6, 43, 10], [-74, 34, 15], [60, 28, 17],
 ];
-export const KOPIEC = { x: -4, z: -26, r: 20, h: 13 }; // górka trocin; wędruje, gdy zwierzątko jest w środku, i rośnie razem z nim
+export const KOPIEC = { x: -4, z: -26, r: 20, h: 13, rodzaj: "trociny" }; // górka trocin; wędruje, gdy zwierzątko jest w środku, i rośnie razem z nim
 export { KUWETA, WANIENKA, KOLO, DOMEK } from "./dodatki.js?v=80";
 export const BARWY_TROCIN = { ...TROCINY.naturalne[1] }; // kolory aktualnie wsypanych trocin
 // wysokość trocin w danym miejscu
 export function wys(x, z) {
   const d = Math.hypot(x - KOPIEC.x, (z - KOPIEC.z) * 1.15) / KOPIEC.r;
   const fale = 0.5 + 0.35 * Math.sin(x * 0.21 + z * 0.13) + 0.35 * Math.sin(z * 0.3 - x * 0.09);
-  return fale + (d < 1 ? KOPIEC.h * Math.cos((d ** 1.55 * Math.PI) / 2) ** 2 : 0);
+  return fale + (d < 1 ? KOPIEC.h * PROFILE[KOPIEC.rodzaj](d) : 0);
 }
 const mat = (color, inne = {}) => new T.MeshStandardMaterial({ color, roughness: 0.8, ...inne });
 
@@ -135,8 +136,10 @@ export function zbudujKlatke(scena) {
   const pp = sciolka.attributes.position, pn = sciolka.attributes.normal, barwy = [];
   const jasny = new T.Color(), ciemny = new T.Color(), barwa = new T.Color(), nor = new T.Vector3();
   const cien = new Float32Array(pp.count).fill(1); // przyciemnienie przy rzeczach i brzegu
-  const kolory = new T.BufferAttribute(new Float32Array(pp.count * 3), 3), DOL = new T.Color(), GORA = new T.Color(), szum = [];
+  const kolory = new T.BufferAttribute(new Float32Array(pp.count * 3), 3), DOL = new T.Color(), GORA = new T.Color(), SPOD = new T.Color(), szum = [];
   const barwyKopca = () => {
+    const { dol, gora } = KOPCE[KOPIEC.rodzaj];
+    if (dol) return void (DOL.set(dol), GORA.set(gora));
     DOL.set(BARWY_TROCIN.ciemny).multiplyScalar(0.72);
     GORA.set(BARWY_TROCIN.jasny).lerp(barwa.set(0xffffff), 0.4);
   };
@@ -151,7 +154,8 @@ export function zbudujKlatke(scena) {
     // kopiec jest ciemniejszy u podnóża i jaśniejszy na czubku, żeby było go widać z daleka
     const d = Math.hypot(x - KOPIEC.x, (z - KOPIEC.z) * 1.15) / KOPIEC.r;
     barwa.fromArray(barwy, i * 3);
-    if (d < 1.1) barwa.lerp(DOL, 0.55 * Math.max(0, 1 - Math.abs(d - 0.82) / 0.28)).lerp(GORA, 0.8 * Math.max(0, 1 - d / 0.6));
+    if (KOPCE[KOPIEC.rodzaj].dol) barwa.lerp(SPOD.copy(DOL).lerp(GORA, Math.max(0, 1 - d)), 1 - T.MathUtils.smoothstep(d, 0.9, 1));
+    else if (d < 1.1) barwa.lerp(DOL, 0.55 * Math.max(0, 1 - Math.abs(d - 0.82) / 0.28)).lerp(GORA, 0.8 * Math.max(0, 1 - d / 0.6));
     barwa.multiplyScalar(cien[i]).toArray(kolory.array, i * 3);
   };
   for (let i = 0; i < pp.count; i++) {
@@ -178,6 +182,7 @@ export function zbudujKlatke(scena) {
     o.position.set(x, wys(x, z) + 0.15, z);
     o.rotation.set(f.rx, f.ry, f.rz);
     o.scale.set(f.sx, 0.28, f.sz);
+    if (KOPIEC.rodzaj !== "trociny" && (i < NA_KOPCU || Math.hypot(x - KOPIEC.x, (z - KOPIEC.z) * 1.15) < KOPIEC.r * 0.97)) o.scale.setScalar(0); // gniazdko i liście mają własne przebranie
     o.updateMatrix();
     platki.setMatrixAt(i, o.matrix);
   };
@@ -227,6 +232,7 @@ export function zbudujKlatke(scena) {
     kolory.clearUpdateRanges();
     kolory.needsUpdate = true;
   }
+  let przebranie = null;
   // przesuwa kopiec; przelicza tylko trociny w starym i nowym miejscu
   function przesunKopiec(x, z, h = KOPIEC.h, pr = KOPIEC.r) {
     const s = { ...KOPIEC }, r = Math.max(KOPIEC.r, pr) + 2;
@@ -245,6 +251,18 @@ export function zbudujKlatke(scena) {
       if (i < NA_KOPCU || (f.x > x0 && f.x < x1 && f.z > z0 && f.z < z1)) polozPlatek(i);
     }
     platki.instanceMatrix.needsUpdate = true;
+    przebranie?.ulozNa(KOPIEC, wys);
+  }
+  // Górka zależy od zwierzątka: trociny chomika, gniazdko myszki, liście jeża (KOPCE w kopce.js)
+  function ustawKopiec(rodzaj = "trociny") {
+    if (rodzaj === KOPIEC.rodzaj) return;
+    przebranie?.usun();
+    KOPIEC.rodzaj = rodzaj;
+    przebranie = rodzaj === "trociny" ? null : przebierz(rodzaj, scena);
+    KOPIEC.sypnij = przebranie?.sypnij;
+    KOPIEC.ruch = przebranie && ((dt) => przebranie.ruch(dt, wys));
+    barwyKopca();
+    przesunKopiec(KOPIEC.x, KOPIEC.z);
   }
 
   // ── Domek: jeden z DOMKI, można go podmienić w trakcie gry ──
@@ -311,7 +329,7 @@ export function zbudujKlatke(scena) {
   const zaslony = [];
   const dodatki = zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, postawDomek });
   const miska = { ...MISKA, ustawPoziom: dodatki.ustawKarme };
-  return { poidelko, miska, zaslony, toaleta: dodatki.toaleta, kolowrotek: dodatki.kolowrotek, kratka, przesunKopiec, cienPrzyRzeczach, postawDomek, dodatki };
+  return { poidelko, miska, zaslony, toaleta: dodatki.toaleta, kolowrotek: dodatki.kolowrotek, kratka, przesunKopiec, ustawKopiec, cienPrzyRzeczach, postawDomek, dodatki };
 }
 
 // Drzewa, krzaki, pagórki i chmurki dookoła klatki.

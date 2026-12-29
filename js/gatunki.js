@@ -268,6 +268,7 @@ const cialkoMyszki = {
 };
 const bialaMyszka = {
   nazwy: ["Myszątko", "Mała myszka", "Biała myszka"],
+  kopiec: "gniazdko",
   skala: [0.4, 0.5, 0.6],
   glowaSkala: [1.2, 1.08, 1],
   bryla: cialkoMyszki,
