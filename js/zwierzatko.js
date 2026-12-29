@@ -2,10 +2,10 @@
 // łapki stawiane na ziemi i drobne ruchy (oddech, uszy, wąsy, rozglądanie się).
 // Wygląd bierze z opisu w gatunki.js. Przód to +z, ziemia to y = 0.
 import * as T from "../vendor/three.min.js";
-import { skoraMat, warstwy } from "./futerko.js?v=79";
-import { noweZycie } from "./zycie.js?v=79";
-import { zbudujBryle, STAWY } from "./bryla.js?v=79";
-import { nadgryziony, kesNaGryzy, wymiary, szerokosc, material as smakMat } from "./smakolyki.js?v=79";
+import { skoraMat, warstwy } from "./futerko.js?v=80";
+import { noweZycie } from "./zycie.js?v=80";
+import { zbudujBryle, maluj, STAWY } from "./bryla.js?v=80";
+import { nadgryziony, kesNaGryzy, wymiary, szerokosc, material as smakMat } from "./smakolyki.js?v=80";
 
 const OKO = 0x2b1a1c, SUS = 0.75; // o tyle dłuższy jest krok w galopie
 const { smoothstep, lerp, clamp } = T.MathUtils;
@@ -101,7 +101,7 @@ const okoGeo = (teczowka) => {
   return g;
 };
 
-export function zbudujZwierzatko(g, etap) {
+export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczenie, patrz malowanie() w gatunki.js
   g = { ...g, ...g.etapy?.[etap] };
   const skala = g.skala[etap], H = g.biodra;
   // miejsca stawów wzdłuż kręgosłupa
@@ -448,6 +448,16 @@ export function zbudujZwierzatko(g, etap) {
   chrupka.visible = false;
   cialo.add(chrupka);
   grupa.scale.setScalar(skala);
+
+  // przemalowanie na inne umaszczenie (null wraca do zwykłego): skóra i powieki
+  let pomalowany = false;
+  function pomaluj(m) {
+    if (!bryla || (!m && !pomalowany)) return;
+    pomalowany = !!m;
+    maluj(bryla.geo, m?.kolor ?? g.bryla.kolor);
+    for (const [o] of powieki) o.material.color.set(m?.powieki ?? g.powieki);
+  }
+  pomaluj(masc);
 
   // ── Ruch ──
   const dlugoscKroku = (krok, galop) => g.krok * lerp(0.75, 1.05, krok) * (1 + SUS * galop); // wolniej = krótsze kroczki
@@ -902,6 +912,7 @@ export function zbudujZwierzatko(g, etap) {
     wspina: bryla && { doBarku: g.bryla.bark[2] - BIODRA_Z, biodra: [H, BIODRA_Z + (g.przesun ?? 0)], przod: [rece.stopa[0], 0.6, rece.stopa[1] + BIODRA_Z + (g.przesun ?? 0)], tyl: [rece.tyl[0], 0.75, rece.tyl[1] + BIODRA_Z + (g.przesun ?? 0)] },
     krokZaDroge: (droga, galop = 0, krok = 1) => (droga / ((bryla ? dlugoscKroku(krok, galop) : g.krok * (1 + SUS * galop)) * skala)) * Math.PI * 2, // faza chodu z przebytej drogi, żeby łapki się nie ślizgały
     ugnij: (sila = 1) => (spr.ugiecie.v -= 3 * sila), // lądowanie, podskok z radości
+    pomaluj,
     usun() {
       grupa.removeFromParent();
       grupa.traverse((o) => {

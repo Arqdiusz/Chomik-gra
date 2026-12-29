@@ -37,7 +37,7 @@ Etapy: 0 maluszek, 1 podrostek, 2 dorosły. Mają osobne wpisy, więc zmiana mus
 | `czub`, `ucho` | loczki i uszy |
 | `gardlo` | jak miękko bródka i policzki przechodzą w pierś: teraz 3,5; mniej = ostrzejsze odcięcie |
 | `faldaGardla` | ciemniejszy cień w fałdce pod bródką: teraz 0,1; 0 = brak |
-| `kolor(...)` | kolor każdego punktu skóry: strzałka, biel, kropki na policzkach |
+| `malarz()` i `UMASZCZENIA` | kolor każdego punktu skóry: strzałka, biel, kropki na policzkach; umaszczenia do wyboru w sklepiku |
 
 ### Wpisy w `opis` (czyli w `chomik`)
 | Wpis | Co to jest |

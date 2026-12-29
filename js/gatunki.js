@@ -14,6 +14,69 @@ const plamka = (a, b) => Math.exp(-(a * a) - b * b);
 // Tu układ jest „na stojąco”: ziemia y = 0, przód +z; druga strona ciała to odbicie.
 const plynnie = (c, kolor, ile) => c.lerp(kolor, Math.min(1, Math.max(0, ile)));
 const KOLORY = { futro: new T.Color(0xf9a54a), grzbiet: new T.Color(0xe0832f), biel: new T.Color(0xfffaf0), roz: new T.Color(0xffa3b5), kropka: new T.Color(0xff9aae), buzia: new T.Color(0xb04a58) };
+// Malowanie skóry. Umaszczenie pierwszego chomika autora: biała strzałka na czole, biały pyszczek, policzki i brzuszek, pomarańczowy grzbiet.
+// Inne umaszczenia (UMASZCZENIA) to te same miejsca w innych barwach, czasem z dodatkowym wzorem `wzor`.
+const malarz = (K, wzor) => {
+  const uszko = K.futro.clone().lerp(K.grzbiet, 0.5), k = new T.Color();
+  const skora = (c, x, y, z, czesc, glebia, gl) => {
+    const bok = Math.abs(x);
+    if (czesc === "dlon" || czesc === "stopa") return c.copy(K.roz);
+    if (czesc === "jama") return plynnie(c.copy(K.buzia), K.roz, smoothstep(z, 12, 12.9) * 0.6);
+    if (czesc === "ucho") return plynnie(c.copy(uszko), K.roz, smoothstep(-glebia, -0.35, -0.1));
+    if (czesc === "ogon") return c.copy(K.roz).lerp(K.biel, 0.45);
+    // tułów: granica bieli na bokach lekko faluje
+    const granica = 5.6 + 0.5 * Math.sin(z * 0.75 + 0.6) + 2.4 * smoothstep(z, 2, 6);
+    c.copy(K.futro).lerp(K.grzbiet, smoothstep(y, 8.5, 13.5) * 0.9 * (1 - 0.5 * smoothstep(z, 3, 8)));
+    plynnie(c, K.biel, Math.max(smoothstep(granica - y, -0.55, 0.55), czesc === "ramie" ? smoothstep(6.6 - y, -0.5, 0.6) : 0));
+    if (gl) {
+      const gy = y - 13.2, gz = z - 7.2;
+      k.copy(K.futro).lerp(K.grzbiet, 0.9 * smoothstep(gy, 0.6, 4.2) * (1 - 0.35 * smoothstep(gz, 1.5, 4)));
+      // strzałka: szeroka nad noskiem, zwęża się ku czubkowi główki
+      const szer = 0.35 + 1.55 * (1 - smoothstep(gy, -0.4, 4.9)), strzalka = smoothstep(szer - bok, -0.3, 0.3) * smoothstep(gz, -1.2, 0.6) * (1 - smoothstep(gy, 4.7, 5.6));
+      const linia = -1.15 + 0.75 * plamka((bok - 5) / 1.7, 0) + 2.1 * smoothstep(gz, 3.1, 4.6);
+      plynnie(k, K.biel, Math.max(strzalka, smoothstep(linia - gy, -0.25, 0.3) * smoothstep(gz, -3.2, -1.8)));
+      plynnie(k, K.kropka, 0.8 * smoothstep(1.3 - Math.hypot((bok - 4.75) / 1.05, (gy + 1.7) / 0.82), 0, 0.75) * smoothstep(gz, 0, 1.6));
+      c.lerp(k, gl);
+    }
+    return c;
+  };
+  if (!wzor) return skora;
+  return (c, x, y, z, czesc, glebia, gl) => {
+    skora(c, x, y, z, czesc, glebia, gl);
+    if (czesc !== "dlon" && czesc !== "stopa" && czesc !== "jama" && czesc !== "ogon") wzor(c, x, y, z, czesc, glebia, K);
+    return c;
+  };
+};
+// Łaty: owale na skórze [x, y, z, promień] o lekko falującym brzegu; po lewej i prawej różne.
+const LATY = [[5.5, 15, -9, 6.2], [-6.5, 10, -3, 4.6], [-2, 16, -11, 4], [5, 16.5, 9, 4.3], [-4.8, 19.5, 4.5, 3.6], [4.8, 19.5, 4.5, 3], [0, 9, -16, 3.5]];
+const laty = (c, x, y, z, czesc, glebia, K) => {
+  let ile = 0;
+  for (const [a, b, d, r] of LATY) ile = Math.max(ile, smoothstep(r + 0.45 * Math.sin(x * 1.3 + y) * Math.sin(z * 1.1 - y * 0.7) - Math.hypot(x - a, y - b, z - d), -0.35, 0.35));
+  if (czesc === "ucho") ile *= 1 - smoothstep(-glebia, -0.35, -0.1); // wnętrze uszka zostaje różowe
+  plynnie(c, K.lata, ile);
+};
+// Biały pas dookoła brzuszka i grzbietu.
+const pas = (c, x, y, z, czesc, glebia, K) => {
+  if (czesc === "tulow") plynnie(c, K.biel, smoothstep(2.9 - Math.abs(z + 3 + 0.35 * Math.sin(y * 0.9)), -0.35, 0.35) * (1 - smoothstep(z, 0.5, 2)));
+};
+// Umaszczenia do wyboru w sklepiku; pierwsze jest na start i nic nie kosztuje. Nowe = nowy wpis tutaj.
+// `futro` boki, `grzbiet` wierzch, `powieki` = kolor futerka nad okiem.
+export const UMASZCZENIA = {
+  rudasek: { nazwa: "Rudasek" },
+  smietanka: { nazwa: "Śmietanka", futro: 0xffe2b4, grzbiet: 0xf5c98d, powieki: 0xf8d09a },
+  czekoladka: { nazwa: "Czekoladka", futro: 0xb0714a, grzbiet: 0x84502f, powieki: 0x9a603c },
+  popiolek: { nazwa: "Popiołek", futro: 0xbdb6c2, grzbiet: 0x8f8899, powieki: 0xa59eae },
+  latek: { nazwa: "Łatek", futro: 0xfff6e8, grzbiet: 0xfdeedb, powieki: 0xfbefdd, lata: 0xe8913c, wzor: laty },
+  pandzik: { nazwa: "Pandzik", futro: 0x6a5862, grzbiet: 0x4a3c46, powieki: 0x58474f, wzor: pas },
+};
+// Barwy danego umaszczenia na danym etapie (młodsze są jaśniejsze); null dla pierwszego, bo tak pomalowana jest gotowa siatka.
+export function malowanie(klucz, etap) {
+  const u = UMASZCZENIA[klucz];
+  if (!u?.futro) return null;
+  const jasniej = (barwa) => new T.Color(barwa).lerp(KOLORY.biel, [0.06, 0.02, 0][etap]);
+  const K = { ...KOLORY, futro: jasniej(u.futro), grzbiet: jasniej(u.grzbiet), ...(u.lata && { lata: jasniej(u.lata) }) };
+  return { kolor: malarz(K, u.wzor), powieki: jasniej(u.powieki).getHex() };
+}
 // Pyszczek o długości `d` (0 = płaski, 1.2 autor odrzucił jako za długi). To samo `d` wpisz w `pyszczekDl` opisu zwierzątka.
 const pysk = (d) => ({
   pyszczek: [[[0, 12 + 0.6 * d, 10.8 - 1.2 * d], [2.5 + 0.6 * d, 2 + 0.5 * d, 2.3 + 1.1 * d]], [[0, 12.05, 10.8 + d], [2.35, 1.85, 2.3]]], // klin od czoła do noska
@@ -23,7 +86,7 @@ const pysk = (d) => ({
 // Ciałko z jednej bryły. `t` przysuwa tył do przodu (młodsze mają krótszy tułów), `d` to długość pyszczka.
 // `barwy` i `inne` nadpisują kolory i kształt.
 const cialko = (plik, { t = 0, d = 0.8 }, barwy, inne) => {
-  const K = { ...KOLORY, ...barwy }, uszko = K.futro.clone().lerp(K.grzbiet, 0.5), k = new T.Color();
+  const K = { ...KOLORY, ...barwy };
   return {
     plik, // gotowa siatka w siatki/; po zmianie kształtu lub kolorów uruchom siatki/zapisz.cjs
     barwy: K,
@@ -39,29 +102,7 @@ const cialko = (plik, { t = 0, d = 0.8 }, barwy, inne) => {
     biodro: [4.4, 6.8, -9 + t], kolano: [5.3, 4.3, -4.8 + t], kostka: [5.3, 1.5, -8.6 + t], stopa: [5.4, 0.75, -7 + t],
     ogon: [[0, 7.6, -14.9 + t], [0, 8.3, -16.1 + t], 1.1, 1.05],
     ucho: { srodek: [4.5, 18.1, 5], r: [2.2, 2.4], obrot: [-0.1, 0.42, -0.42] },
-    // Umaszczenie pierwszego chomika autora: biała strzałka na czole, biały pyszczek, policzki i brzuszek, pomarańczowy grzbiet.
-    kolor(c, x, y, z, czesc, glebia, gl) {
-      const bok = Math.abs(x);
-      if (czesc === "dlon" || czesc === "stopa") return c.copy(K.roz);
-      if (czesc === "jama") return plynnie(c.copy(K.buzia), K.roz, smoothstep(z, 12, 12.9) * 0.6);
-      if (czesc === "ucho") return plynnie(c.copy(uszko), K.roz, smoothstep(-glebia, -0.35, -0.1));
-      if (czesc === "ogon") return c.copy(K.roz).lerp(K.biel, 0.45);
-      // tułów: granica bieli na bokach lekko faluje
-      const granica = 5.6 + 0.5 * Math.sin(z * 0.75 + 0.6) + 2.4 * smoothstep(z, 2, 6);
-      c.copy(K.futro).lerp(K.grzbiet, smoothstep(y, 8.5, 13.5) * 0.9 * (1 - 0.5 * smoothstep(z, 3, 8)));
-      plynnie(c, K.biel, Math.max(smoothstep(granica - y, -0.55, 0.55), czesc === "ramie" ? smoothstep(6.6 - y, -0.5, 0.6) : 0));
-      if (gl) {
-        const gy = y - 13.2, gz = z - 7.2;
-        k.copy(K.futro).lerp(K.grzbiet, 0.9 * smoothstep(gy, 0.6, 4.2) * (1 - 0.35 * smoothstep(gz, 1.5, 4)));
-        // strzałka: szeroka nad noskiem, zwęża się ku czubkowi główki
-        const szer = 0.35 + 1.55 * (1 - smoothstep(gy, -0.4, 4.9)), strzalka = smoothstep(szer - bok, -0.3, 0.3) * smoothstep(gz, -1.2, 0.6) * (1 - smoothstep(gy, 4.7, 5.6));
-        const linia = -1.15 + 0.75 * plamka((bok - 5) / 1.7, 0) + 2.1 * smoothstep(gz, 3.1, 4.6);
-        plynnie(k, K.biel, Math.max(strzalka, smoothstep(linia - gy, -0.25, 0.3) * smoothstep(gz, -3.2, -1.8)));
-        plynnie(k, K.kropka, 0.8 * smoothstep(1.3 - Math.hypot((bok - 4.75) / 1.05, (gy + 1.7) / 0.82), 0, 0.75) * smoothstep(gz, 0, 1.6));
-        c.lerp(k, gl);
-      }
-      return c;
-    },
+    kolor: malarz(K),
     ...inne,
   };
 };

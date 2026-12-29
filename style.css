@@ -78,6 +78,8 @@ body:has(#trociny:not([hidden])) #zabawki,body:has(#trociny:not([hidden])) #magi
 @keyframes o-pyl{0%,44.500%{opacity:0;transform:scale(.3)}46%{opacity:1;transform:scale(1.2)}51%,100%{opacity:0;transform:translate(24px,-14px) scale(1.5)}}
 @media (prefers-reduced-motion:reduce){#obroc *{animation-play-state:paused!important;animation-delay:-4.800s!important}}
 @media (orientation:portrait){#obroc{display:block}}
+#stale .portret{width:100%;height:100%;border-radius:50%;object-fit:cover;background:#fff3e2;border:3px solid #fff;box-shadow:0 0 0 2px #ffb9c9;box-sizing:border-box}
+body.pozuje #dymki{display:none}
 .urzadzanie #potrzeby,.urzadzanie .dymek,.urzadzanie #trociny,.urzadzanie #nazwa{display:none}
 #stale{position:fixed;left:max(16px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:8px;z-index:1}
 #wybor img,.plama{width:64px;height:46px;object-fit:contain}

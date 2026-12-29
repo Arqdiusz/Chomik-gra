@@ -1,14 +1,14 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=79";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=79";
-import { nowySen } from "./sen.js?v=79";
-import { SMAKOLYKI } from "./smakolyki.js?v=79";
-import { ZIARNA } from "./spizarnia.js?v=79";
-import { NA_ZIARENKO } from "./opieka.js?v=79";
-import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=79";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=79";
-import { znajdzDroge, prosto } from "./drogi.js?v=79";
+import { GATUNKI, malowanie } from "./gatunki.js?v=80";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=80";
+import { nowySen } from "./sen.js?v=80";
+import { SMAKOLYKI } from "./smakolyki.js?v=80";
+import { ZIARNA } from "./spizarnia.js?v=80";
+import { NA_ZIARENKO } from "./opieka.js?v=80";
+import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=80";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=80";
+import { znajdzDroge, prosto } from "./drogi.js?v=80";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -171,13 +171,13 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     return { x: m.x + sx * c + sz * s + Math.sin(kat) * d, y: m.podloga, z: m.z - sx * s + sz * c + Math.cos(kat) * d };
   }
 
-  let numer = etap;
+  let numer = etap, umaszczenie = null;
   function ustawEtap(e, g = gatunek) {
     numer = e;
     gatunek = g;
     const stary = zw?.grupa;
     zw?.usun();
-    zw = zbudujZwierzatko(GATUNKI[g], e);
+    zw = zbudujZwierzatko(GATUNKI[g], e, malowanie(umaszczenie, e));
     zw.grupa.rotation.order = "YXZ";
     if (stary) zw.grupa.rotation.copy(stary.rotation);
     // kopiec rośnie razem ze zwierzątkiem; większy odsuwa się od ścian i przedmiotów
@@ -1536,7 +1536,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   let przodem = 0;
   // swiat: { kamera: Vector3, blisko, przodem } – skąd patrzymy i czy trwa zbliżenie
   function ruch(dt, t, swiat) {
-    blisko = swiat.blisko;
+    blisko = swiat.blisko || swiat.pozuje; // przy wyborze umaszczenia zachowuje się jak w zbliżeniu
     przodem = swiat.przodem;
     const doKamery = Math.atan2(swiat.kamera.x - p.x, swiat.kamera.z - p.z), r = zw.grupa.rotation;
     czas -= dt;
@@ -1838,7 +1838,19 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     get wspin() { return wspin; },
     get nudziSie() { return !skok && !miejsce && !poCelu && ["idzie", "siedzi", "wacha", "myje"].includes(stan) && zadbany(); },
     get worek() { return worek; },
-    ruch, ustawEtap, popros, ochota, idzDo, idzPic, idzJesc, nowyStan, losujCel,
+    ruch, ustawEtap, popros,
+    umaszcz(klucz) {
+      umaszczenie = klucz;
+      zw.pomaluj(malowanie(klucz, numer));
+    },
+    // staje do oglądania: wychodzi z domku, koła czy kopca i siada przodem
+    pozuj() {
+      prosba = null;
+      if (skok) return;
+      if (miejsce) return wyskocz(() => nowyStan("siedzi", 3.5), true);
+      poCelu = null;
+      nowyStan("siedzi", 3.5);
+    }, ochota, idzDo, idzPic, idzJesc, nowyStan, losujCel,
     pozycja: p,
     get chlap() { return ostatniChlap; },
     get wozi() { return !!bieg?.wozi; }, get zawrot() { return poza.zawrot; },
