@@ -1,4 +1,4 @@
-// Wybór zwierzątka: portret pod serduszkami rozwija portrety wszystkich. Mrugający wykrzyknik (pomysł autora) mówi, że któreś
+// Wybór zwierzątka: portret pod serduszkami rozwija portrety pozostałych. Mrugający wykrzyknik (pomysł autora) mówi, że któreś
 // z czekających czegoś potrzebuje; po rozwinięciu widać które i czego. Stan i losowe zdarzenia są w opieka.js, sama zamiana w gra.js.
 import { ZWIERZETA } from "./opieka.js?v=80";
 import { adresIkony, ikona } from "./ikony.js?v=80";
@@ -46,7 +46,7 @@ export function noweWybieranie({ opieka, graj, zamien, etapZ, przygotuj, naRozwi
     for (const p of portrety) {
       const co = czekaja.includes(p.kto) ? opieka.sprawa(p.kto) : null;
       ustawTwarz(p.twarz, p.kto);
-      p.b.classList.toggle("tutaj", p.kto === tu);
+      p.b.hidden = p.kto === tu; // obecne jest już na głównym portrecie
       p.uwaga.hidden = p.sprawa.hidden = !co;
       if (co) p.sprawa.src = adresIkony(OBRAZEK[co]);
       p.b.setAttribute("aria-label", ZWIERZAKI[p.kto].nazwa + (co ? `, ${POTRZEBA[co]}` : ""));

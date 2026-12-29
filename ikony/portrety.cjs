@@ -28,11 +28,15 @@ const ADRES = process.argv[2] ?? "http://127.0.0.1:8794/";
       z.width = z.height = R;
       z.getContext("2d").drawImage(r.domElement, 0, 0);
       x.imageSmoothingQuality = "high";
-      if (!wytnij) x.drawImage(z, 0, 0, W, W);
-      else {
+      {
         const px = z.getContext("2d").getImageData(0, 0, R, R).data;
         let [x0, y0, x1, y1] = [R, R, 0, 0];
         for (let i = 0; i < R * R; i++) if (px[i * 4 + 3] > 20) { const a = i % R, c = (i / R) | 0; x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, c); y1 = Math.max(y1, c); }
+        if (!wytnij) { // sama główka: od czubka uszu w dół
+          const bok = R * 0.74;
+          x.drawImage(z, R / 2 - bok / 2, y0 - bok * 0.1, bok, bok, 0, 0, W, W);
+          return void (out[nazwa] = m.toDataURL("image/webp", 0.9));
+        }
         m.height = Math.round((W * (y1 - y0)) / (x1 - x0));
         x.drawImage(z, x0, y0, x1 - x0, y1 - y0, 0, 0, W, m.height);
       }
@@ -48,7 +52,7 @@ const ADRES = process.argv[2] ?? "http://127.0.0.1:8794/";
       s.updateMatrixWorld(true);
       const c = z.pyszczek.clone().applyAxisAngle(new T.Vector3(0, 1, 0), -0.32), h = z.skala; // główka na środku, trochę nad pyszczkiem
       k.position.set(c.x, c.y + 14 * h, c.z + 104 * h);
-      k.lookAt(c.x, c.y + 4.2 * h, c.z);
+      k.lookAt(c.x, c.y - 1 * h, c.z);
       r.render(s, k);
       zapisz(`portret-${n}-${e}`, 192);
     }
