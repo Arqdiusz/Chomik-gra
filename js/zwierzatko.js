@@ -5,6 +5,7 @@ import * as T from "../vendor/three.min.js";
 import { skoraMat, warstwy } from "./futerko.js?v=80";
 import { noweZycie } from "./zycie.js?v=80";
 import { zbudujBryle, maluj, STAWY } from "./bryla.js?v=80";
+import { zrobKolce, zrobKlebek } from "./kolce.js?v=80";
 import { nadgryziony, kesNaGryzy, wymiary, szerokosc, material as smakMat } from "./smakolyki.js?v=80";
 
 const OKO = 0x2b1a1c, SUS = 0.75; // o tyle dłuższy jest krok w galopie
@@ -235,7 +236,7 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
     // oko patrzy w bok i do przodu, jak u gryzonia
     const [ox, oy, oz] = g.oczy.kier, r = g.oczy.r;
     const oko = new T.Group();
-    oko.position.copy(naSkorze(glowaSdf, S, v3(s * ox, oy, oz), -0.2));
+    oko.position.copy(naSkorze(glowaSdf, S, v3(s * ox, oy, oz), -(g.oczy.wglab ?? 0.2)));
     oko.rotation.set(-0.22, s * 0.62, 0, "YXZ");
     if (g.oczy.teczowka) {
       const galka = new T.Mesh(okoGeo(g.oczy.teczowka), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.08 }));
@@ -253,7 +254,7 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
       }
       oko.add(oczodol);
       galki.push(galka);
-      const powieka = new T.Mesh(new T.TorusGeometry(r * 0.97, 0.15, 10, 36), new T.MeshStandardMaterial({ color: 0x5a3424, roughness: 0.9 }));
+      const powieka = new T.Mesh(new T.TorusGeometry(r * 0.97, 0.15, 10, 36), new T.MeshStandardMaterial({ color: g.oczy.obwodka ?? 0x5a3424, roughness: 0.9 }));
       powieka.scale.y = 1.06;
       powieka.position.z = 0.16;
       oko.add(powieka);
@@ -322,7 +323,7 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
       return m;
     };
     linia([[0, 0.35], [0, -0.3], [0, -0.95]].map((q) => naPyszczku(...q)), 0.055);
-    linia(Array.from({ length: 17 }, (_, i) => { const x = (i / 8 - 1) * 1.75, a = Math.abs(x); return naPyszczku(x, -0.98 - 0.42 * Math.sin(Math.min(1, a / 1.5) * Math.PI / 2) + 0.95 * Math.max(0, a - 0.95) ** 1.5); }), 0.065);
+    linia(Array.from({ length: 17 }, (_, i) => { const x = (i / 8 - 1) * 1.75, a = Math.abs(x); return naPyszczku(x * (g.usmiechSzer ?? 1), -0.98 - 0.42 * Math.sin(Math.min(1, a / 1.5) * Math.PI / 2) + 0.95 * Math.max(0, a - 0.95) ** 1.5); }), 0.065);
     podkowka = linia(Array.from({ length: 13 }, (_, i) => { const x = (i / 6 - 1) * 1.6; return naPyszczku(x, -0.95 - 0.42 * x * x); }), 0.1);
   }
   if (g.czub) {
@@ -340,7 +341,7 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
       glowa.add(o);
     }
   }
-  const nosR = g.nosek?.r ?? [0.75, 0.52, 0.5], nos = owal(glowa, roz, nosR, nosek.toArray()), nosY = nos.position.y;
+  const nosR = g.nosek?.r ?? [0.75, 0.52, 0.5], nos = owal(glowa, g.nosek?.kolor ? new T.MeshStandardMaterial({ color: g.nosek.kolor, roughness: 0.28 }) : roz, nosR, nosek.toArray()), nosY = nos.position.y;
   const jezyk = owal(glowa, new T.MeshStandardMaterial({ color: 0xff7f98 }), [0.45, 0.2, 0.9], naSkorze(glowaSdf, S, v3(0, -0.36, 1), 0.1).toArray());
 
   // otwarty pyszczek do ziewania: ciemne wnętrze, języczek, dwa ząbki i opadająca broda
@@ -440,8 +441,17 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
     cialo.add(skoraB);
     cialo.updateMatrixWorld(true);
     skoraB.bind(new T.Skeleton(stawy), skoraB.matrixWorld);
+    for (const k of g.kolce ?? []) { // kolce jeża: osobna siatka na tych samych stawach
+      const m = new T.SkinnedMesh(zrobKolce(bryla.geo, k), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.72 }));
+      m.castShadow = m.receiveShadow = true;
+      m.frustumCulled = false;
+      cialo.add(m);
+      m.bind(skoraB.skeleton, skoraB.bindMatrix);
+    }
     glowa.scale.setScalar(g.glowaSkala[etap]);
   }
+  const klebus = g.klebek ? zrobKlebek(g.klebek) : null; // zwinięty jeż: osobna bryła, podmieniana w połowie zwijania
+  if (klebus) grupa.add(klebus);
   // smakołyk w łapkach: `chwyt` to wysokość, na której go trzyma, `polowa` to pół jego szerokości
   const chrupka = new T.Mesh(undefined, smakMat), SMAK = [1.14, 1.07, 1][etap], kesek = { chwyt: 0, polowa: 1.5, gora: 2 };
   chrupka.castShadow = true;
@@ -474,6 +484,7 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
     return [zasieg * (smoothstep(u, 0, 1) - 0.5), Math.sin(u * Math.PI), 1 - smoothstep(u, 0, 0.45)];
   };
 
+  const NISKO = g.nisko ?? 1; // jak bardzo opuszcza główkę, leżąc i przeciskając się (jeż mniej, bo rozsuwają mu się kolce na karku)
   const PALUCH = 2.2; // od stawu tylnej stopy do nasady palców
   // kroczek przy obracaniu się w miejscu, wokół środka ciała
   function przestap(stopa, s, przes, ile) {
@@ -597,10 +608,19 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
   // trzyma = kurczowo trzyma się rozstawionymi łapkami, zawrot = kręci mu się w główce,
   // worek = 0..1 policzki pełne ziarenek (chomikuje), wpycha = 0..1 wsuwa do pyszczka cały smakołyk,
   // nisko = przeciska się przez wejście domku: na ugiętych łapkach, główka nisko, uszka złożone,
-  // drapie = -1..1 tylna łapka drapie pod paszką (znak: która strona), zwin = zwinięcie brzuszkiem do środka
+  // drapie = -1..1 tylna łapka drapie pod paszką (znak: która strona), zwin = zwinięcie brzuszkiem do środka,
+  // klebek = jeż zwija się cały w kulkę: pyszczek i łapki chowa do środka, widać same kolce
   function poza({ t = 0, siad = 0, krok = 0, faza = 0, mycie = 0, wech = 0, pije = 0, radosc = 0, kuli = 0, macha = 0, otrzep = 0,
     zakret = 0, lot = 0, przechyl = 0, wygiecie = 0, skret = 0, drapie = 0, zwin = 0, spi = 0, siega = 0, je = 0, kes = 0, policzki = 0,
-    czujny = 0, ped = 0, gracz = null, smutek = 0, czapka = 0, smak = "groszek", gryzie = je, przebiera = 0, obrotSmaku = 0, galop = 0, ciag = 0, ziewa = 0, boczek = 0, kulka = 0, fikol = 0, trzyma = 0, zawrot = 0, wspin = null, worek = 0, wpycha = 0, nisko = 0 }, dt = 0) {
+    czujny = 0, ped = 0, gracz = null, smutek = 0, czapka = 0, smak = "groszek", gryzie = je, przebiera = 0, obrotSmaku = 0, galop = 0, ciag = 0, ziewa = 0, boczek = 0, kulka = 0, fikol = 0, trzyma = 0, zawrot = 0, wspin = null, worek = 0, wpycha = 0, nisko = 0, klebek = 0 }, dt = 0) {
+    if (klebus) {
+      kulka = Math.max(kulka, Math.min(1, klebek * 2));
+      klebus.visible = klebek > 0.5;
+      cialo.visible = !klebus.visible;
+      const r = lerp(0.86, 1, smoothstep(klebek, 0.5, 1));
+      klebus.scale.set(r, r * (1 + Math.sin(t * 2.2) * 0.012), r);
+      klebus.children[0].rotation.x = fikol; // turla się
+    }
     const bok = Math.abs(boczek), lezy = bryla ? spi : 0, plasko = bryla ? Math.max(spi, nisko) : 0;
     siega *= 1 - (g.glowaSkala[etap] - 1) * 1.5; // maluszek ledwie sięga nad brzeg miski
     const sin = Math.sin, cos = Math.cos, drap = Math.abs(drapie), skrob = sin(t * 38) * drap;
@@ -637,7 +657,7 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
     // głowa: wyrównuje pochylenie tułowia, więc pyszczek patrzy przed siebie
     const [sy, sz] = g.glowaSiad ?? [gy - 0.9, gz - 0.5];
     // w galopie główka jest niżej i dalej z przodu, na równi z grzbietem
-    glowa.position.set(0, lerp(gy, sy, siad) - spi * 1.5 - galop * 1.5 - ciag * 0.6, lerp(gz, sz, siad) - SZYJA + galop * 1.1 + ciag * 0.6);
+    glowa.position.set(0, lerp(gy, sy, siad) - spi * 1.5 * NISKO - galop * 1.5 - ciag * 0.6, lerp(gz, sz, siad) - SZYJA + galop * 1.1 + ciag * 0.6);
     glowa.rotation.set(
       (0.58 + 0.12 * czujny) * siad - ziewa * 0.42 - ciag * 0.15 + bok * (0.14 + sin(t * 24) * 0.05) + ped * 0.12 + gX + wech * (0.18 + sin(t * 13) * 0.06) + mycie * (0.18 + sin(t * 9) * 0.12) + pije * sin(t * 12) * 0.05 - sin(faza * 2 + 1.6) * 0.05 * krok * (1 - galop) + lot * 0.2 + macha * 0.25 + je * 0.06 + gryzie * (0.08 + sin(t * 30) * 0.04) - siega * 0.1 - spi * 0.22 + smutek * 0.34,
       gY * 0.55 + mycie * sin(t * 2.2) * 0.2,
@@ -663,10 +683,10 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
     }
     if (plasko) { // brzuszek przy ziemi, pierś niżej od bioder, a główka zostaje w poziomie
       biodra.position.y -= lezy * 1.1 + (plasko - lezy) * 1.6;
-      piers.rotation.x += plasko * 0.3;
+      piers.rotation.x += plasko * 0.3 * NISKO;
       szyja.rotation.x -= plasko * 0.1;
       glowa.rotation.x -= plasko * 0.2;
-      glowa.position.y -= (plasko - lezy) * 1.5 + lezy * 0.6;
+      glowa.position.y -= ((plasko - lezy) * 1.5 + lezy * 0.6) * NISKO;
     }
     if (kulka) {
       biodra.rotation.x -= kulka * 0.9;
@@ -820,7 +840,7 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
       const { kier, drga } = zy.ucho(i), s = i ? 1 : -1;
       // nasłuchując stawia uszy, w biegu i we śnie kładzie je po sobie
       u.rotation.x = -0.1 + klap + drga * 0.3 - wech * 0.1 + czujny * 0.16 - krok * 0.22 - galop * 0.2 - ziewa * 0.22 - spi * 0.3 - smutek * 0.7;
-      u.rotation.x -= plasko * 1.1; // kładzie uszka płasko na karku
+      u.rotation.x -= plasko * (g.uszy.klad ?? 1.1); // kładzie uszka płasko na karku
       u.rotation.y = s * ((g.uszy.obrot ?? 0.35) + kier - czujny * 0.2);
       u.rotation.z = -s * (g.uszy.pochyl - czujny * 0.14 + spi * 0.18);
     });

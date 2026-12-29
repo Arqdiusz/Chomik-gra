@@ -140,7 +140,7 @@ export function zbudujBryle(b, h = 0.3) {
   };
   const gotowa = b.plik && gotowaSiatka(b.plik, kluczBryly(b));
   if (gotowa) return { geo: gotowa, lebek: zamkniety, otwarty: lebek };
-  const { pkt, idx } = siatka(pole, [-9.6, -0.6, Math.min(-15.6, b.ogon[1][2] - 2)], [9.6, 22.5, 15.6], h), n = pkt.length / 3;
+  const { pkt, idx } = siatka(pole, ...(b.zakres ?? [[-9.6, -0.6, Math.min(-15.6, b.ogon[1][2] - 2)], [9.6, 22.5, 15.6]]), h), n = pkt.length / 3;
 
   // dociągnięcie do powierzchni i normalne z gradientu
   const nor = new Float32Array(n * 3), e = 0.04;
