@@ -43,7 +43,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   let v = 0, faza = 0, doPrzerwy = 2, przerwa = 0, najblizej = 0, bezPostepu = 0; // chód: prędkość, faza łapek, krótkie przystanki
   let kop = null, gl = 0, vGl = 0; // zabawa w kopcu i głębokość zakopania
   let katPrzed = 0, zakret = 0;
-  let szukaZiarenka = false, szuk = null; // druga zabawa przy kopcu: szukanie ziarenka główką
+  let szukaZiarenka = false, szuk = null, samNurek = false; // druga zabawa przy kopcu: szukanie ziarenka główką
   const kamera = new T.Vector3(0, 100, 200);
   const cel = new T.Vector2(), D = new T.Vector2(), p = new T.Vector3(0, 0, 8), bokS = new T.Vector3();
   const poza = { siad: 0, krok: 0, mycie: 0, wech: 0, pije: 0, radosc: 0, kuli: 0, macha: 0, otrzep: 0, lot: 0, przechyl: 0, wygiecie: 0, goni: 0, skret: 0, drapie: 0, zwin: 0, spi: 0, siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0, galop: 0, ciag: 0, ziewa: 0, boczek: 0, kulka: 0, fikol: 0, trzyma: 0, zawrot: 0, gryzie: 0, przebiera: 0, worek: 0, wpycha: 0, nisko: 0, kolo: 0, wKole: 0, klebek: 0, krzywi: 0 };
@@ -109,7 +109,8 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
         // staje kawałek od kopca, żeby miał z czego skoczyć: jak najbliżej miejsca, z którego idzie
         const a0 = Math.atan2(p.x - KOPIEC.x, p.z - KOPIEC.z), R = KOPIEC.r + 13 * zw.skala;
         // raz nurkuje, a raz szuka ziarenka: wtedy staje od strony gracza, żeby kopiec go nie zasłaniał
-        szukaZiarenka = !!zw.wspina && KOPIEC.rodzaj !== "gniazdko" && Math.random() < (szukaZiarenka ? 0.35 : 0.6);
+        szukaZiarenka = !samNurek && !!zw.wspina && KOPIEC.rodzaj !== "gniazdko" && Math.random() < (szukaZiarenka ? 0.35 : 0.6);
+        samNurek = false; // po wymianie trocin zawsze nurkuje
         if (szukaZiarenka) {
           const ak = Math.atan2(kamera.x - KOPIEC.x, kamera.z - KOPIEC.z), od = ak + Math.max(-1.15, Math.min(1.15, roznica(a0, ak)));
           for (let i = 0; i < 14; i++) {
@@ -1861,7 +1862,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     } else postawa = { co: null, za: los(0.8, 2.5) };
     if (swiat.smrodek && !skok && !miejsce && (stan === "siedzi" || stan === "wacha")) {
       if ((krzywiZa -= dt) < -1.7) krzywiZa = los(3, 6);
-      if (krzywiZa < 0) { ku.krzywi = 1; ku.wech = ku.czujny = 0; }
+      if (krzywiZa < 0) { ku.krzywi = 1; ku.smutek = 0.45; ku.wech = ku.czujny = 0; }
     }
     for (const k in ku) poza[k] += (ku[k] - poza[k]) * Math.min(1, dt * (["lot", "kuli", "ped", "czujny", "gryzie", "klebek"].includes(k) ? 18 : k === "krok" ? 11 : k === "boczek" ? 4.5 : 7));
     // zerka na gracza, z bliska częściej
@@ -1896,6 +1897,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     swiezeTrociny() {
       radosc = 1.6;
       if (stan === "kopiec") return;
+      samNurek = true;
       if (zajecie() || miejsce || skok || worek) { prosba = "kopiec"; prosbaOd = 0; } else zrob("kopiec", 1);
     },
     get wspina() { const c = skok?.droga[skok.i]; return c?.wychodzi ? "gora" : c?.zerka ? "zerka" : null; },

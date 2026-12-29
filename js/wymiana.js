@@ -32,7 +32,7 @@ function zawijasy() {
         p+=vec2(r==4.6?0.:4.6-r*cos(a), r*sin(a)); p.x*=f<.5?1.:-1.; return p; }
       void main(){ float u=pas.x, f=pas.z, l=fract(t/5.5+f);
         vec2 a=tor(u,f), k=normalize(tor(u+.004,f)-tor(u-.004,f));
-        a+=vec2(-k.y,k.x)*pas.y*1.75*smoothstep(-.02,.16,u)*(1.-.45*u);
+        a*=1.2; a+=vec2(-k.y,k.x)*pas.y*2.3*smoothstep(-.02,.16,u)*(1.-.45*u);
         float o=wir*wir*7., q=1.-.85*wir;
         vec3 p=position; p.xz=mat2(cos(o),sin(o),-sin(o),cos(o))*p.xz*q; p.y+=l*13.+wir*20.;
         vec4 m=modelViewMatrix*vec4(p,1.); m.xy+=a*q; gl_Position=projectionMatrix*m;
@@ -40,7 +40,7 @@ function zawijasy() {
     fragmentShader: `varying vec3 vP;
       void main(){ float b=abs(vP.y), a=vP.z*(1.-smoothstep(.8,1.,b))*smoothstep(0.,.18,vP.x)*(1.-smoothstep(.97,1.,vP.x));
         if(a<.01) discard;
-        gl_FragColor=vec4(mix(vec3(.80,.95,.52), vec3(.42,.68,.25), smoothstep(.3,.85,b)), a*.92);
+        gl_FragColor=vec4(mix(vec3(.84,.97,.55), vec3(.34,.62,.18), smoothstep(.3,.85,b)), a*.92);
         #include <colorspace_fragment>
       }`,
   }));

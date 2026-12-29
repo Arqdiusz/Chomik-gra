@@ -925,7 +925,7 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
     for (const o of galki) o.rotation.set(zy.oko.x, zy.oko.y, 0);
     const wesole = Math.max(radosc, mycie, macha, otrzep, drap, bryla ? 0 : je) > 0.5; // żywy chomik je z otwartymi oczami
     const zamkniete = spi > 0.5 || ziewa > 0.45 || bok > 0.6;
-    const zamk = wesole || zamkniete ? 1 : Math.max(1 - zy.powieka, smutek * 0.4, ziewa, krzywi * 0.6);
+    const zamk = wesole || zamkniete ? 1 : Math.max(1 - zy.powieka, smutek * 0.4, ziewa, krzywi * 0.36);
     for (const [o, k, s] of powieki) {
       o.rotation.x = k > 0 ? lerp(-1.15, 0.78, zamk) : lerp(1.45, 0.8, zamk);
       o.rotation.z = k > 0 && !wesole ? -s * smutek * 0.5 * (1 - smoothstep(zamk, 0.6, 0.95)) : 0; // smutne powieki opadają na zewnątrz
