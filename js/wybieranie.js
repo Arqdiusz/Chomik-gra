@@ -1,7 +1,7 @@
 // Wybór zwierzątka: portret pod serduszkami rozwija portrety pozostałych. Mrugający wykrzyknik (pomysł autora) mówi, że któreś
 // z czekających czegoś potrzebuje; po rozwinięciu widać które i czego. Stan i losowe zdarzenia są w opieka.js, sama zamiana w gra.js.
-import { ZWIERZETA, ADOPCJA } from "./opieka.js?v=82";
-import { adresIkony, ikona } from "./ikony.js?v=82";
+import { ZWIERZETA, ADOPCJA } from "./opieka.js?v=83";
+import { adresIkony, ikona } from "./ikony.js?v=83";
 
 export const ZWIERZAKI = {
   chomik: { nazwa: "Chomik", spi: "chomik śpi", wyspane: "Chomik się wyspał" },
@@ -10,9 +10,9 @@ export const ZWIERZAKI = {
 };
 const OBRAZEK = { woda: "woda", karma: "karma", kupki: "miotla", sypki: "wanienka", gorka: "miotla" }; // jak dymki w klatce
 const POTRZEBA = { woda: "chce wody", karma: "chce jeść", kupki: "ma brudną kuwetę", sypki: "nie ma piasku w wanience", gorka: "ma rozsypane trociny" };
-const ZWIJA_PO = 9000;
+const ZWIJA_PO = 9000, OGLADA = 30000; // ms; gościa można oglądać dłużej
 
-export function noweWybieranie({ opieka, graj, zamien, adoptuj, etapZ, przygotuj, naRozwin }) {
+export function noweWybieranie({ opieka, graj, zamien, adoptuj, etapZ, przygotuj, naRozwin, naZwin }) {
   const guzik = document.getElementById("zwierzak"), lista = document.querySelector("#zwierzeta .portrety");
   let zegar = 0, wybrane = null; // wybrane: nieadoptowane jeszcze zwierzątko, przy którym stoi przycisk adopcji
   const twarz = () => { const i = ikona("gwiazdka"); i.className = "twarz"; return i; };
@@ -35,11 +35,12 @@ export function noweWybieranie({ opieka, graj, zamien, adoptuj, etapZ, przygotuj
         graj("klik");
         wybrane = kto;
         licz();
+        zamien(kto); // przychodzi w odwiedziny i widać je z bliska
         return odswiez();
       }
-      zwin();
       graj("klik");
       zamien(kto);
+      zwin();
     };
     lista.append(p.b);
     return p;
@@ -49,11 +50,11 @@ export function noweWybieranie({ opieka, graj, zamien, adoptuj, etapZ, przygotuj
   dom.onclick = () => {
     const kto = wybrane;
     if (!kto || opieka.stan.serca < ADOPCJA[kto]) return graj("nie");
-    zwin();
     adoptuj(kto);
+    zwin();
   };
   lista.append(dom);
-  const licz = () => { clearTimeout(zegar); zegar = setTimeout(zwin, ZWIJA_PO); };
+  const licz = () => { clearTimeout(zegar); zegar = setTimeout(zwin, wybrane ? OGLADA : ZWIJA_PO); };
   function odswiez() {
     const tu = opieka.stan.zwierze, czekaja = opieka.czekaja();
     guzik.className = tu;
@@ -91,11 +92,11 @@ export function noweWybieranie({ opieka, graj, zamien, adoptuj, etapZ, przygotuj
       licz();
       przygotuj(); // siatki wczytują się, zanim dziecko wybierze
       naRozwin();
-    }
+    } else naZwin();
     odswiez();
   }
   function zwin() { rozwin(false); }
   guzik.onclick = () => { graj("klik"); rozwin(lista.hidden); };
   odswiez();
-  return { odswiez, zwin };
+  return { odswiez, zwin, licz, prawyBrzeg: () => (lista.hidden ? 0 : lista.getBoundingClientRect().right) };
 }

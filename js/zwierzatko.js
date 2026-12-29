@@ -2,11 +2,11 @@
 // łapki stawiane na ziemi i drobne ruchy (oddech, uszy, wąsy, rozglądanie się).
 // Wygląd bierze z opisu w gatunki.js. Przód to +z, ziemia to y = 0.
 import * as T from "../vendor/three.min.js";
-import { skoraMat, warstwy } from "./futerko.js?v=82";
-import { noweZycie } from "./zycie.js?v=82";
-import { zbudujBryle, maluj, stawyBryly } from "./bryla.js?v=82";
-import { zrobKolce, zrobKlebek } from "./kolce.js?v=82";
-import { nadgryziony, kesNaGryzy, wymiary, szerokosc, material as smakMat } from "./smakolyki.js?v=82";
+import { skoraMat, warstwy } from "./futerko.js?v=83";
+import { noweZycie } from "./zycie.js?v=83";
+import { zbudujBryle, maluj, stawyBryly } from "./bryla.js?v=83";
+import { zrobKolce, zrobKlebek } from "./kolce.js?v=83";
+import { nadgryziony, kesNaGryzy, wymiary, szerokosc, material as smakMat } from "./smakolyki.js?v=83";
 
 const OKO = 0x2b1a1c, SUS = 0.75; // o tyle dłuższy jest krok w galopie
 const { smoothstep, lerp, clamp } = T.MathUtils;
@@ -615,7 +615,7 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
   // Długi ogonek: opada łukiem od bioder na ziemię, faluje, w biegu się unosi, a przy siedzeniu i we śnie owija się wokół ciałka.
   const koniec = v3(), wTyl = v3(0, 0, -1), kierO = v3();
   const srodekKola = v3(), odKola = v3(), wGoreO = v3(), Qc = new T.Quaternion();
-  function ulozOgonek(t, { siad, krok, spi, wychyl, radosc, lot, kolo, wKole, promienKola }) {
+  function ulozOgonek(t, { siad, krok, spi, wychyl, radosc, lot, kolo, wKole, promienKola, goni }) {
     if (!ogonek.length) return;
     const n = ogonek.length, dl = v3(...g.bryla.ogon[0]).distanceTo(v3(...g.bryla.ogon[1])) / n, spokoj = Math.max(siad, spi);
     koniec.set(...g.bryla.ogon[0]).sub(v3(0, H, BIODRA_Z)).applyMatrix4(biodra.matrix);
@@ -628,7 +628,7 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
     for (let i = 0; i < n; i++) {
       const u = (i + 1) / n;
       const zakret = 0.05 + spokoj * 0.24 + spi * 0.1 - wychyl * 0.16; // siedząc, owija ogonek na bok
-      kat += zakret * smoothstep(u, 0, 0.35) + Math.sin(t * (1.7 + krok * 6) - i * 0.75) * (0.1 + krok * 0.05 + radosc * 0.08) * (1 - spi * 0.85);
+      kat += goni * (2.9 / n) * smoothstep(u, 0, 0.2) + zakret * smoothstep(u, 0, 0.35) * (1 - Math.abs(goni)) + Math.sin(t * (1.7 + krok * 6) - i * 0.75) * (0.1 + krok * 0.05 + radosc * 0.08) * (1 - spi * 0.85);
       const ziemia = lerp(y0, 1.5, smoothstep(u, 0, 0.5 - siad * 0.25)) + (1 - spi) * 2.6 * smoothstep(u, 0.62, 1) * (1 - siad * 0.85);
       const wGore = y0 + Math.sin(u * 2.6) * 2.2 + Math.sin(t * 7 - i * 0.6) * 0.35;
       const y = lerp(ziemia, wGore, Math.max(krok * 0.75, Math.min(1, Math.abs(lot))));
@@ -655,7 +655,7 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
   // siad 0 = na czterech łapkach, 1 = słupek; krok = siła chodu, faza w radianach (krokZaDroge);
   // mycie, wech, pije, radosc, kuli (przysiad przed skokiem), macha (łapki w powietrzu), otrzep;
   // zakret = prędkość skręcania rad/s, lot = -1..1 opadanie/wznoszenie, przechyl = obrót na bok/plecy w rad,
-  // wygiecie = wygięcie kręgosłupa w bok w rad, skret = dokąd zwrócona głowa w rad,
+  // goni = -1..1 długi ogonek zagina się z tej strony ku pyszczkowi, wygiecie = wygięcie kręgosłupa w bok w rad, skret = dokąd zwrócona głowa w rad,
   // siega = pochyla się po jedzenie, je = trzyma chrupkę w łapkach i skubie, kes = 0..1 ile smakołyku `smak` zostało, gryzie = ząbki pracują, przebiera = obraca go w łapkach, obrotSmaku = kąt w rad, policzki = 0..1 wypchane,
   // spi = leży na brzuszku z pyszczkiem na łapkach i zamkniętymi oczami,
   // czujny = nagle zastyga i nasłuchuje (na czterech łapkach unosi jedną, w słupku się wyciąga), ped = -1..1 hamuje/rusza z miejsca,
@@ -670,7 +670,7 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
   // drapie = -1..1 tylna łapka drapie pod paszką (znak: która strona), zwin = zwinięcie brzuszkiem do środka,
   // klebek = jeż zwija się cały w kulkę: pyszczek i łapki chowa do środka, widać same kolce
   function poza({ t = 0, siad = 0, krok = 0, faza = 0, mycie = 0, wech = 0, pije = 0, radosc = 0, kuli = 0, macha = 0, otrzep = 0,
-    zakret = 0, lot = 0, przechyl = 0, wygiecie = 0, skret = 0, drapie = 0, zwin = 0, spi = 0, siega = 0, je = 0, kes = 0, policzki = 0,
+    zakret = 0, lot = 0, przechyl = 0, wygiecie = 0, goni = 0, skret = 0, drapie = 0, zwin = 0, spi = 0, siega = 0, je = 0, kes = 0, policzki = 0,
     czujny = 0, ped = 0, gracz = null, smutek = 0, czapka = 0, smak = "groszek", gryzie = je, przebiera = 0, obrotSmaku = 0, galop = 0, ciag = 0, ziewa = 0, boczek = 0, kulka = 0, fikol = 0, trzyma = 0, zawrot = 0, wspin = null, worek = 0, wpycha = 0, nisko = 0, klebek = 0, kolo = 0, wKole = 0, promienKola = 0 }, dt = 0) {
     for (const k of kolce) k.morphTargetInfluences[0] = Math.max(spi * 0.5, nisko * 0.25, smoothstep(-Math.cos(przechyl), -0.4, 0.6)); // w wejściu do domku, we śnie (tu do połowy, bo prześwitywałby kark) i na pleckach kładzie kolce po sobie
     if (klebus) {
@@ -915,7 +915,7 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
     nos.scale.y = nosR[1] * (1 - zy.nos * 0.07);
     nos.position.y = nosY + (bryla ? gryzie * sin(t * 30) * 0.06 : 0) + zy.nos * 0.1 + zy.niuch * 0.06;
     const og = spr.ogon.do(-zk * 0.8, dt);
-    ulozOgonek(t, { siad, krok, spi, wychyl: og, radosc, lot, kolo, wKole, promienKola });
+    ulozOgonek(t, { siad, krok, spi, wychyl: og, radosc, lot, kolo, wKole, promienKola, goni });
     ogon.forEach((o, i) => {
       const n = ogon.length, fala = n > 1 ? 1 / Math.sqrt(n) : 0.6;
       o.rotation.y = (og * 0.8 + sin(t * (2 + krok * 5) - i * 0.7) * 0.28) * fala + (radosc * sin(t * 20) * 0.4) / n;
