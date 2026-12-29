@@ -1,8 +1,8 @@
 // Piłeczka z sianka z dzwonkiem: leży w klatce na stałe i nikomu nie zagradza drogi. Toczy się, odbija od rzeczy i ścianek,
 // zsuwa z kopca, gdy na nią najedzie, i ustępuje chomikowi. Model: js/dodatki/zabawki.js, zabawa: `gonPilke()` w js/mieszkaniec.js.
 import * as T from "../vendor/three.min.js";
-import { PILKA, pilka } from "./dodatki/zabawki.js?v=58";
-import { wys, POL, GLEB, PRZESZKODY, KOPIEC } from "./klatka.js?v=58";
+import { PILKA, pilka } from "./dodatki/zabawki.js?v=59";
+import { wys, POL, GLEB, PRZESZKODY, KOPIEC } from "./klatka.js?v=59";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const OS = new T.Vector3(), OBROT = new T.Quaternion();
@@ -15,13 +15,13 @@ export function nowaPilka(scena, { skala, przyDzwonku }) {
 
   // Na co wpadła: [kierunek od przeszkody, jak głęboko]. Kopiec liczy się tylko przy szukaniu wolnego miejsca.
   function zajete(x, z, r, zKopcem = true) {
-    if (Math.abs(x) > POL - r) return [-Math.sign(x), 0, Math.abs(x) - POL + r];
-    if (Math.abs(z) > GLEB - r) return [0, -Math.sign(z), Math.abs(z) - GLEB + r];
-    for (const [a, b, R] of zKopcem ? [...PRZESZKODY, [KOPIEC.x, KOPIEC.z, KOPIEC.r * 0.86]] : PRZESZKODY) {
-      const d = Math.hypot(x - a, z - b) || 1;
-      if (d < R + r) return [(x - a) / d, (z - b) / d, R + r - d];
-    }
-    return null;
+    let naj = null; // to, w co wbiła się najgłębiej
+    const sprawdz = (nx, nz, brak) => { if (brak > (naj?.[2] ?? 0)) naj = [nx, nz, brak]; };
+    sprawdz(-Math.sign(x), 0, Math.abs(x) - POL + r);
+    sprawdz(0, -Math.sign(z), Math.abs(z) - GLEB + r);
+    for (const [a, b, R] of PRZESZKODY) { const d = Math.hypot(x - a, z - b) || 1; sprawdz((x - a) / d, (z - b) / d, R + r - d); }
+    if (zKopcem) { const d = Math.hypot(x - KOPIEC.x, z - KOPIEC.z) || 1; sprawdz((x - KOPIEC.x) / d, (z - KOPIEC.z) / d, KOPIEC.r * 0.86 + r - d); }
+    return naj;
   }
   function brzdeknij(moc) {
     if (dzwonil > 0) return;
