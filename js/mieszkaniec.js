@@ -1,12 +1,12 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=63";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=63";
-import { nowySen } from "./sen.js?v=63";
-import { SMAKOLYKI } from "./smakolyki.js?v=63";
-import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=63";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=63";
-import { znajdzDroge, prosto } from "./drogi.js?v=63";
+import { GATUNKI } from "./gatunki.js?v=64";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=64";
+import { nowySen } from "./sen.js?v=64";
+import { SMAKOLYKI } from "./smakolyki.js?v=64";
+import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=64";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=64";
+import { znajdzDroge, prosto } from "./drogi.js?v=64";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -485,14 +485,14 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     const { biodra: [H, hz], przod, tyl, doBarku: B } = zw.wspina, k = zw.skala, RP = PILKA.r, od = -Math.hypot(m.x - p.x, m.z - p.z) / k;
     const naPilce = (stopnie) => { const a = (stopnie * Math.PI) / 180; return [-Math.cos(a) * (RP + 0.5), RP + Math.sin(a) * (RP + 0.5), a - Math.PI / 2]; };
     const cialko = (t, stopnie, kt, ro = RP + 6.4) => { const a = (stopnie * Math.PI) / 180; return [t, -Math.cos(a) * ro - B * Math.cos(kt), Math.max(H, RP + Math.sin(a) * ro - B * Math.sin(kt)), kt, 0.12]; };
-    const start = [0, od + hz, H, 0, 0], T1 = cialko(0.5, 18, 0.72), ziemiaT = T1[1] - 1.2;
+    const start = [0, od + hz, H, 0, 0], T1 = cialko(0.5, 18, 0.72), ziemiaT = cialko(1.35, 34, 1.08)[1] + 3.5; // stopy przed biodrami, od strony brzuszka: za nimi nóżka wywijałaby się na lewą stronę
     const lapaP = (o, x) => [[0, 0.12 + o, od + przod[2], przod[1], 0], [0.42 + o, 0.72 + o, ...naPilce(44 + x)], [0.95 + o, 1.95 + o, ...naPilce(66 + x)], [2.15 + o, 2.6 + o, ...naPilce(84 + x)], [2.82 + o, 9, ...naPilce(102 + x)]];
     return { kat, k, hz, H, kx: Math.sin(kat), kz: Math.cos(kat), ile: 4.15, katKonca: 1.3, rozstaw: [przod[0], tyl[0]],
       cialo: [start, T1, cialko(1, 28, 1.05), cialko(1.35, 34, 1.08), cialko(1.6, 27, 1.05), cialko(1.9, 36, 1.08), cialko(2.1, 29, 1.05), cialko(2.45, 50, 0.95), cialko(2.85, 68, 0.72), cialko(3.15, 77, 0.55), cialko(3.4, 72, 0.68), cialko(3.65, 78, 0.55), cialko(3.85, 70, 0.8, RP + 7), cialko(4.15, 52, 1.3, RP + 9)],
       przod: [lapaP(0, 0), lapaP(0.16, 5)],
       tyl: [
-        [[0, 0.15, od + tyl[2], tyl[1], 0], [0.4, 1.15, ziemiaT, tyl[1], 0], [1.32, 1.4, ...naPilce(-4)], [1.58, 1.98, ziemiaT + 1, tyl[1], 0], [2.2, 2.75, ...naPilce(12)], [2.95, 9, ...naPilce(34)]],
-        [[0, 0.3, od + tyl[2], tyl[1], 0], [0.55, 1.65, ziemiaT + 0.6, tyl[1], 0], [1.82, 1.9, ...naPilce(0)], [2.08, 2.4, ziemiaT + 1.4, tyl[1], 0], [2.62, 2.95, ...naPilce(16)], [3.12, 3.8, ...naPilce(30)], [4, 9, -15, 8, -0.6]],
+        [[0, 0.15, od + tyl[2], tyl[1], 0], [0.4, 1.15, ziemiaT, tyl[1], 0], [1.32, 1.4, ...naPilce(-4)], [1.58, 1.98, ziemiaT + 0.6, tyl[1], 0], [2.2, 2.75, ...naPilce(12)], [2.95, 9, ...naPilce(34)]],
+        [[0, 0.3, od + tyl[2], tyl[1], 0], [0.55, 1.65, ziemiaT + 0.3, tyl[1], 0], [1.82, 1.9, ...naPilce(0)], [2.08, 2.4, ziemiaT + 1, tyl[1], 0], [2.62, 2.95, ...naPilce(16)], [3.12, 3.8, ...naPilce(30)], [4, 9, -10.5, 4.5, -0.6]],
       ] };
   }
   const pusta = { x: 0, y: 0, z: 0, kat: 0, ile: 0 }, puste = { przod: [pusta, pusta], tyl: [pusta, pusta] };
@@ -512,7 +512,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   let wejsc = 0;
   TRASY.pilka = () => {
     const k = zw.skala, m = zabawki.miejsce, S = zabawki.stan, r = zw.grupa.rotation, R = PILKA.r * k, { smoothstep } = T.MathUtils;
-    const PCHNIEC = 4 + Math.floor(Math.random() * 3), zWejsciem = !wejsc || Math.random() < 0.6;
+    const PCHNIEC = 4 + Math.floor(Math.random() * 3), zWejsciem = !wejsc || Math.random() < 0.75;
     let co = "goni", t0 = 0, calosc = 0, pchniec = 0, v = 0, bezPilki = 0, wejscie = null, przewraca = null, wstal = 0, nast = 0;
     const przejdz = (n) => { co = n; t0 = 0; };
     const ziemia = () => { p.y = wys(p.x, p.z); };
@@ -545,7 +545,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
             S.vx = S.vz = 0;
             wejscie = planWejscia(m, Math.atan2(dx, dz));
             przejdz("wchodzi");
-          } else if (pchniec >= PCHNIEC + (wejsc ? 3 : 6) || (!zWejsciem && pchniec >= PCHNIEC)) przejdz("cieszy");
+          } else if (pchniec >= PCHNIEC + 7 || (!zWejsciem && pchniec >= PCHNIEC)) przejdz("cieszy");
           else {
             pchniec++;
             zabawki.kopnij(Math.atan2(dx, dz), los(62, 86) * (0.55 + 0.45 * k), los(8, 26));
