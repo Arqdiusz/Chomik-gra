@@ -241,7 +241,7 @@ const plaszcz = (x, y, z) => {
   const [za, ya] = PLASZCZ[i - 1], [zb, yb] = PLASZCZ[i];
   return (y - T.MathUtils.lerp(ya, yb, T.MathUtils.clamp((z - za) / (zb - za), 0, 1)) + 0.9 * plamka(x / 1.5, 0) * smoothstep(z, 5, 8)) / Math.hypot(1, (yb - ya) / (zb - za));
 };
-const KOLCE = { gora: new T.Color(0xb88b5a), dol: new T.Color(0x774a2f), ciemna: new T.Color(0x5e3a22), jasna: new T.Color(0xe0b67c), ciemnaKremu: new T.Color(0xdcb987) };
+const KOLCE = { gora: new T.Color(0xb88b5a), dol: new T.Color(0x774a2f), ciemna: new T.Color(0x5e3a22), jasna: new T.Color(0xe0b67c), czubek: new T.Color(0xf7e2b8), ciemnaKremu: new T.Color(0xdcb987) };
 const kolceJeza = {
   odstep: 0.98,
   gesto: (x, y, z) => 1 - 0.36 * smoothstep(z, -2, 1.5) * smoothstep(y, 11, 14), // kark i czubek główki
@@ -261,13 +261,26 @@ const kosmykiJeza = {
   gdzie: (x, y, z) => (y > 9.3 && y < 16.5 && z > 1.5 ? 0.6 - Math.abs(plaszcz(x, y, z) + 0.6) : -1),
   kolec: (x, y, z, los) => ({ dl: 2.7 + los() * 0.8, szer: 0.52, wstan: 0.26 + los() * 0.1, kier: [x * 0.05, -0.35 + (los() - 0.5) * 0.3, -1], barwa: JEZ.krem, ciemna: KOLCE.ciemnaKremu, jasna: JEZ.jasny }),
 };
+// Zwinięty w kłębek, wzór: zdjęcia od autora. Kolce drobniejsze i bardziej nastroszone niż na grzbiecie, z jasnymi czubkami.
 const klebekJeza = {
-  r: 8.6, okno: [0, -0.22, 1], kat: 0.56,
+  r: 8.8, okno: { gora: 0.06, a: 0.98, b: 0.7 },
+  glowa: { poz: [0, 1.3, 3.1], skala: 0.98, pochyl: 0.1 },
   kolce: [
-    { odstep: 0.98, pas: (a) => a - 0.1, kolec: (x, y, z, los) => { const o = kolceJeza.kolec(x, y + 10, -5, los); return { ...o, dl: 3.1 + los() * 0.7, wstan: 0.6 + los() * 0.2, kier: [(los() - 0.5) * 0.4, 0.22, -1] }; } },
-    { odstep: 0.8, pas: (a) => 0.05 - Math.abs(a - 0.08), kolec: (x, y, z, los) => ({ ...kosmykiJeza.kolec(x, y, z, los), wstan: 0.35, kier: [0, 0.22, -1] }) },
+    {
+      odstep: 0.82,
+      pas: (a, x, y, z) => Math.min(a - 0.02 + 0.07 * smoothstep(y, 4, 6), Math.hypot(Math.abs(x) - 5.1, y - 5.8, z - 3.7) - 1.9), // miejsce na uszy
+      kolec(x, y, z, los) {
+        const barwa = KOLCE.dol.clone().lerp(KOLCE.gora, smoothstep(y, -8, 6)).multiplyScalar(0.88 + los() * 0.24);
+        return { dl: 2.5 + los() * 0.6, szer: 0.42, wstan: 0.72 + los() * 0.3, kier: [x * 0.03 + (los() - 0.5) * 0.7, y * 0.03 + (los() - 0.5) * 0.7, -1], barwa, ciemna: KOLCE.ciemna, jasna: KOLCE.czubek, czubek: 0.85 };
+      },
+    },
+    { odstep: 0.62, pas: (a, x, y) => (y < 4.5 ? 0.07 - Math.abs(a + 0.02) : -1), kolec: (x, y, z, los) => ({ ...kosmykiJeza.kolec(x, y, z, los), dl: 1.5 + los() * 0.5, szer: 0.36, wstan: 0.45 + los() * 0.2, kier: [x * 0.12, y * 0.12, -0.6] }) },
   ],
-  barwy: { krem: JEZ.krem, spod: JEZ.podKolcami, nos: 0x53302e, lapki: JEZ.lapki, kreska: 0x2b1a1c, rumieniec: 0xf7b89c },
+  lapki: [
+    { poz: [4.9, -2.7, 7], obrot: [-0.1, 0.45, 0.35], dl: 0.95 }, // przednie, przy policzkach
+    { poz: [1.75, -4.9, 7.4], obrot: [0.3, 0.12, -0.25], dl: 1.3 }, // tylne, pod bródką
+  ],
+  barwy: { krem: JEZ.krem, spod: JEZ.podKolcami, lapki: JEZ.lapki, poduszki: 0xf8bcb0 },
 };
 const cialkoJeza = {
   plik: "jez",

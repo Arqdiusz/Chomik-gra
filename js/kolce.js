@@ -46,7 +46,7 @@ export function zrobKolce(skora, opis) {
         q.set(x, y, z).addScaledVector(N, -0.35 + Math.sin(o.wstan) * u * o.dl * (1 - 0.25 * u)).addScaledVector(D, Math.cos(o.wstan * 0.8) * u * o.dl)
           .addScaledVector(B, bok * gr * o.szer).addScaledVector(G, gora * gr * o.szer);
         pkt.push(q.x, q.y, q.z);
-        k.copy(o.barwa).lerp(o.ciemna, 0.75 * (1 - smoothstep(u, 0, 0.5))).lerp(o.jasna, 0.55 * smoothstep(u, 0.3, 0.9) * (1 - brzeg)).lerp(o.ciemna, brzeg * 0.6);
+        k.copy(o.barwa).lerp(o.ciemna, 0.75 * (1 - smoothstep(u, 0, 0.5))).lerp(o.jasna, (o.czubek ?? 0.55) * smoothstep(u, o.czubek ? 0.5 : 0.3, 0.9) * (1 - brzeg * (o.czubek ? 0.4 : 1))).lerp(o.ciemna, brzeg * (o.czubek ? 0.6 * (1 - u) : 0.6));
         kol.push(k.r, k.g, k.b);
         if (wg) for (let s = 0; s < 4; s++) wagi.push(wg.getComponent(i, s)), stawy.push(st.getComponent(i, s));
       }
@@ -69,46 +69,82 @@ export function zrobKolce(skora, opis) {
   return geo;
 }
 
-// Jeż zwinięty w kłębek: kula z kolców z okienkiem, z którego wystają nosek, zamknięte oczy i łapki.
-// opis: { r, okno: [kierunek], kat (jak duże okienko), kolce: [opisy jak wyżej], barwy: { krem, spod, nos, lapki, kreska, rumieniec } }
-export function zrobKlebek({ r, okno, kat, kolce, barwy }) {
-  const grupa = new T.Group(), kula = new T.Group(), f = new T.Vector3(...okno).normalize(), v = new T.Vector3(), c = new T.Color();
-  const g = new T.SphereGeometry(1, 160, 110), p = g.attributes.position, kol = [];
+// Sama główka z uszami wycięta z gotowej skóry, z zamkniętą buzią, w układzie od środka główki.
+function glowka(skora, { zawias, kat }, srodek) {
+  const a = skora.attributes, p = a.position, cechy = skora.userData.cechy, wg = a.skinWeight, st = a.skinIndex, idx = skora.index, nr = new Map(), pkt = [], kol = [], wynik = [];
+  const nalezy = (i) => cechy[i * 4] === 1 || cechy[i * 4 + 2] > 0.5;
+  for (let t = 0; t < idx.count; t += 3) {
+    const f = [idx.getX(t), idx.getX(t + 1), idx.getX(t + 2)];
+    if (!f.every(nalezy)) continue;
+    for (const i of f) {
+      if (!nr.has(i)) {
+        nr.set(i, pkt.length / 3);
+        let w = 0;
+        for (let s = 0; s < 4; s++) if (st.getComponent(i, s) === 19) w += wg.getComponent(i, s); // 19 = żuchwa
+        const y = p.getY(i) - zawias[1], z = p.getZ(i) - zawias[2], c = Math.cos(-kat * w), n = Math.sin(-kat * w);
+        pkt.push(p.getX(i) - srodek.x, y * c - z * n + zawias[1] - srodek.y, y * n + z * c + zawias[2] - srodek.z);
+        kol.push(a.color.getX(i), a.color.getY(i), a.color.getZ(i));
+      }
+      wynik.push(nr.get(i));
+    }
+  }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute("position", new T.Float32BufferAttribute(pkt, 3));
+  geo.setAttribute("color", new T.Float32BufferAttribute(kol, 3));
+  geo.setIndex(wynik);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+// Jeż zwinięty w kłębek (wzór: zdjęcia od autora): kula z kolców z szerokim okienkiem, a w nim ta sama główka co zwykle,
+// z uszami i zamkniętymi oczami, przednie łapki przy policzkach, tylne pod bródką.
+// opis: { r, okno: { gora (rad), a, b (połowa szerokości i wysokości w rad) }, glowa: { poz, skala, pochyl }, kolce, barwy: { krem, spod, lapki, poduszki } }
+// buzia: { skora, zuchwa, srodek, dodatki: [nosek, uśmiech, zamknięte oczy] } z zwierzatko.js
+export function zrobKlebek({ r, okno, glowa, kolce, lapki, barwy }, buzia) {
+  const kula = new T.Group(), v = new T.Vector3(), c = new T.Color(), osX = new T.Vector3(1, 0, 0);
+  // jak daleko (mniej więcej w radianach) punkt leży poza brzegiem okienka; ujemne = w środku
+  const pas = (x, y, z) => {
+    v.set(x, y, z).applyAxisAngle(osX, okno.gora).normalize();
+    return (Math.hypot(Math.atan2(v.x, v.z) / okno.a, Math.asin(Math.max(-1, Math.min(1, v.y))) / okno.b) - 1) * okno.b;
+  };
+  const g = new T.SphereGeometry(1, 180, 130), p = g.attributes.position, kol = [];
   for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i).normalize();
-    const a = v.angleTo(f), w = 1 - smoothstep(a, kat, kat + 0.12);
-    v.multiplyScalar(r * (1 - 0.09 * w));
-    p.setXYZ(i, v.x, v.y * 0.95, v.z);
-    c.copy(barwy.spod).lerp(barwy.krem, w);
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), w = 1 - smoothstep(pas(x, y, z), -0.3, 0.02), R = r * (1 - 0.3 * w);
+    p.setXYZ(i, x * R, y * R * 0.94, z * R);
+    c.copy(barwy.spod).lerp(barwy.krem, 1 - smoothstep(pas(x, y, z), -0.05, 0.08));
     kol.push(c.r, c.g, c.b);
   }
   g.setAttribute("color", new T.Float32BufferAttribute(kol, 3));
   g.computeVertexNormals();
   const mat = () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 });
-  const dodaj = (geo, m) => { const o = new T.Mesh(geo, m); o.castShadow = o.receiveShadow = true; kula.add(o); return o; };
-  dodaj(g, mat());
-  for (const k of kolce) dodaj(zrobKolce(g, { ...k, gdzie: (x, y, z) => k.pas(v.set(x, y, z).angleTo(f) - kat) }), mat());
-  // buzia w okienku; x, y to przesunięcie od środka okienka
-  const naBuzi = (o, x, y, wysun) => {
-    v.copy(f).multiplyScalar(r).add(new T.Vector3(x, y, 0)).normalize().multiplyScalar(r * 0.91 + wysun);
-    o.position.set(v.x, v.y * 0.95, v.z);
-    o.lookAt(v.multiplyScalar(2));
-    kula.add(o);
-    return o;
-  };
-  const gladki = (kolor, roughness = 0.8) => new T.MeshStandardMaterial({ color: kolor, roughness });
-  const owal = (kolor, a, b, d, rough) => { const o = new T.Mesh(new T.SphereGeometry(1, 28, 20).scale(a, b, d), gladki(kolor, rough)); o.castShadow = true; return o; };
-  naBuzi(owal(barwy.krem, 2, 1.7, 1.5), 0, -0.35, -0.1);
-  naBuzi(owal(barwy.nos, 1, 0.8, 0.75, 0.28), 0, 0.15, 1.5);
-  for (const s of [-1, 1]) {
-    naBuzi(new T.Mesh(new T.TorusGeometry(0.85, 0.15, 10, 20, Math.PI).rotateZ(Math.PI), gladki(barwy.kreska)), s * 2.55, 1.35, 0.05);
-    naBuzi(owal(barwy.rumieniec, 0.95, 0.65, 0.12), s * 3.1, -0.35, -0.02);
-    const l = naBuzi(new T.Group(), s * 1.75, -3.1, 0.15);
-    l.add(owal(barwy.lapki, 1.05, 0.8, 0.8));
-    for (const q of [-1, 0, 1]) { const o = owal(barwy.lapki, 0.33, 0.5, 0.36); o.position.set(q * 0.55, 0.65 - Math.abs(q) * 0.12, 0.35); l.add(o); }
+  const dodaj = (rodzic, geo, m) => { const o = new T.Mesh(geo, m); o.castShadow = o.receiveShadow = true; rodzic.add(o); return o; };
+  dodaj(kula, g, mat());
+  for (const k of kolce) dodaj(kula, zrobKolce(g, { ...k, gdzie: (x, y, z) => k.pas(pas(x, y, z), x, y, z) }), mat());
+
+  const gl = new T.Group();
+  gl.position.set(...glowa.poz);
+  gl.rotation.x = glowa.pochyl;
+  gl.scale.setScalar(glowa.skala);
+  dodaj(gl, glowka(buzia.skora, buzia.zuchwa, buzia.srodek), mat());
+  for (const o of buzia.dodatki) { const k = o.clone(); k.visible = true; gl.add(k); }
+  kula.add(gl);
+
+  // łapka spodem do nas: dłoń, cztery paluszki i jaśniejsze poduszeczki
+  const lapka = new T.MeshStandardMaterial({ color: barwy.lapki, roughness: 0.7 }), poduszka = new T.MeshStandardMaterial({ color: barwy.poduszki, roughness: 0.6 });
+  const owal = (rodzic, m, [a, b, d], poz) => { const o = dodaj(rodzic, new T.SphereGeometry(1, 24, 16).scale(a, b, d), m); o.position.set(...poz); return o; };
+  for (const { poz, obrot, dl } of lapki) for (const s of [-1, 1]) {
+    const l = new T.Group();
+    l.position.set(s * poz[0], poz[1], poz[2]);
+    l.rotation.set(obrot[0], s * obrot[1], s * obrot[2], "YXZ");
+    owal(l, lapka, [0.95, dl, 0.62], [0, 0, 0]);
+    owal(l, poduszka, [0.55, 0.42, 0.25], [0, dl * 0.25, 0.48]);
+    [-0.52, -0.18, 0.18, 0.52].forEach((q, i) => {
+      const w = dl * 0.85 + (i % 3 ? 0.32 : 0.05);
+      owal(l, lapka, [0.29, 0.52, 0.3], [q * 1.45, w, 0.12]).rotation.z = -q * 0.7;
+      owal(l, poduszka, [0.17, 0.18, 0.12], [q * 1.6, w + 0.18, 0.36]);
+    });
+    kula.add(l);
   }
-  grupa.add(kula);
-  kula.position.y = r * 0.95;
-  grupa.visible = false;
-  return grupa;
+  kula.position.y = r * 0.94;
+  return kula;
 }

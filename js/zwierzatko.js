@@ -450,8 +450,9 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
     }
     glowa.scale.setScalar(g.glowaSkala[etap]);
   }
-  const klebus = g.klebek ? zrobKlebek(g.klebek) : null; // zwinięty jeż: osobna bryła, podmieniana w połowie zwijania
+  const klebus = g.klebek ? new T.Group() : null; // zwinięty jeż: osobna bryła, podmieniana w połowie zwijania, liczona przy pierwszym zwinięciu
   if (klebus) grupa.add(klebus);
+  const zwinSie = () => klebus.add(zrobKlebek(g.klebek, { skora: bryla.geo, zuchwa: g.bryla.zuchwa, srodek: v3(0, H + gy, BIODRA_Z + gz), dodatki: [nos, ...linie.filter((l) => l !== podkowka), ...oczy.map(([, luk]) => { const l = luk.clone(); l.rotation.z = Math.PI; return l; })] }));
   // smakołyk w łapkach: `chwyt` to wysokość, na której go trzyma, `polowa` to pół jego szerokości
   const chrupka = new T.Mesh(undefined, smakMat), SMAK = [1.14, 1.07, 1][etap], kesek = { chwyt: 0, polowa: 1.5, gora: 2 };
   chrupka.castShadow = true;
@@ -616,10 +617,11 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
     if (klebus) {
       kulka = Math.max(kulka, Math.min(1, klebek * 2));
       klebus.visible = klebek > 0.5;
+      if (klebus.visible && !klebus.children.length) zwinSie();
       cialo.visible = !klebus.visible;
       const r = lerp(0.86, 1, smoothstep(klebek, 0.5, 1));
       klebus.scale.set(r, r * (1 + Math.sin(t * 2.2) * 0.012), r);
-      klebus.children[0].rotation.x = fikol; // turla się
+      if (klebus.visible) klebus.children[0].rotation.x = fikol; // turla się
     }
     const bok = Math.abs(boczek), lezy = bryla ? spi : 0, plasko = bryla ? Math.max(spi, nisko) : 0;
     siega *= 1 - (g.glowaSkala[etap] - 1) * 1.5; // maluszek ledwie sięga nad brzeg miski
