@@ -1,6 +1,6 @@
 // Dźwięki rysowane w locie (Web Audio, bez plików), lekka wibracja i przycisk wyciszenia.
 // Nowy dźwięk = nowy wpis w DZWIEKI.
-import { adresIkony } from "./ikony.js?v=65";
+import { adresIkony } from "./ikony.js?v=66";
 
 const KLUCZ = "chomik-cisza";
 let ac = null, wyjscie = null, szum = null, cisza = false;
@@ -61,6 +61,8 @@ const DZWIEKI = {
   serce: () => { const k = los(0.97, 1.04); [880, 1175, 1568].forEach((f, i) => ton(f * k, f * k, 0.22, 0.16, i * 0.07, "triangle")); },
   karma: () => { for (let i = 0; i < 9; i++) szelest(los(1800, 3600), 1500, 0.05, 0.4, i * 0.045 + los(0, 0.02), 3); },
   chrup: () => szelest(los(1500, 2600), 900, 0.06, 0.16, 0, 4),
+  hop: () => { const k = los(0.94, 1.08); ton(420 * k, 900 * k, 0.09, 0.2); }, // ziarenko wskakuje do policzka
+  stuk: () => szelest(los(1700, 2600), 1200, 0.05, 0.3, 0, 5), // ziarenko ląduje w spiżarni
   woda: () => { for (let i = 0; i < 5; i++) ton(los(320, 460), los(700, 950), 0.1, 0.22, i * 0.09); },
   lyk: () => ton(los(380, 460), 760, 0.08, 0.08),
   sprzatanie: () => { szelest(600, 3000, 0.28, 0.35); ton(1400, 2100, 0.18, 0.12, 0.24); },
