@@ -1,14 +1,14 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=68";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=68";
-import { nowySen } from "./sen.js?v=68";
-import { SMAKOLYKI } from "./smakolyki.js?v=68";
-import { ZIARNA } from "./spizarnia.js?v=68";
-import { NA_ZIARENKO } from "./opieka.js?v=68";
-import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=68";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=68";
-import { znajdzDroge, prosto } from "./drogi.js?v=68";
+import { GATUNKI } from "./gatunki.js?v=69";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=69";
+import { nowySen } from "./sen.js?v=69";
+import { SMAKOLYKI } from "./smakolyki.js?v=69";
+import { ZIARNA } from "./spizarnia.js?v=69";
+import { NA_ZIARENKO } from "./opieka.js?v=69";
+import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=69";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=69";
+import { znajdzDroge, prosto } from "./drogi.js?v=69";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -115,7 +115,8 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   // Chomikowanie: z miski bierze ziarenka do policzków i biegiem zanosi je do domku. Te same miejsca, inne zajęcia.
   let worek = 0, ileZiaren = 0, probyZapasu = 0; // ziarenka w policzkach, ile ma ich wziąć, ile razy ruszał z nimi do domku
   MIEJSCA.zapas = { ...MIEJSCA.miska, stan: "chomikuje", get ile() {
-    ileZiaren = Math.min([1, 3, 3, 5, 5][Math.floor(Math.random() * 5)], opieka.ziarenek());
+    ileZiaren = Math.min(2 + Math.floor(Math.random() * 4), opieka.ziarenek()); // od 2 do 5
+    if (ileZiaren < 2) ileZiaren = 0; // z jednym nie biega (życzenie autora)
     worek = probyZapasu = 0;
     ktorySmak = -1;
     return ileZiaren ? ileZiaren * NA_ZIARNO + PO_ZIARNIE : 0;
