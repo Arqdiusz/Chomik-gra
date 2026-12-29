@@ -2,7 +2,7 @@
 // więc przy ruchu nic się nie rozłącza. Kształt powstaje z miękko zlanych brył (opis w gatunki.js, wpis `bryla`),
 // a wagi stawów rozpływają się po powierzchni siatki, dlatego zgięcia są łagodne.
 import * as T from "../vendor/three.min.js";
-import { gotowaSiatka, odcisk } from "./zapas.js?v=78";
+import { gotowaSiatka, odcisk } from "./zapas.js?v=79";
 
 const { smoothstep, lerp, clamp } = T.MathUtils;
 
@@ -78,8 +78,20 @@ const PALCE = [-0.58, -0.2, 0.2, 0.58];
 // opis: { tulow, glowa, zlewanie…, bark, lokiec, dlon, biodro, kostka, ogon, ucho, krem, … } (układ: ziemia y = 0, przód +z)
 // Zwraca geometrię z kolorem i wagami; kolejność stawów w STAWY.
 export const STAWY = ["biodra", "piers", "szyja", "glowa", "ogon", "ramieL", "przedL", "dlonL", "udoL", "stopaL", "uchoL", "policzekL", "ramieP", "przedP", "dlonP", "udoP", "stopaP", "uchoP", "policzekP", "zuchwa", "golenL", "golenP", "ledzwie"];
+// Kolor każdego punktu skóry z jego „cech” (część ciała, głębia ucha, ile to główka, cień w fałdce).
+// Dzięki temu ta sama siatka daje się przemalować na inne umaszczenie bez liczenia kształtu od nowa.
+const CZESCI = ["tulow", "ucho", "dlon", "stopa", "ogon", "glowa", "jama", "ramie"];
+export function maluj(geo, kolor) {
+  const pol = geo.attributes.position, cechy = geo.userData.cechy, kol = geo.attributes.color, c = new T.Color();
+  for (let i = 0; i < pol.count; i++) {
+    const [czesc, glebia, gl, cien] = [cechy[i * 4], cechy[i * 4 + 1], cechy[i * 4 + 2], cechy[i * 4 + 3]];
+    kolor(c, pol.getX(i), pol.getY(i), pol.getZ(i), CZESCI[czesc], glebia, gl);
+    kol.setXYZ(i, c.r * (1 - cien * 0.2), c.g * (1 - cien * 0.4), c.b * (1 - cien * 0.55));
+  }
+  kol.needsUpdate = true;
+}
 // zmienia się razem z opisem i kodem, od których zależy siatka
-export const kluczBryly = (b) => odcisk(JSON.stringify(b, (_, v) => (typeof v === "function" ? String(v) : v)) + zbudujBryle + siatka + zlej + wytnij + owal + kielbaska + obrot + PALCE + STAWY);
+export const kluczBryly = (b) => odcisk(JSON.stringify(b, (_, v) => (typeof v === "function" ? String(v) : v)) + zbudujBryle + maluj + CZESCI + siatka + zlej + wytnij + owal + kielbaska + obrot + PALCE + STAWY);
 export function zbudujBryle(b, h = 0.3) {
   const owale = (l) => l.map(([s, r]) => owal(s, r));
   const bezUd = razem(owale(b.tulow), b.zlewanieTulowia ?? 3.4), uda = lustro(owal(...b.udo));
@@ -148,7 +160,7 @@ export function zbudujBryle(b, h = 0.3) {
 
   // ── Wagi: każdy punkt dostaje swój staw, a potem wagi rozlewają się po sąsiadach na siatce ──
   const S = STAWY.length, wagi = new Float32Array(n * S), miekko = new Float32Array(n);
-  const kol = new Float32Array(n * 3), c = new T.Color();
+  const cechy = new Float32Array(n * 4);
   const [bz, pz, szz] = b.stawyZ;
   const naOdcinku = (p, a, q) => { const d = q.map((v, i) => v - a[i]); return clamp(d.reduce((s, v, i) => s + v * (p[i] - a[i]), 0) / d.reduce((s, v) => s + v * v, 0), 0, 1); };
   for (let i = 0; i < n; i++) {
@@ -178,12 +190,10 @@ export function zbudujBryle(b, h = 0.3) {
       const l = smoothstep(z, lerp(bz, pz, -0.1), lerp(bz, pz, 0.6)), a = smoothstep(z, lerp(bz, pz, 0.45), lerp(pz, szz, 0.7)), s = smoothstep(z, lerp(pz, szz, 0.6), szz + 2);
       u(0, (1 - noga) * (1 - l)); u(22, (1 - noga) * l * (1 - a)); u(1, (1 - noga) * l * a * (1 - s)); u(2, (1 - noga) * l * a * s);
     }
-    b.kolor(c, x, y, z, czesc, glebia, smoothstep(Math.min(dT, dU, dR) - dG, -0.45, 0.45));
     // delikatny, ciepły cień w fałdkach: przy udzie, pod paszką i pod policzkami
     const fald = (p, q, sila) => sila * Math.exp(-(((p - q) / 0.55) ** 2)), pod = 1 - smoothstep(y, 10.5, 12.5);
     const cien = Math.min(0.75, Math.max(fald(dU, dT, 0.55 * smoothstep(Math.abs(x), 3, 5)), fald(dR, dT, 0.55 * smoothstep(Math.abs(x), 1.5, 3)), fald(dG, Math.min(dT, dR), (b.faldaGardla ?? 0.75) * pod)));
-    c.r *= 1 - cien * 0.2; c.g *= 1 - cien * 0.4; c.b *= 1 - cien * 0.55;
-    kol.set([c.r, c.g, c.b], i * 3);
+    cechy.set([CZESCI.indexOf(czesc), czesc === "ucho" ? clamp(glebia, -2, 2) : 0, smoothstep(Math.min(dT, dU, dR) - dG, -0.45, 0.45), cien], i * 4);
   }
   // sąsiedzi po krawędziach czworokątów
   const sas = new Int32Array(n * 8).fill(-1), ile = new Uint8Array(n);
@@ -211,10 +221,12 @@ export function zbudujBryle(b, h = 0.3) {
   const geo = new T.BufferGeometry();
   geo.setAttribute("position", new T.BufferAttribute(pkt, 3));
   geo.setAttribute("normal", new T.BufferAttribute(nor, 3));
-  geo.setAttribute("color", new T.BufferAttribute(kol, 3));
+  geo.setAttribute("color", new T.BufferAttribute(new Float32Array(n * 3), 3));
   geo.setAttribute("skinWeight", new T.BufferAttribute(sw, 4));
   geo.setAttribute("skinIndex", new T.BufferAttribute(si, 4));
   geo.setIndex(new T.BufferAttribute(idx, 1));
+  geo.userData.cechy = cechy;
+  maluj(geo, b.kolor);
   return { geo, lebek: zamkniety, otwarty: lebek };
 }
 // kolumny macierzy obrotu (odwrotność przez transpozycję przy użyciu)

@@ -1,13 +1,13 @@
 // Sklepik za serduszka jako tryb urządzania: nad rzeczami w klatce pojawiają się dymki,
 // po dotknięciu widać warianty z cenami. Jeszcze niekupiony wariant można najpierw przymierzyć.
-import { skala } from "./skala.js?v=78";
+import { skala } from "./skala.js?v=79";
 import * as T from "../vendor/three.min.js";
-import { ikona, adresIkony } from "./ikony.js?v=78";
-import { graj, drgnij } from "./dzwiek.js?v=78";
+import { ikona, adresIkony } from "./ikony.js?v=79";
+import { graj, drgnij } from "./dzwiek.js?v=79";
 
 const $ = (s) => document.querySelector(s);
 // ceny kolejnych wariantów (pierwszy jest darmowy), dalsze kosztują tyle co ostatni
-const CENY = { trociny: [15, 20, 25], miski: [15, 20, 25], kuwety: [30, 40, 50], wanienki: [30, 40, 50], kolowrotki: [30, 40, 50], domki: [60, 80, 100], tla: [60, 80, 100] };
+const CENY = { trociny: [15, 20, 25], miski: [15, 20, 25], kuwety: [30, 40, 50], wanienki: [30, 40, 50], kolowrotki: [30, 40, 50], domki: [60, 80, 100], tla: [60, 80, 100], umaszczenia: [30, 40, 50] };
 const IKONY = { domki: "domek", trociny: "trociny", miski: "miska", kolowrotki: "kolowrotek", kuwety: "kuweta", wanienki: "wanienka", tla: "tlo" };
 const DYMKI = { domki: [-68, 36, -34], miski: [-6, 17, 43], kolowrotki: [62, 42, -41], kuwety: [-74, 12, 34], wanienki: [60, 20, 28] };
 
@@ -57,7 +57,12 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
 
   for (const kat in katalog) {
     const b = el("button");
-    b.append(ikona(IKONY[kat]));
+    if (IKONY[kat]) b.append(ikona(IKONY[kat]));
+    else { // bez ikony: na guziku jest obrazek tego, co teraz wybrane
+      const img = el("img", "", "portret");
+      img.alt = "";
+      b.append(img);
+    }
     b.setAttribute("aria-label", katalog[kat].nazwa);
     b.onclick = () => { graj("klik"); otworz(ktora === kat ? null : kat); };
     (DYMKI[kat] ? dymki : stale).append(b);
@@ -72,9 +77,10 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
     r.setSize(152, 120, false);
     for (const [k, w] of brak) {
       if (w.widok) {
-        const { s, kam } = w.widok();
+        const { s, kam, po } = w.widok();
         r.render(s, kam);
         miniatury.set(kat + k, r.domElement.toDataURL());
+        po?.();
         continue;
       }
       const s = new T.Scene(), kam = new T.PerspectiveCamera(30, 152 / 120, 1, 2000), model = w.zbuduj();
@@ -93,6 +99,12 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
     r.forceContextLoss();
   }
 
+  function portrety() {
+    for (const kat in przyciski) if (!IKONY[kat]) {
+      zdjecia(kat);
+      przyciski[kat].firstElementChild.src = miniatury.get(kat + zapisany(kat));
+    }
+  }
   // przymierzona, a niekupiona rzecz wraca na półkę
   function odloz() {
     if (podglad) ustaw(ktora, zapisany(ktora));
@@ -137,6 +149,7 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
         }
         ustaw(ktora, k);
         rysuj();
+        portrety();
       };
       return b;
     }));
@@ -164,6 +177,7 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
       podglad = null;
       ustaw(ktora, co);
       rysuj();
+      portrety();
     } else {
       graj("nie");
       kup.animate([{ translate: "-6px" }, { translate: "6px" }, { translate: "0" }], 250);
@@ -174,6 +188,7 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
     const nowa = kat !== ktora;
     ktora = kat;
     rysuj();
+    portrety();
     if (nowa && kat) { lista.scrollLeft = 0; lista.querySelector(".wybrana")?.scrollIntoView({ block: "nearest", inline: "nearest" }); strzalki(); }
   }
   function przelacz() {

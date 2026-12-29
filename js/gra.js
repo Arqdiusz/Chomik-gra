@@ -1,28 +1,29 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=78";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=78";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=78";
-import { zbudujDrobinki } from "./drobinki.js?v=78";
-import { KATALOG } from "./dodatki.js?v=78";
-import { nowaOpieka, NISKO, MALO } from "./opieka.js?v=78";
-import { nowySklep } from "./sklep.js?v=78";
-import { wczytajSiatke } from "./zapas.js?v=78";
-import { otoczenie } from "./otoczenie.js?v=78";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=78";
-import { noweEfekty } from "./efekty.js?v=78";
-import { noweMysli } from "./mysli.js?v=78";
-import { nowaSpizarnia } from "./spizarnia.js?v=78";
-import { SMAKOLYKI } from "./smakolyki.js?v=78";
-import { noweOkruszki } from "./okruszki.js?v=78";
-import { noweZabawki } from "./zabawki.js?v=78";
-import { ZABAWKI } from "./dodatki/zabawki.js?v=78";
-import { ikona } from "./ikony.js?v=78";
-import "./skala.js?v=78";
-import { noweSpanie } from "./spanie.js?v=78";
-import { pelnyEkran } from "./ekran.js?v=78";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=78";
-import { TROCINY } from "./dodatki/trociny.js?v=78";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=78";
+import { GATUNKI, UMASZCZENIA, malowanie } from "./gatunki.js?v=79";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=79";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=79";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=79";
+import { zbudujDrobinki } from "./drobinki.js?v=79";
+import { KATALOG } from "./dodatki.js?v=79";
+import { nowaOpieka, NISKO, MALO } from "./opieka.js?v=79";
+import { nowySklep } from "./sklep.js?v=79";
+import { wczytajSiatke } from "./zapas.js?v=79";
+import { otoczenie } from "./otoczenie.js?v=79";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=79";
+import { noweEfekty } from "./efekty.js?v=79";
+import { noweMysli } from "./mysli.js?v=79";
+import { nowaSpizarnia } from "./spizarnia.js?v=79";
+import { SMAKOLYKI } from "./smakolyki.js?v=79";
+import { noweOkruszki } from "./okruszki.js?v=79";
+import { noweZabawki } from "./zabawki.js?v=79";
+import { ZABAWKI } from "./dodatki/zabawki.js?v=79";
+import { ikona } from "./ikony.js?v=79";
+import "./skala.js?v=79";
+import { noweSpanie } from "./spanie.js?v=79";
+import { pelnyEkran } from "./ekran.js?v=79";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=79";
+import { TROCINY } from "./dodatki/trociny.js?v=79";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=79";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -74,11 +75,18 @@ ustawEtap(etap);
 let spanie = null, nastepneZiewanie = 0; // powstaje niżej, razem z resztą interfejsu
 function zachowanie(dt, t) {
   spanie?.ruch(dt);
+  const pozuje = sklep?.kategoria === "umaszczenia";
+  if (pozuje !== !!swiat.pozuje) {
+    swiat.pozuje = pozuje;
+    document.body.classList.toggle("pozuje", pozuje);
+    if (pozuje) { swiat.przodem = 0; pupil.pozuj(); }
+  }
   if (spanie?.faza) zabawki.znikaj();
   else if (opieka.stan.zmeczenie > 0.85 && t > nastepneZiewanie) { // widać, że robi się śpiący
     nastepneZiewanie = t + rnd(20, 30);
     pupil.ziewnij();
   }
+  if (pozuje && !["siedzi", "myje", "ziewa"].includes(pupil.stan)) pupil.pozuj(); // nigdzie nie odchodzi, póki go oglądamy
   pupil.ruch(dt, t, swiat);
   pilnujPotrzeb();
   zabawki.ruch(dt, swiat.blisko, pupil.wPniu, pupil.zajety, pupil.wKopcu);
@@ -632,8 +640,30 @@ $("#trociny").onclick = () => {
 };
 
 // ── Sklepik: tryb urządzania ──
+// Umaszczenia (tylko dla chomika z jednej bryły) kupuje się jak dodatki do klatki; obrazek to portret chomika w tych barwach.
+const masci = GATUNKI[gatunek].bryla && {
+  nazwa: "Umaszczenie",
+  warianty: Object.fromEntries(Object.entries(UMASZCZENIA).map(([klucz, { nazwa }]) => [klucz, { nazwa, widok: () => portret(klucz) }])),
+};
+function portret(klucz) {
+  const s = new T.Scene(), kam = new T.PerspectiveCamera(17, 152 / 120, 1, 2000), d = new T.DirectionalLight(0xffedd0, 2.2);
+  const z = zbudujZwierzatko(GATUNKI[gatunek], etap, malowanie(klucz, etap));
+  for (let i = 0; i < 40; i++) z.poza({ t: 1, siad: 1 }, 0.03);
+  z.grupa.rotation.y = -0.45;
+  d.position.set(-35, 90, 70);
+  s.add(z.grupa, d, new T.HemisphereLight(0xffffff, 0xffe4d0, 1.6));
+  const h = z.wysokosc;
+  kam.position.set(0, h * 0.86, h * 3.75);
+  kam.lookAt(0, h * 0.56, 0);
+  return { s, kam, po: z.usun };
+}
+function ustawUmaszczenie(klucz) {
+  if (Object.hasOwn(UMASZCZENIA, klucz)) pupil.umaszcz(klucz);
+}
 sklep = nowySklep({
-  katalog: KATALOG, dodatki: klatka.dodatki, opieka, kamera,
+  katalog: masci ? { ...KATALOG, umaszczenia: masci } : KATALOG,
+  dodatki: { ustawDodatek: (kat, k) => (kat === "umaszczenia" ? ustawUmaszczenie(k) : klatka.dodatki.ustawDodatek(kat, k)) },
+  opieka, kamera,
   odswiez: () => { przygotujZaslony(); klatka.cienPrzyRzeczach(); odswiez(); },
 });
 $("#otworz-sklep").onclick = () => {
@@ -738,6 +768,12 @@ function ujecie() {
     // cała klatka ma się mieścić na każdym poziomym ekranie. Kamera stoi w miejscu, żeby dało się spokojnie sprzątać.
     // Przy urządzaniu widok dopasowuje się do tego, co się wybiera: tło z daleka i płasko.
     const tlo = sklep?.kategoria === "tla";
+    if (swiat.pozuje) { // wybór umaszczenia: chomik z bliska, ale z miejscem dookoła
+      const p = pupil.pozycja, h = pupil.zw.wysokosc;
+      celPatrzenia.set(p.x, pupil.gruntY() + h * 0.45, p.z);
+      dalKu = (h * 0.75 + 11) / pol;
+      return;
+    }
     if (sklep?.wlaczony) celPatrzenia.set(0, tlo ? 24 : 9, 0);
     else celPatrzenia.set(przesuniecie.x, 9, przesuniecie.z);
     // przy oddaleniu kamera nie wjeżdża w drzewa
@@ -812,6 +848,7 @@ ujecie();
 patrz.copy(celPatrzenia);
 dal = dalKu;
 ustawKamere(0);
+ustawUmaszczenie(new URLSearchParams(location.search).get("umaszczenia")); // podgląd: ?umaszczenia=latek
 sklep.przywroc();
 odswiez();
 setInterval(() => { opieka.czas(); opieka.zapisz(); odswiez(); }, 5000);
