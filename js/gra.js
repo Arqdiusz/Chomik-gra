@@ -1,27 +1,27 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=74";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=74";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=74";
-import { zbudujDrobinki } from "./drobinki.js?v=74";
-import { KATALOG } from "./dodatki.js?v=74";
-import { nowaOpieka, NISKO, MALO } from "./opieka.js?v=74";
-import { nowySklep } from "./sklep.js?v=74";
-import { wczytajSiatke } from "./zapas.js?v=74";
-import { otoczenie } from "./otoczenie.js?v=74";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=74";
-import { noweEfekty } from "./efekty.js?v=74";
-import { noweMysli } from "./mysli.js?v=74";
-import { nowaSpizarnia } from "./spizarnia.js?v=74";
-import { SMAKOLYKI } from "./smakolyki.js?v=74";
-import { noweOkruszki } from "./okruszki.js?v=74";
-import { noweZabawki } from "./zabawki.js?v=74";
-import { ZABAWKI } from "./dodatki/zabawki.js?v=74";
-import { ikona } from "./ikony.js?v=74";
-import { noweSpanie } from "./spanie.js?v=74";
-import { pelnyEkran } from "./ekran.js?v=74";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=74";
-import { TROCINY } from "./dodatki/trociny.js?v=74";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=74";
+import { GATUNKI } from "./gatunki.js?v=75";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=75";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=75";
+import { zbudujDrobinki } from "./drobinki.js?v=75";
+import { KATALOG } from "./dodatki.js?v=75";
+import { nowaOpieka, NISKO, MALO } from "./opieka.js?v=75";
+import { nowySklep } from "./sklep.js?v=75";
+import { wczytajSiatke } from "./zapas.js?v=75";
+import { otoczenie } from "./otoczenie.js?v=75";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=75";
+import { noweEfekty } from "./efekty.js?v=75";
+import { noweMysli } from "./mysli.js?v=75";
+import { nowaSpizarnia } from "./spizarnia.js?v=75";
+import { SMAKOLYKI } from "./smakolyki.js?v=75";
+import { noweOkruszki } from "./okruszki.js?v=75";
+import { noweZabawki } from "./zabawki.js?v=75";
+import { ZABAWKI } from "./dodatki/zabawki.js?v=75";
+import { ikona } from "./ikony.js?v=75";
+import { noweSpanie } from "./spanie.js?v=75";
+import { pelnyEkran } from "./ekran.js?v=75";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=75";
+import { TROCINY } from "./dodatki/trociny.js?v=75";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=75";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -337,11 +337,11 @@ function efektyZachowan(t) {
   }
   stanPrzed = stan;
 }
-// Wskaźniki (życzenie autora): trzy kreseczki na szarym obrysie, który pokazuje pełną wartość. Ubywa ich; na ostatniej
-// robią się czerwone, a ikonka mruga. Na zerze zostaje czerwona kropka.
-const LUK = "M35 3.200A29 29 0 0 1 60.500 39";
+// Wskaźniki (życzenie autora): trzy kreseczki na pastelowym torze. Ubywa ich; na ostatniej
+// robią się czerwone, puste miejsca szarzeją (widać, ile jest pełna wartość), a ikonka mruga. Na zerze zostaje czerwona kropka.
+const LUK = "M11.520 11.460A29 29 0 0 1 60.500 39"; // dwie kreseczki jak w makiecie i trzecia, tej samej długości, z lewej
 for (const svg of document.querySelectorAll("#potrzeby svg")) {
-  svg.innerHTML = ["obrys", "tor", "stan", "przerwa"].map((k) => `<path class="${k}" pathLength="100" d="${LUK}"/>`).join("");
+  svg.innerHTML = ["tor", "stan", "przerwa"].map((k) => `<path class="${k}" pathLength="100" d="${LUK}"/>`).join("");
 }
 function pokazWskaznik(id, v) {
   const guzik = $(`#${id}`);
