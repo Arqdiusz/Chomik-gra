@@ -2,10 +2,10 @@
 // łapki stawiane na ziemi i drobne ruchy (oddech, uszy, wąsy, rozglądanie się).
 // Wygląd bierze z opisu w gatunki.js. Przód to +z, ziemia to y = 0.
 import * as T from "../vendor/three.min.js";
-import { skoraMat, warstwy } from "./futerko.js?v=62";
-import { noweZycie } from "./zycie.js?v=62";
-import { zbudujBryle, STAWY } from "./bryla.js?v=62";
-import { nadgryziony, kesNaGryzy, wymiary, szerokosc, material as smakMat } from "./smakolyki.js?v=62";
+import { skoraMat, warstwy } from "./futerko.js?v=63";
+import { noweZycie } from "./zycie.js?v=63";
+import { zbudujBryle, STAWY } from "./bryla.js?v=63";
+import { nadgryziony, kesNaGryzy, wymiary, szerokosc, material as smakMat } from "./smakolyki.js?v=63";
 
 const OKO = 0x2b1a1c, SUS = 0.75; // o tyle dłuższy jest krok w galopie
 const { smoothstep, lerp, clamp } = T.MathUtils;
@@ -885,6 +885,8 @@ export function zbudujZwierzatko(g, etap) {
       }
     },
     predkosc: g.predkosc[etap],
+    // środek ciałka w świecie, w ostatniej pozie
+    srodek(v) { grupa.updateMatrixWorld(true); biodra.getWorldPosition(v); return v.add(piers.getWorldPosition(ziemia2)).multiplyScalar(0.5); },
     // umie wchodzić przez brzeg na łapkach; miejsca bioder [y, z] i łapek [x, y, z], gdy stoi
     wspina: bryla && { doBarku: g.bryla.bark[2] - BIODRA_Z, biodra: [H, BIODRA_Z + (g.przesun ?? 0)], przod: [rece.stopa[0], 0.6, rece.stopa[1] + BIODRA_Z + (g.przesun ?? 0)], tyl: [rece.tyl[0], 0.75, rece.tyl[1] + BIODRA_Z + (g.przesun ?? 0)] },
     krokZaDroge: (droga, galop = 0, krok = 1) => (droga / ((bryla ? dlugoscKroku(krok, galop) : g.krok * (1 + SUS * galop)) * skala)) * Math.PI * 2, // faza chodu z przebytej drogi, żeby łapki się nie ślizgały

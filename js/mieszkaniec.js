@@ -1,12 +1,12 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=62";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=62";
-import { nowySen } from "./sen.js?v=62";
-import { SMAKOLYKI } from "./smakolyki.js?v=62";
-import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=62";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=62";
-import { znajdzDroge, prosto } from "./drogi.js?v=62";
+import { GATUNKI } from "./gatunki.js?v=63";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=63";
+import { nowySen } from "./sen.js?v=63";
+import { SMAKOLYKI } from "./smakolyki.js?v=63";
+import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=63";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=63";
+import { znajdzDroge, prosto } from "./drogi.js?v=63";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -479,13 +479,41 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       }, { x, y: wys(x, z), z, gora: 5 * k, postoj: 0.35 }];
     },
   };
-  // Piłeczka: goni ją po całej klatce i popycha noskiem, czasem celuje i rzuca się na nią, a czasem wbiega na nią z rozpędu
-  // i robi fikołka. Przy pierwszej zabawie fikołek jest zawsze.
-  let fikolkow = 0;
+  // Plan wdrapywania się na piłkę, w jednostkach zwierzątka: odległość od jej środka (minus = przed nią) i wysokość.
+  // `cialko`: [chwila, biodra d, biodra h, pochylenie, wygięcie], a łapki mają oparcia [od, do, d, h, kąt stopy] jak w `zaplanuj()`.
+  function planWejscia(m, kat) {
+    const { biodra: [H, hz], przod, tyl, doBarku: B } = zw.wspina, k = zw.skala, RP = PILKA.r, od = -Math.hypot(m.x - p.x, m.z - p.z) / k;
+    const naPilce = (stopnie) => { const a = (stopnie * Math.PI) / 180; return [-Math.cos(a) * (RP + 0.5), RP + Math.sin(a) * (RP + 0.5), a - Math.PI / 2]; };
+    const cialko = (t, stopnie, kt, ro = RP + 6.4) => { const a = (stopnie * Math.PI) / 180; return [t, -Math.cos(a) * ro - B * Math.cos(kt), Math.max(H, RP + Math.sin(a) * ro - B * Math.sin(kt)), kt, 0.12]; };
+    const start = [0, od + hz, H, 0, 0], T1 = cialko(0.5, 18, 0.72), ziemiaT = T1[1] - 1.2;
+    const lapaP = (o, x) => [[0, 0.12 + o, od + przod[2], przod[1], 0], [0.42 + o, 0.72 + o, ...naPilce(44 + x)], [0.95 + o, 1.95 + o, ...naPilce(66 + x)], [2.15 + o, 2.6 + o, ...naPilce(84 + x)], [2.82 + o, 9, ...naPilce(102 + x)]];
+    return { kat, k, hz, H, kx: Math.sin(kat), kz: Math.cos(kat), ile: 4.15, katKonca: 1.3, rozstaw: [przod[0], tyl[0]],
+      cialo: [start, T1, cialko(1, 28, 1.05), cialko(1.35, 34, 1.08), cialko(1.6, 27, 1.05), cialko(1.9, 36, 1.08), cialko(2.1, 29, 1.05), cialko(2.45, 50, 0.95), cialko(2.85, 68, 0.72), cialko(3.15, 77, 0.55), cialko(3.4, 72, 0.68), cialko(3.65, 78, 0.55), cialko(3.85, 70, 0.8, RP + 7), cialko(4.15, 52, 1.3, RP + 9)],
+      przod: [lapaP(0, 0), lapaP(0.16, 5)],
+      tyl: [
+        [[0, 0.15, od + tyl[2], tyl[1], 0], [0.4, 1.15, ziemiaT, tyl[1], 0], [1.32, 1.4, ...naPilce(-4)], [1.58, 1.98, ziemiaT + 1, tyl[1], 0], [2.2, 2.75, ...naPilce(12)], [2.95, 9, ...naPilce(34)]],
+        [[0, 0.3, od + tyl[2], tyl[1], 0], [0.55, 1.65, ziemiaT + 0.6, tyl[1], 0], [1.82, 1.9, ...naPilce(0)], [2.08, 2.4, ziemiaT + 1.4, tyl[1], 0], [2.62, 2.95, ...naPilce(16)], [3.12, 3.8, ...naPilce(30)], [4, 9, -15, 8, -0.6]],
+      ] };
+  }
+  const pusta = { x: 0, y: 0, z: 0, kat: 0, ile: 0 }, puste = { przod: [pusta, pusta], tyl: [pusta, pusta] };
+  let naprowadz = null; // poprawka położenia ciałka, liczona z gotowej pozy: dostaje jego środek, oddaje przesunięcie
+  function wdrapuj(W, t, m) {
+    const { k } = W, r = zw.grupa.rotation, y0 = zabawki.miejsce.y, [, x, y, kat, zgiecie] = krzywa(W.cialo, t);
+    p.set(m.x + W.kx * x * k - Math.sin(r.y) * W.hz * k, y0 + (y - W.H) * k, m.z + W.kz * x * k - Math.cos(r.y) * W.hz * k);
+    const cr = Math.cos(r.y), sr = Math.sin(r.y), jest = T.MathUtils.smoothstep(t, 0, 0.12);
+    const lapa = (L, st, rozstaw, tylna) => {
+      const [d, h, katS] = gdzieLapa(L, t, tylna), sz = st * rozstaw * (h > 3 ? 0.8 : 1) * k, X = m.x + W.kx * d * k + W.kz * sz - p.x, Z = m.z + W.kz * d * k - W.kx * sz - p.z;
+      return { x: (X * cr - Z * sr) / k, y: h + (y0 - p.y) / k, z: (X * sr + Z * cr) / k, kat: katS, ile: jest };
+    };
+    wspin = { kat, zgiecie, przod: W.przod.map((L, i) => lapa(L, i ? 1 : -1, W.rozstaw[0])), tyl: W.tyl.map((L, i) => lapa(L, i ? 1 : -1, W.rozstaw[1], true)) };
+  }
+  // Piłeczka: goni ją po całej klatce i popycha noskiem, czasem celuje i rzuca się na nią, a czasem próbuje na nią wejść:
+  // w połowie traci równowagę, ląduje na pleckach i nieporadnie wstaje. Przy pierwszej zabawie próbuje zawsze.
+  let wejsc = 0;
   TRASY.pilka = () => {
     const k = zw.skala, m = zabawki.miejsce, S = zabawki.stan, r = zw.grupa.rotation, R = PILKA.r * k, { smoothstep } = T.MathUtils;
-    const PCHNIEC = 4 + Math.floor(Math.random() * 3), zFikolkiem = !fikolkow || Math.random() < 0.6;
-    let co = "goni", t0 = 0, calosc = 0, pchniec = 0, v = 0, bezPilki = 0, a = null, b = null, nast = 0;
+    const PCHNIEC = 4 + Math.floor(Math.random() * 3), zWejsciem = !wejsc || Math.random() < 0.6;
+    let co = "goni", t0 = 0, calosc = 0, pchniec = 0, v = 0, bezPilki = 0, wejscie = null, przewraca = null, wstal = 0, nast = 0;
     const przejdz = (n) => { co = n; t0 = 0; };
     const ziemia = () => { p.y = wys(p.x, p.z); };
     return [{ jazda: (dt, ku, doKamery) => {
@@ -495,9 +523,9 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       zabawki.licz(dt);
       const dx = m.x - p.x, dz = m.z - p.z, d = Math.hypot(dx, dz), styk = R + 15.5 * k, vPilki = Math.hypot(S.vx, S.vz);
       if (co === "goni") {
-        const doFikolka = zFikolkiem && pchniec >= PCHNIEC - 1;
+        const doWejscia = zWejsciem && pchniec >= PCHNIEC - 1;
         omijaj(p.x, p.z, m.x, m.z, 10 * k);
-        const skret = obroc(Math.atan2(D.x, D.y), dt, 9), chce = zw.predkosc * (doFikolka ? 1.9 : 1.75) * Math.max(0.15, Math.cos(Math.min(1.5, skret)));
+        const skret = obroc(Math.atan2(D.x, D.y), dt, 9), chce = zw.predkosc * (doWejscia ? 1.9 : 1.75) * Math.max(0.15, Math.cos(Math.min(1.5, skret)));
         v += (chce - v) * Math.min(1, dt * 7);
         const krok = Math.max(0, Math.min(v * dt, d - styk * 0.9));
         p.x += Math.sin(r.y) * krok;
@@ -511,15 +539,13 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
         if (calosc > 26) przejdz("cieszy");
         else if (d < styk * 1.12 && patrzy < 0.6 && bezPilki > 0.35) {
           bezPilki = 0;
-          // miejsce na lądowanie po drugiej stronie piłki
-          const gx = m.x + (dx / d) * (R + 19 * k), gz = m.z + (dz / d) * (R + 19 * k);
-          if (doFikolka && vPilki < 30 && zabawki.wolneDlaPilki(gx, gz, 11 * k) && Math.abs(gx) < POL - 22) {
-            a = p.clone();
-            b = { x: gx, z: gz };
+          // za nim musi być miejsce, żeby miał gdzie upaść
+          const wolneZa = (ile) => zabawki.wolneDlaPilki(m.x - (dx / d) * ile * k, m.z - (dz / d) * ile * k, 9 * k);
+          if (doWejscia && zw.wspina && vPilki < 30 && S.hop === 0 && wolneZa(26) && wolneZa(36) && (wolneZa(-20) || pchniec > PCHNIEC + 1)) {
             S.vx = S.vz = 0;
-            zw.ugnij(0.8);
-            przejdz("fikolek");
-          } else if (pchniec >= PCHNIEC + (fikolkow ? 3 : 6) || (!zFikolkiem && pchniec >= PCHNIEC)) przejdz("cieszy");
+            wejscie = planWejscia(m, Math.atan2(dx, dz));
+            przejdz("wchodzi");
+          } else if (pchniec >= PCHNIEC + (wejsc ? 3 : 6) || (!zWejsciem && pchniec >= PCHNIEC)) przejdz("cieszy");
           else {
             pchniec++;
             zabawki.kopnij(Math.atan2(dx, dz), los(62, 86) * (0.55 + 0.45 * k), los(8, 26));
@@ -537,22 +563,65 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
           r.z = Math.sin(t0 * 26) * 0.07 * smoothstep(t0, 0.3, 0.5);
         } else ku.czujny = 1;
         if (t0 > (co === "celuje" ? 1.15 : 0.3)) { if (co === "celuje") { v = zw.predkosc * 1.6; zw.ugnij(0.5); } r.z = 0; bezPilki = 0.3; przejdz("goni"); }
-      } else if (co === "fikolek") { // wbiega na piłkę i przetacza się przez nią na drugą stronę
-        const w = Math.min(1, t0 / 1.05), u = w * w * (3 - 2 * w) * 0.6 + w * 0.4, leci = smoothstep(w, 0.16, 0.84);
-        obroc(Math.atan2(b.x - a.x, b.z - a.z), dt, 14);
-        p.set(a.x + (b.x - a.x) * u, 0, a.z + (b.z - a.z) * u);
-        const odSrodka = Math.hypot(p.x - m.x, p.z - m.z) / (R + 9 * k);
-        p.y = wys(p.x, p.z) + 2 * R * 0.96 * Math.sqrt(Math.max(0, 1 - odSrodka * odSrodka));
-        poza.fikol = ku.fikol = w > 0.86 ? 0 : Math.PI * 2 * leci;
-        poza.kulka = ku.kulka = smoothstep(w, 0.06, 0.24) * (1 - smoothstep(w, 0.8, 0.95));
-        ku.siad = +(w > 0.8);
-        if (w === 1) {
-          fikolkow++;
-          zw.ugnij(1);
-          zabawki.kopnij(Math.atan2(a.x - b.x, a.z - b.z), 30 * k, 14); // piłka ucieka mu spod łapek do tyłu
-          for (let i = 0; i < 16; i++) drobinki.sypnij(p.x, p.y + 0.5, p.z, { sila: 9 });
-          przejdz("kreci");
+      } else if (co === "wchodzi") { // wdrapuje się na piłkę: przednie łapki na wierzch, a tylne szukają oparcia i się ześlizgują
+        const w = Math.min(1, t0 / wejscie.ile), dyszy = smoothstep(t0, 1, 1.3) * (1 - smoothstep(t0, 2.5, 2.8)), chwieje = smoothstep(t0, 3, 3.25);
+        obroc(wejscie.kat, dt, 14);
+        // piłka kołysze się pod nim, a na koniec zaczyna uciekać spod łapek
+        const pcha = Math.sin(t0 * 7) * 3.5 * k * Math.max(dyszy, chwieje * 0.6) + 16 * k * smoothstep(t0, 3.75, wejscie.ile);
+        S.vx = wejscie.kx * pcha;
+        S.vz = wejscie.kz * pcha;
+        wdrapuj(wejscie, t0, m);
+        ku.wygiecie = Math.sin(t0 * 12) * 0.13 * dyszy + Math.sin(t0 * 8) * 0.12 * chwieje;
+        r.z = Math.sin(t0 * 8 + 0.6) * 0.07 * chwieje;
+        ku.skret = Math.sin(t0 * 8) * 0.25 * chwieje;
+        if (w === 1) { // traci równowagę
+          przewraca = { od: zw.srodek(new T.Vector3()), kat: wejscie.katKonca, x: m.x - wejscie.kx * 29 * k, z: m.z - wejscie.kz * 29 * k, strona: Math.random() < 0.5 ? 1 : -1, klapnal: false };
+          zabawki.kopnij(wejscie.kat, 34, 16);
+          przejdz("leci");
         }
+      } else if (co === "leci" || co === "lezy") { // bęc na plecki; macha łapkami, buja się, żeby się przekręcić, i udaje się za trzecim razem
+        const P = przewraca, LOT = 0.5, l = co === "leci" ? Math.min(1, t0 / LOT) : 1;
+        r.y = wejscie.kat;
+        r.z *= 1 - Math.min(1, dt * 12);
+        p.set(P.x, 0, P.z);
+        ziemia();
+        const plasko = Math.PI - 0.3 * (co === "leci" ? 1 : 1 - smoothstep(t0, 2.75, 3.3)); // leży całymi pleckami, kuperek nie wisi w powietrzu
+        poza.fikol = ku.fikol = -plasko * (co === "leci" ? l * (0.55 + 0.45 * l) : 1);
+        ku.macha = co === "leci" ? 0.45 : t0 < 0.55 ? 0.45 : 1 - smoothstep(t0, 3, 3.25); // najpierw leży zdziwiony z otwartymi oczami
+        poza.kulka = ku.kulka = 0.3 * l * (co === "lezy" ? 1 - smoothstep(t0, 2.9, 3.3) : 1);
+        if (co === "leci") {
+          const katL = P.kat * (1 - smoothstep(l, 0, 0.8));
+          wspin = { kat: katL, zgiecie: 0, ...puste };
+          const C = P.od, w = 1 - l, wy = 1 - l * l;
+          naprowadz = (sr) => sr.set((C.x - sr.x) * w, (C.y - sr.y) * wy + Math.sin(l * Math.PI) * 2.5 * k, (C.z - sr.z) * w);
+          if (l === 1) {
+            zw.ugnij(1.2);
+            for (let i = 0; i < 26; i++) drobinki.sypnij(p.x + los(-6, 6) * k, p.y + 1, p.z + los(-6, 6) * k, { sila: 12 });
+            przejdz("lezy");
+          }
+        } else {
+          const buja = (od, ile, moc) => { const x = (t0 - od) / ile; return x > 0 && x < 1 ? Math.sin(x * Math.PI) * moc : 0; };
+          const wstaje = smoothstep(t0, 2.75, 3.3);
+          poza.przechyl = ku.przechyl = P.strona * (buja(0.75, 0.65, 0.55) - buja(1.35, 0.55, 0.45) + buja(1.85, 0.6, 1.05) - buja(2.4, 0.4, 0.5) + Math.PI * wstaje);
+          if (Math.random() < dt * 14 && t0 > 0.6) drobinki.sypnij(p.x + los(-8, 8) * k, p.y + 1, p.z + los(-8, 8) * k, { sila: 7 });
+          if (t0 > 3.3) { // stoi już na łapkach, zwrócony w drugą stronę: ta sama poza zapisana zwyczajnie
+            const przed = zw.srodek(new T.Vector3());
+            r.y = katPrzed = wejscie.kat + Math.PI;
+            poza.fikol = ku.fikol = poza.przechyl = ku.przechyl = poza.kulka = ku.kulka = 0;
+            naprowadz = (sr) => { sr.subVectors(przed, sr); wstal = sr.y; return sr; };
+            zw.ugnij(0.5);
+            wejsc++;
+            przejdz("otrzepuje");
+          }
+        }
+      } else if (co === "otrzepuje") { // otrzepuje się i ogląda za piłką
+        ziemia();
+        wstal *= Math.max(0, 1 - dt * 12);
+        p.y += wstal;
+        ku.otrzep = +(t0 > 0.25 && t0 < 1.15);
+        if (ku.otrzep && Math.random() < dt * 40) drobinki.sypnij(p.x + los(-2, 2), p.y + 9 * k, p.z + los(-2, 2), { sila: 8 });
+        if (t0 > 1.2) { obroc(Math.atan2(dx, dz), dt, 5); ku.czujny = 1; }
+        if (t0 > 2.3) przejdz(Math.random() < 0.5 ? "kreci" : "cieszy");
       } else if (co === "kreci") { // siedzi zdziwiony i kręci mu się w główce
         ziemia();
         obroc(doKamery, dt, 2.5);
@@ -1580,6 +1649,11 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     }
     zw.grupa.position.copy(p);
     zw.poza({ ...poza, faza, zakret, t, gracz, wspin, smak, obrotSmaku }, dt);
+    if (naprowadz) {
+      p.add(naprowadz(zw.srodek(new T.Vector3())));
+      zw.grupa.position.copy(p);
+      naprowadz = null;
+    }
     zw.grupa.visible = !ukryte;
     zw.puszek(swiat.wlos - swiat.wlos * T.MathUtils.smoothstep(swiat.kamera.distanceTo(p) / zw.skala, 130, 300)); // włoski tylko z bliska
     sen(dt, t, poza.spi > 0.8, p.x + Math.sin(r.y) * 14 * zw.skala, p.y + 11 * zw.skala, p.z + Math.cos(r.y) * 14 * zw.skala, zw.skala);
@@ -1600,6 +1674,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     get wKopcu() { return stan === "kopiec" || miejsce === MIEJSCA.kopiec || !!skok?.nurek; },
     get wPniu() { return !!skok && ciasno > 0.3; },
     get trasa() { return trasa; },
+    get wspin() { return wspin; },
     get nudziSie() { return !skok && !miejsce && !poCelu && ["idzie", "siedzi", "wacha", "myje"].includes(stan) && zadbany(); },
     ruch, ustawEtap, popros, ochota, idzDo, idzPic, idzJesc, nowyStan, losujCel,
     pozycja: p,

@@ -1,10 +1,10 @@
 // Zabawki na chwilę: kiedy i gdzie się pojawiają, jak długo czekają i jak się ruszają. Modele: js/dodatki/zabawki.js,
 // czary: js/magia.js, a jak chomik się nimi bawi: `TRASY` w js/mieszkaniec.js.
 import * as T from "../vendor/three.min.js";
-import { ZABAWKI, WLOT, WAZKA, MOSTEK, ZJAZD, PILKA, luk, rynna } from "./dodatki/zabawki.js?v=62";
-import { nowaMagia } from "./magia.js?v=62";
-import { wys, POL, GLEB, PRZESZKODY, KOPIEC } from "./klatka.js?v=62";
-import { znajdzDroge } from "./drogi.js?v=62";
+import { ZABAWKI, WLOT, WAZKA, MOSTEK, ZJAZD, PILKA, luk, rynna } from "./dodatki/zabawki.js?v=63";
+import { nowaMagia } from "./magia.js?v=63";
+import { wys, POL, GLEB, PRZESZKODY, KOPIEC } from "./klatka.js?v=63";
+import { znajdzDroge } from "./drogi.js?v=63";
 
 const CZEKA = 45; // po tylu sekundach bez zabawy znika sama
 // ile miejsca od innych rzeczy i czy ma być wolne przejście z obu stron; ciaśniej dopiero wtedy, gdy inaczej się nie da
@@ -115,6 +115,7 @@ export function noweZabawki(scena, { przyPufie, przyKoncu, przyDzwonku, przesunK
     for (const [a, b, R] of [...PRZESZKODY, [KOPIEC.x, KOPIEC.z, KOPIEC.r * 0.86]]) { const d = Math.hypot(x - a, z - b) || 1; sprawdz((x - a) / d, (z - b) / d, R + r - d); }
     return naj;
   };
+  let naZiemi = 1; // jak długo piłka już się toczy: zaraz po wylądowaniu nie podskakuje znowu
   FIZYKA.pilka = (dt) => {
     if (faza !== "zabawa") return;
     const r = PILKA.r * jest.k, v0 = Math.hypot(stan.vx, stan.vz), hamuj = stan.hop > 0 ? 1 : Math.max(0, 1 - dt * (0.75 + 5 / Math.max(1, v0)));
@@ -123,19 +124,21 @@ export function noweZabawki(scena, { przyPufie, przyKoncu, przyDzwonku, przesunK
     jest.x += stan.vx * dt;
     jest.z += stan.vz * dt;
     const w = zajete(jest.x, jest.z, r + 0.5);
-    if (w) { // odbija się w bok, nigdy do góry; wypychana jest płynnie, bez przeskoku
+    if (w) { // odbija się w bok i lekko do góry; wypychana jest płynnie, bez przeskoku
       const [nx, nz, brak] = w, n = stan.vx * nx + stan.vz * nz, ile = Math.min(brak, Math.max(30, v0 * 1.5) * dt);
       jest.x += nx * ile;
       jest.z += nz * ile;
       if (n < 0) {
         stan.vx -= 1.55 * n * nx;
         stan.vz -= 1.55 * n * nz;
-        if (n < -12) przyDzwonku?.();
+        if (n < -12) { if (stan.hop === 0 && naZiemi > 0.35) stan.vhop = Math.min(32, -n * 0.5); przyDzwonku?.(); } // jeden podskok, autor go lubi
       }
     }
     jest.x = Math.max(-POL + r, Math.min(POL - r, jest.x));
     jest.z = Math.max(-GLEB + r, Math.min(GLEB - r, jest.z));
+    naZiemi += dt;
     if (stan.hop > 0 || stan.vhop > 0) {
+      naZiemi = 0;
       stan.vhop -= 150 * dt;
       stan.hop += stan.vhop * dt;
       if (stan.hop <= 0) { stan.hop = 0; stan.vhop = 0; } // sianko nie sprężynuje: po podskoku już się tylko toczy
@@ -182,7 +185,7 @@ export function noweZabawki(scena, { przyPufie, przyKoncu, przyDzwonku, przesunK
       if (wolno && wolno < 24) sila = Math.min(sila, 45); // ciasno: lekko
       stan.vx = Math.sin(gdzie) * sila;
       stan.vz = Math.cos(gdzie) * sila;
-      if (stan.hop === 0) stan.vhop = hop; // w powietrzu nie dostaje drugiego kopa do góry
+      if (stan.hop === 0 && (naZiemi > 0.35 || !wolno)) stan.vhop = hop; // w powietrzu nie dostaje drugiego kopa do góry
       przyDzwonku?.();
     },
     wolneDlaPilki: (x, z, r) => !zajete(x, z, r),
