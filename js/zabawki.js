@@ -4,6 +4,7 @@ import * as T from "../vendor/three.min.js";
 import { ZABAWKI, WLOT, WAZKA, MOSTEK, ZJAZD, PILKA, luk, rynna } from "./dodatki/zabawki.js?v=80";
 import { nowaMagia } from "./magia.js?v=80";
 import { wys, POL, GLEB, PRZESZKODY, KOPIEC } from "./klatka.js?v=80";
+import { KOPCE } from "./kopce.js?v=80";
 import { znajdzDroge } from "./drogi.js?v=80";
 
 let wybrana = false; // zabawkę wybrało dziecko, a nie pojawiła się sama
@@ -12,6 +13,7 @@ const CZEKA = 45; // po tylu sekundach bez zabawy znika sama
 const LUZ = [[15, true], [11, true], [8, true], [15], [11], [8], [5, true], [5], [2]];
 const los = (a, b) => a + Math.random() * (b - a);
 
+const gorka = () => KOPCE[KOPIEC.rodzaj]; // wielkość kopca, gniazdka albo kupki liści
 export function noweZabawki(scena, { przyPufie, przyKoncu, przyDzwonku, przesunKopiec, wersja = () => undefined } = {}) {
   const magia = nowaMagia(scena), omijane = [], modele = {};
   let model = null, jest = null, faza = "nie ma", czas = 0, widac = 1, ostatnia = null, policzone = false;
@@ -51,7 +53,7 @@ export function noweZabawki(scena, { przyPufie, przyKoncu, przyDzwonku, przesunK
   }
   // Zjeżdżalnia kończy się nad kopcem: szuka dla nich obojga miejsca jak najbliżej tego, w którym kopiec już jest.
   function miejsceZjezdzalni(kto, k) {
-    const Z = ZABAWKI.zjezdzalnia, srodki = kola(Z), r = Z.szer * k, rk = 31 * k * 0.72;
+    const Z = ZABAWKI.zjezdzalnia, srodki = kola(Z), r = Z.szer * k, rk = gorka().r * k * 0.72;
     let naj = null;
     for (const [luz, wejscie, skos] of [[8, 12, 0.65], [4, 12, 0.65], [1, 12, 0.9], [2, 10, 1.2], [0, 10, 1.57]]) { // coraz ciaśniej, ale dojście do schodków jest zawsze
       for (let i = 0; i < (luz ? 1500 : 5000); i++) {
@@ -73,7 +75,7 @@ export function noweZabawki(scena, { przyPufie, przyKoncu, przyDzwonku, przesunK
     if (d === 0 && Math.abs(ku - rozsypany) < 0.002) return;
     rozsypany += (ku - rozsypany) * Math.min(1, dt * (ku ? 9 : 3));
     const w = d ? krok / d : 0, k = jest.k, jedzie = Math.min(1, d / 12);
-    przesunKopiec(KOPIEC.x + dx * w, KOPIEC.z + dz * w, KOPIEC.h + (20 * k * (1 - 0.5 * rozsypany) * (1 - 0.35 * jedzie) - KOPIEC.h) * Math.min(1, dt * 14), 31 * k * (1 + 0.14 * rozsypany));
+    przesunKopiec(KOPIEC.x + dx * w, KOPIEC.z + dz * w, KOPIEC.h + (gorka().h * k * (1 - 0.5 * rozsypany) * (1 - 0.35 * jedzie) - KOPIEC.h) * Math.min(1, dt * 14), gorka().r * k * (1 + 0.14 * rozsypany));
   }
   const zwolnijMiejsce = () => { for (const o of omijane.splice(0)) PRZESZKODY.splice(PRZESZKODY.indexOf(o), 1); };
   const opis = () => { const Z = ZABAWKI[jest.rodzaj]; return { srodek: new T.Vector3(jest.x, jest.y + Z.srodek * jest.k, jest.z), os: new T.Vector3(jest.ox, 0, jest.oz), pol: Z.pol * jest.k, wys: Z.wys * jest.k, k: jest.k, naZiemi: jest.y }; };
@@ -297,7 +299,7 @@ export function noweZabawki(scena, { przyPufie, przyKoncu, przyDzwonku, przesunK
       magia.zacznij("znikaj", opis(), wielkosc, () => {
         przyPufie?.();
         zwolnijMiejsce();
-      }, () => { if (kopiec && rozsypany) przesunKopiec(KOPIEC.x, KOPIEC.z, 20 * jest.k, 31 * jest.k); kopiec = null; faza = "nie ma"; model.visible = false; przyKoncu?.(); });
+      }, () => { if (kopiec && rozsypany) przesunKopiec(KOPIEC.x, KOPIEC.z, gorka().h * jest.k, gorka().r * jest.k); kopiec = null; faza = "nie ma"; model.visible = false; przyKoncu?.(); });
     },
     // zajety: chomik kończy co innego, więc zabawka na niego czeka; zBliska: kamera jest przy chomiku; kora robi się wtedy trochę przezroczysta, gdy on jest w środku
     ruch(dt, zBliska, wSrodku, zajety, wKopcu) {

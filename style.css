@@ -11,6 +11,24 @@ body.blisko #wroc,body.urzadzanie #otworz-sklep{width:108px;height:108px;z-index
 body.blisko #glos{right:calc(max(16px,env(safe-area-inset-right)) + 126px)}
 body.urzadzanie #glos{display:none}
 @keyframes wyjscie{50%{scale:1.1}}
+/* wybór zwierzątka: portret pod serduszkami rozwija pozostałe (js/wybieranie.js) */
+#zwierzeta{position:fixed;left:max(16px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 76px);display:flex;align-items:center;z-index:2}
+#zwierzeta button{position:relative;flex:none;width:78px;height:78px;padding:0;border:4px solid #fff;border-radius:50%;background:radial-gradient(circle at 50% 35%,#fffdf6,#ffe3c4);box-shadow:0 0 0 3px #ff9db4,0 4px 9px #7a4a5a55}
+#zwierzeta .bialaMyszka{background:radial-gradient(circle at 50% 35%,#eef8ff,#b9dcf4)}
+#zwierzeta .jez{background:radial-gradient(circle at 50% 35%,#f6ffe9,#c3e6a5)}
+#zwierzeta .twarz{border-radius:50%}
+#zwierzeta .portrety{display:flex;gap:14px;margin-left:12px;padding:8px 12px;border-radius:52px;border:3px solid #fff;background:#fff3e6f2;box-shadow:0 0 0 2px #ffb9c9,0 5px 12px #7a4a5a44}
+#zwierzeta .portrety button{animation:zportretu .28s cubic-bezier(.3,1.6,.6,1) backwards}
+#zwierzeta .portrety button:nth-child(2){animation-delay:.05s}
+#zwierzeta .portrety button:nth-child(3){animation-delay:.1s}
+@keyframes zportretu{from{translate:-70px 0;scale:.2;opacity:0}}
+#zwierzeta .tutaj{box-shadow:0 0 0 4px #5fb760,0 4px 9px #7a4a5a55}
+/* mrugający wykrzyknik: któreś zwierzątko czegoś potrzebuje */
+#zwierzeta .uwaga{position:absolute;right:-11px;top:-9px;width:36px;height:36px;border-radius:50%;box-sizing:border-box;border:3px solid #fff;background:#f0233f;color:#fff;font-size:27px;line-height:29px;text-align:center;box-shadow:0 2px 5px #7a1a2a88;animation:uwaga .8s ease-in-out infinite}
+@keyframes uwaga{50%{scale:1.28;background:#ffb300;box-shadow:0 0 0 7px #ffcf4a77,0 0 16px 6px #ffcf4a}}
+#zwierzeta .sprawa{position:absolute;right:-13px;bottom:-9px;width:42px;height:42px;filter:drop-shadow(0 2px 3px #4a6a3a77)}
+.blisko #zwierzeta,.urzadzanie #zwierzeta{display:none}
+body:has(#zwierzeta .portrety:not([hidden])) :is(#raczka,.dymek){visibility:hidden}
 /* gwiazdka: wyczarowuje zabawkę na chwilę */
 #magia{right:max(16px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:76px;height:76px;padding:9px;border-radius:50%}
 #magia img{transition:rotate .3s}
@@ -182,10 +200,10 @@ body:not(.blisko) #nazwa{display:none}
 @keyframes kolko{0%,40%{scale:.3;opacity:0}46%{scale:.5;opacity:1}90%,100%{scale:1.5;opacity:0}}
 
 /* ── Wielkość interfejsu: rośnie z ekranem (js/skala.js) ── */
-#nazwa,#wroc,#serca,#otworz-sklep,#pelny,#glos,#potrzeby,#magia,#zabawki,#trociny,#stale,#wybor,#instalacja,#raczka,.dymek,#dymki button,#tworca,#spanie .tytul,#spanie .dol,#spanie button{zoom:var(--s,1)}
+#nazwa,#wroc,#serca,#zwierzeta,#otworz-sklep,#pelny,#glos,#potrzeby,#magia,#zabawki,#trociny,#stale,#wybor,#instalacja,#raczka,.dymek,#dymki button,#tworca,#spanie .tytul,#spanie .dol,#spanie button{zoom:var(--s,1)}
 
 /* ── Sen chomika: noc, przez którą widać tylko śpiący pyszczek ── */
-body.spi :is(#nazwa,#wroc,#serca,#otworz-sklep,#pelny,#glos,#potrzeby,#zabawki,#magia,#trociny,#dymki,#stale,#wybor,#raczka,.dymek,#instalacja){visibility:hidden!important}
+body.spi :is(#nazwa,#wroc,#serca,#zwierzeta,#otworz-sklep,#pelny,#glos,#potrzeby,#zabawki,#magia,#trociny,#dymki,#stale,#wybor,#raczka,.dymek,#instalacja){visibility:hidden!important}
 #spanie{position:fixed;inset:0;z-index:4;color:#fff6e0;text-align:center;touch-action:none;background:radial-gradient(ellipse 46% 56% at 50% 50%,#2a2f7a14,#232766a6 70%,#141640e6);animation:sciemnia .9s ease-in both}
 #spanie.zmierzch{background:#141640;animation:sciemnia .85s ease-in both}
 #spanie.sen{animation:swita 1s ease-out}

@@ -230,6 +230,174 @@ const szczurek = {
   krok: 12,
 };
 
+// Jeż (próbka wg arkusza autora, podgląd: ?zwierze=jez): bryła i ruchy chomika, krótszy i wyższy tułów, długi ryjek,
+// a na grzbiecie płaszczyk z kolców (kolce.js).
+const JEZ = { krem: new T.Color(0xf6e3bd), jasny: new T.Color(0xfff3da), brzuszek: new T.Color(0xeccf9f), podKolcami: new T.Color(0x6d452b), lapki: new T.Color(0xeb9d92), ucho: new T.Color(0xb98058), srodekUcha: new T.Color(0xe59a90), ryjek: new T.Color(0xd9a184), rumieniec: new T.Color(0xf7a58f), buzia: new T.Color(0x9c4048) };
+// Granica płaszczyka z boku [z, y]: nad łapkami i brzuszkiem, za policzkiem w górę i nad czołem.
+const PLASZCZ = [[-16, 4], [-9, 4.6], [-3, 6.2], [0.4, 8], [2.6, 10.6], [4.2, 14], [5.6, 16.4], [8, 17.4], [10, 19], [16, 26]];
+const plaszcz = (x, y, z) => {
+  let i = 1;
+  while (i < PLASZCZ.length - 1 && z > PLASZCZ[i][0]) i++;
+  const [za, ya] = PLASZCZ[i - 1], [zb, yb] = PLASZCZ[i];
+  return (y - T.MathUtils.lerp(ya, yb, T.MathUtils.clamp((z - za) / (zb - za), 0, 1)) + 0.9 * plamka(x / 1.5, 0) * smoothstep(z, 5, 8)) / Math.hypot(1, (yb - ya) / (zb - za));
+};
+const KOLCE = { gora: new T.Color(0xb88b5a), dol: new T.Color(0x774a2f), ciemna: new T.Color(0x5e3a22), jasna: new T.Color(0xe0b67c), czubek: new T.Color(0xf7e2b8), ciemnaKremu: new T.Color(0xdcb987) };
+// Kolce rosną razem z jeżem: maluszek ma krótkie, miękkie i jasne, podrostek rozczochrane, dorosły równe i ciemniejsze.
+// `dl` długość, `szer` szerokość, `czupryna` jak bardzo sterczą na główce, `balagan` rozrzut na boki, `ucho` ile miejsca zostawiają na uszy.
+const FAZY_KOLCOW = [
+  { ...KOLCE, gora: new T.Color(0xdcb685), dol: new T.Color(0xb08058), ciemna: new T.Color(0x94683f), jasna: new T.Color(0xf6dcae), dl: 0.68, szer: 0.92, czupryna: 0, balagan: 0.6, ucho: 0.84 },
+  { ...KOLCE, gora: new T.Color(0xc99c66), dol: new T.Color(0x8b5b3a), ciemna: new T.Color(0x6e4629), jasna: new T.Color(0xebc68e), dl: 1.12, szer: 0.92, czupryna: 0.75, balagan: 1.7, ucho: 1.16 },
+  { ...KOLCE, dl: 1, szer: 1, czupryna: 0, balagan: 0.35, ucho: 1 },
+];
+const kolceJeza = (F) => ({
+  odstep: 0.98,
+  gesto: (x, y, z) => 1 - 0.46 * smoothstep(z, -2, 1.5) * smoothstep(y, 11, 14), // kark i czubek główki
+  gdzie: (x, y, z) => Math.min(plaszcz(x, y, z) - 0.15, Math.hypot((Math.abs(x) - 5) / 2, (y - 16.8) / 1.9, (z - 6.9) / 1.9) - F.ucho),
+  kolec(x, y, z, los) {
+    const glowa = smoothstep(z, 2, 6) * smoothstep(y, 13, 16), brzeg = 1 - smoothstep(plaszcz(x, y, z), 0, 2.2);
+    const barwa = F.dol.clone().lerp(F.gora, smoothstep(y, 5, 16)).multiplyScalar(0.9 + los() * 0.2);
+    return {
+      dl: F.dl * (3.1 + 0.5 * smoothstep(z, -2, 1) * (1 - smoothstep(z, 4, 6)) - glowa * 0.7 - brzeg * 0.35) * (0.88 + los() * 0.24), szer: F.szer * (0.6 - glowa * 0.1), wstan: 0.42 + glowa * (0.4 + F.czupryna * los()) + 0.3 * smoothstep(z, -2, 1.5) * (1 - smoothstep(z, 3, 6)) * smoothstep(y, 12, 14) + los() * 0.14,
+      kier: [x * 0.09 + (los() - 0.5) * F.balagan, -0.45 + glowa * 0.4, -1], barwa, ciemna: F.ciemna, jasna: F.jasna.clone().lerp(barwa, 0.55 * (1 - smoothstep(y, 5, 15))),
+    };
+  },
+});
+// kremowe kosmyki na brzegu policzków, zachodzą na kolce
+const kosmykiJeza = (F) => ({
+  odstep: 0.8,
+  gdzie: (x, y, z) => (y > 9.3 && y < 16.5 && z > 1.5 ? 0.6 - Math.abs(plaszcz(x, y, z) + 0.6) : -1),
+  kolec: (x, y, z, los) => ({ dl: F.dl * (2.7 + los() * 0.8), szer: 0.52, wstan: 0.26 + los() * 0.1, kier: [x * 0.05, -0.35 + (los() - 0.5) * 0.3, -1], barwa: JEZ.krem, ciemna: KOLCE.ciemnaKremu, jasna: JEZ.jasny }),
+});
+// Zwinięty w kłębek, wzór: zdjęcia od autora. Kolce drobniejsze i bardziej nastroszone niż na grzbiecie, z jasnymi czubkami.
+const klebekJeza = (F, r = 8.8, skala = 0.98) => ({
+  r, okno: { gora: 0.06, a: 0.98, b: 0.7 },
+  glowa: { poz: [0, 1.3, 3.1], skala, pochyl: 0.1 },
+  kolce: [
+    {
+      odstep: 0.82,
+      pas: (a, x, y, z) => Math.min(a - 0.02 + 0.07 * smoothstep(y, 4, 6), Math.hypot(Math.abs(x) - 5.1, y - 5.8, z - 3.7) - 1.9 * F.ucho), // miejsce na uszy
+      kolec(x, y, z, los) {
+        const barwa = F.dol.clone().lerp(F.gora, smoothstep(y, -8, 6)).multiplyScalar(0.88 + los() * 0.24);
+        return { dl: Math.max(0.88, F.dl) * (2.5 + los() * 0.6), szer: F.szer * 0.42, wstan: 0.72 + los() * 0.3, kier: [x * 0.03 + (los() - 0.5) * 0.7, y * 0.03 + (los() - 0.5) * 0.7, -1], barwa, ciemna: F.ciemna, jasna: F.czubek, czubek: 0.85 };
+      },
+    },
+    { odstep: 0.62, pas: (a, x, y) => (y < 4.5 ? 0.07 - Math.abs(a + 0.02) : -1), kolec: (x, y, z, los) => ({ ...kosmykiJeza(F).kolec(x, y, z, los), dl: Math.min(1, F.dl) * (1.5 + los() * 0.5), szer: 0.36, wstan: 0.45 + los() * 0.2, kier: [x * 0.12, y * 0.12, -0.6] }) },
+  ],
+  lapki: [
+    { poz: [4.9, -2.7, 7], obrot: [-0.1, 0.45, 0.35], dl: 0.95 }, // przednie, przy policzkach
+    { poz: [1.75, -4.9, 7.4], obrot: [0.3, 0.12, -0.25], dl: 1.3 }, // tylne, pod bródką
+  ],
+  barwy: { krem: JEZ.krem, spod: JEZ.podKolcami, lapki: JEZ.lapki, poduszki: 0xf8bcb0 },
+});
+// Ciałko jeża. `t` przysuwa tył do przodu, `s` skraca ryjek (o tyle samo mniejsze ma być `pyszczekDl`), `barwy` i `inne` nadpisują kolory i kształt.
+const cialkoJeza = (plik, { t = 0, s = 0 }, barwy, inne) => { const K = { ...JEZ, ...barwy }; return {
+  plik, barwy: K, skrot: s,
+  stawyZ: [-4.6 + t, 2.6, 6.4],
+  zakres: [[-9.6, -0.6, -15], [9.6, 22.5, 18]],
+  tulow: [[[0, 8.4, -5], [7.1, 7.3, 6.7]], [[0, 10.2, -2.6], [6.6, 6.9, 6.4]], [[0, 8.6, 2.6], [5.7, 6, 5]], [[0, 12, 2.6], [5, 4.6, 4.6]]],
+  udo: [[4.7, 5.2, -5.2 + t], [2.8, 3.7, 4.3]],
+  czaszka: [[0, 14.1, 6.4], [6.4, 5.4, 5]],
+  czub: null,
+  policzek: [[4.1, 11.8, 6.9], [3.5, 3.1, 3.5]],
+  pyszczek: [[[0, 12.7, 10 - s * 0.4], [3.6, 3.1, 3.6 - s * 0.3]], [[0, 12.1, 12.9 - s], [2, 1.75, 3 - s * 0.2]]],
+  zuchwa: { zawias: [0, 11, 8.2], kat: 0.3, bryly: [[[0, 10.6, 12.2 - s], [1.4, 0.9, 2.2 - s * 0.2]]], jama: [[0, 10.7, 12.9 - s], [1, 0.45, 2.1], 0.15], srodek: (z) => 10.7 - (z - 12.9 + s) * 0.15, kacik: 1.8 - s },
+  poduszeczka: [[0.85, 11.4, 13.9 - s], [1.3, 1.1, 1.5]],
+  gardlo: 2.6, faldaGardla: 0.3,
+  bark: [4.2, 7.6, 4], lokiec: [4.2, 4.4, 3.8], nadgarstek: [3.6, 1.7, 5.1], dlon: [3.5, 0.6, 5.8], grubosc: [2.3, 1.7, 0.95],
+  biodro: [4.4, 6.8, -6 + t], kolano: [5.3, 4.3, -1.8 + t], kostka: [5.3, 1.5, -5.6 + t], stopa: [5.4, 0.75, -4 + t],
+  ogon: [[0, 4.6, -10.6 + t], [0, 5, -13.4 + t], 1, 0.35],
+  ucho: { srodek: [5.4, 18.2, 5.6], r: [2.35, 2.5], obrot: [-0.1, 0.5, -0.5] },
+  kolor(c, x, y, z, czesc, glebia, gl) {
+    const bok = Math.abs(x);
+    if (czesc === "dlon" || czesc === "stopa") return c.copy(K.lapki);
+    if (czesc === "jama") return plynnie(c.copy(K.buzia), K.lapki, smoothstep(z + s, 14, 15) * 0.6);
+    if (czesc === "ucho") return plynnie(c.copy(K.ucho), K.srodekUcha, smoothstep(-glebia, -0.35, -0.1));
+    if (czesc === "ogon") return c.copy(KOLCE.gora);
+    c.copy(K.krem).lerp(K.brzuszek, 0.7 * (1 - gl) * smoothstep(bok, 1, 5)); // jaśniejsza pierś, ciemniejsze boki
+    plynnie(c, K.lapki, 0.8 * smoothstep(-y, -2.4, -1.3) * (czesc === "ramie" ? 1 : smoothstep(bok, 3, 4.4))); // łapki różowieją ku dołowi
+    if (gl) {
+      plynnie(c, K.jasny, 0.8 * gl * plamka(bok / 3, (y - 16) / 1.8) * smoothstep(z, 7, 9));
+      plynnie(c, K.ryjek, 0.75 * gl * smoothstep(z + s, 12.2, 15.4));
+      plynnie(c, K.rumieniec, 0.6 * gl * plamka((bok - 5) / 1.3, (y - 12) / 1) * smoothstep(z, 7, 9));
+    }
+    return czesc === "ramie" ? c : plynnie(c, K.podKolcami, smoothstep(plaszcz(x, y, z), -0.1, 0.5));
+  },
+  ...inne,
+}; };
+const jez = {
+  nazwy: ["Jeżyk", "Mały jeż", "Jeż"],
+  kopiec: "liscie",
+  skala: [0.52, 0.67, 0.82],
+  glowaSkala: [1.2, 1.08, 1],
+  bryla: cialkoJeza("jez-2", {}),
+  kolce: [kolceJeza(FAZY_KOLCOW[2]), kosmykiJeza(FAZY_KOLCOW[2])],
+  klebek: klebekJeza(FAZY_KOLCOW[2]),
+  nisko: 0.45,
+  pyszczekDl: 1.6,
+  powieki: 0xf3dcb0,
+  futro: [0xf6e3bd, 0xf6e3bd, 0xf6e3bd],
+  grzbiet: [0xb98a54, 0xb98a54, 0xb98a54],
+  brzuch: 0xfff3da,
+  roz: 0xeb9d92,
+  biodra: 7.3,
+  biodraZ: -4.6, szyjaZ: 11, piersZ: 7.2, przesun: 1.6,
+  tulow: [[[0, 0.9, 0], [6.6, 6.2, 6.8]], [[0, 1.5, 5.4], [5.5, 5.7, 4.9]]],
+  glowaPoz: [0, 5.9, 11.8],
+  glowaSiad: [1.8, 13],
+  oczy: { kier: [0.6, 0.2, 1], r: 1.5, wglab: 0.5, teczowka: 0x6a3a1e, obwodka: 0x4a2c1c },
+  nosek: { kier: [0, -0.12, 1], r: [1.15, 0.9, 0.8], kolor: 0x53302e },
+  usmiech: true,
+  usmiechSzer: 1.2,
+  bezRumiencow: true,
+  uszy: { kier: [0.98, 0.86, -0.3], r: [2.35, 2.5], pochyl: 0.5, obrot: 0.5, sklad: { ku: [0.62, -0.42, -0.66], roz: [-0.7, -0.7, 0], zawsze: 1 } },
+  wasy: 2.6,
+  kolorWasow: 0xc9a27c,
+  ogon: { dlugosc: 1.7, grubosc: 0.9, czlony: 1 },
+  rece: { bark: [4.5, 0.2, 1.6], gruby: 2.5, stopa: [3.5, 10.4], tyl: [5.4, 0.6], siad: [2.7, -4.6, 3.9] },
+  krok: 9.6,
+  predkosc: [14, 17, 19],
+  obrys: [[-3.4, 8], [8.4, 7.4]],
+  etapy: [
+    { // maluszek: okrągły, wielka główka, krótki ryjek, małe uszka, miękkie jasne kolce
+      bryla: cialkoJeza("jez-0", { t: 1.9, s: 1.1 }, { krem: new T.Color(0xfbecd0), brzuszek: new T.Color(0xf4ddb6), podKolcami: new T.Color(0xa87a52), lapki: new T.Color(0xf4aca2), ucho: new T.Color(0xd9a67c), srodekUcha: new T.Color(0xf2aaa0), ryjek: new T.Color(0xeeb79c) }, {
+        tulow: [[[0, 7.8, -2.9], [6.3, 6.4, 5.8]], [[0, 9.2, -1], [5.9, 6, 5.6]], [[0, 8.3, 2.6], [5.1, 5.5, 4.6]], [[0, 11.4, 2.9], [4.6, 4.3, 4.4]]],
+        udo: [[4.3, 5, -3.2], [2.6, 3.5, 3.9]],
+        policzek: [[4, 11.7, 6.9], [3.6, 3.2, 3.5]],
+        ogon: [[0, 4.6, -7], [0, 4.9, -9.2], 0.9, 0.35],
+        ucho: { srodek: [5.2, 17.5, 5.9], r: [1.75, 1.85], obrot: [-0.1, 0.5, -0.5] },
+      }),
+      kolce: [kolceJeza(FAZY_KOLCOW[0]), kosmykiJeza(FAZY_KOLCOW[0])],
+      klebek: klebekJeza(FAZY_KOLCOW[0], 8.5, 0.93),
+      pyszczekDl: 0.5,
+      powieki: 0xf8e2bd,
+      oczy: { kier: [0.6, 0.16, 1], r: 1.62, wglab: 0.5, teczowka: 0x6a3a1e, obwodka: 0x4a2c1c },
+      nosek: { kier: [0, -0.12, 1], r: [1, 0.8, 0.7], kolor: 0x6b3f3a },
+      wasy: 2,
+      biodraZ: -2.7, szyjaZ: 9.1, piersZ: 5.3, przesun: 0.8, glowaPoz: [0, 5.9, 9.9], glowaSiad: [2.5, 11.1],
+      rece: { bark: [4.5, 0.2, 1.6], gruby: 2.5, stopa: [3.5, 8.5], tyl: [5.4, 0.6], siad: [2.7, -4.6, 3.9] },
+      krok: 8.6,
+      obrys: [[-2.2, 7], [7.4, 7.4]],
+    },
+    { // podrostek: smuklejszy, za duże uszy, rozczochrane kolce
+      bryla: cialkoJeza("jez-1", { t: 0.8, s: 0.4 }, { krem: new T.Color(0xf8e7c5), podKolcami: new T.Color(0x82553a), ucho: new T.Color(0xc68d62), srodekUcha: new T.Color(0xeca196) }, {
+        tulow: [[[0, 8.3, -4.2], [6.3, 6.5, 6.2]], [[0, 9.8, -2], [5.7, 6.1, 5.9]], [[0, 8.6, 2.6], [5.2, 5.7, 4.8]], [[0, 11.9, 2.7], [4.6, 4.4, 4.4]]],
+        udo: [[4.4, 5.3, -4.4], [2.6, 3.7, 4.2]],
+        policzek: [[3.8, 11.8, 6.9], [3.3, 3, 3.4]],
+        ucho: { srodek: [5.5, 18.6, 5.6], r: [2.85, 3.05], obrot: [-0.1, 0.5, -0.5] },
+      }),
+      kolce: [kolceJeza(FAZY_KOLCOW[1]), kosmykiJeza(FAZY_KOLCOW[1])],
+      klebek: klebekJeza(FAZY_KOLCOW[1], 8.5),
+      pyszczekDl: 1,
+      powieki: 0xf5e0b8,
+      oczy: { kier: [0.6, 0.18, 1], r: 1.55, wglab: 0.5, teczowka: 0x6a3a1e, obwodka: 0x4a2c1c },
+      biodraZ: -3.8, szyjaZ: 10.2, piersZ: 6.4, przesun: 1.2, glowaPoz: [0, 5.9, 11], glowaSiad: [2.1, 12.2],
+      rece: { bark: [4.5, 0.2, 1.6], gruby: 2.5, stopa: [3.5, 9.6], tyl: [5.4, 0.6], siad: [2.7, -4.6, 3.9] },
+      krok: 9.2,
+      obrys: [[-2.9, 7.4], [8, 7.3]],
+    },
+  ],
+};
+
 // Biała myszka (propozycja, podgląd: ?zwierze=bialaMyszka): ta sama jedna bryła i te same ruchy co chomik,
 // ale smukła, z ostrym noskiem, dużymi okrągłymi uszami i długim różowym ogonkiem, który jest częścią skóry.
 const BIEL = { futro: new T.Color(0xf6f1f0), cien: new T.Color(0xe3dbe4), roz: new T.Color(0xf7a9b1), buzia: new T.Color(0xb04a58), ucho: new T.Color(0xf6ebeb), srodekUcha: new T.Color(0xf9a9b4) };
@@ -345,4 +513,4 @@ const proba = wariant({
   bryla: (etap, b) => ({}), // np. policzek: [[3.7, 11.4, 7.5], [3.4, 3, 3.5]]
   opis: (etap, e) => ({}), // np. oczy: { ...e.oczy, r: 1.5 }
 });
-export const GATUNKI = { chomik, bialaMyszka, myszka, szczurek, proba };
+export const GATUNKI = { chomik, jez, bialaMyszka, myszka, szczurek, proba };

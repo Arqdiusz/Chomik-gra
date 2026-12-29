@@ -5,7 +5,7 @@ import { nowyMieszkaniec } from "./mieszkaniec.js?v=80";
 import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=80";
 import { zbudujDrobinki } from "./drobinki.js?v=80";
 import { KATALOG } from "./dodatki.js?v=80";
-import { nowaOpieka, NISKO, MALO } from "./opieka.js?v=80";
+import { nowaOpieka, NISKO, MALO, ZWIERZETA } from "./opieka.js?v=80";
 import { nowySklep } from "./sklep.js?v=80";
 import { wczytajSiatke } from "./zapas.js?v=80";
 import { otoczenie } from "./otoczenie.js?v=80";
@@ -20,6 +20,8 @@ import { ZABAWKI } from "./dodatki/zabawki.js?v=80";
 import { adresIkony } from "./ikony.js?v=80";
 import { ikona } from "./ikony.js?v=80";
 import "./skala.js?v=80";
+import { ZWIERZAKI, noweWybieranie } from "./wybieranie.js?v=80";
+import { nowaMagia } from "./magia.js?v=80";
 import { noweSpanie } from "./spanie.js?v=80";
 import { pelnyEkran } from "./ekran.js?v=80";
 import { nowePodpowiedzi } from "./podpowiedzi.js?v=80";
@@ -54,12 +56,18 @@ klatka.cienPrzyRzeczach();
 
 // ── Zwierzątko ──
 const opieka = nowaOpieka();
-let etap = 0;
-try { etap = Math.min(2, Math.max(0, +localStorage.getItem("chomik-etap") || 0)); } catch {}
-etap = Math.max(etap, opieka.etap); // nigdy nie maleje
-const chciany = new URLSearchParams(location.search).get("zwierze"); // podgląd szkiców: ?zwierze=myszka
-const gatunek = Object.hasOwn(GATUNKI, chciany ?? "") ? chciany : "chomik";
-const plikSiatki = (e) => (GATUNKI[gatunek].etapy?.[e]?.bryla ?? GATUNKI[gatunek].bryla)?.plik;
+const chciany = new URLSearchParams(location.search).get("zwierze"); // ?zwierze=jez wybiera zwierzątko, ?zwierze=szczurek pokazuje szkic
+opieka.zamien(chciany);
+const szkic = Object.hasOwn(GATUNKI, chciany ?? "") && !ZWIERZETA.includes(chciany);
+let gatunek = szkic ? chciany : opieka.stan.zwierze;
+const kluczEtapu = (g) => (g === "chomik" || szkic ? "chomik-etap" : `chomik-etap-${g}`);
+function etapZ(g) { // każde zwierzątko rośnie osobno i nigdy nie maleje
+  let e = 0;
+  try { e = Math.min(2, Math.max(0, +localStorage.getItem(kluczEtapu(g)) || 0)); } catch {}
+  return Math.max(e, opieka.etapu(szkic ? opieka.stan.zwierze : g));
+}
+let etap = etapZ(gatunek);
+const plikSiatki = (e, g = gatunek) => (GATUNKI[g].etapy?.[e]?.bryla ?? GATUNKI[g].bryla)?.plik;
 await wczytajSiatke(plikSiatki(etap));
 const okruszki = noweOkruszki(scena, opieka, miska);
 const zabawki = noweZabawki(scena, { przyPufie: () => { graj("puf"); drgnij(30); }, przyDzwonku: (cicho) => graj(cicho ? "dzyn" : "dzwonek"), przesunKopiec: klatka.przesunKopiec, wersja: (r) => wzorZabawki(r), przyKoncu: () => { doZabawki = rnd(110, 190); odswiez(); } });
@@ -70,9 +78,67 @@ function ustawEtap(e) {
   if (e !== etap) pupil.ustawEtap(e);
   etap = e;
   $("#nazwa").textContent = GATUNKI[gatunek].nazwy[e];
-  try { localStorage.setItem("chomik-etap", e); } catch {}
+  try { localStorage.setItem(kluczEtapu(gatunek), e); } catch {}
 }
 ustawEtap(etap);
+// ── Zamiana zwierzątka: iskierki, „puf!” i w tym samym miejscu siedzi inne ──
+const magia = nowaMagia(scena);
+let zamiana = null, wybieranie = null, sprzatnijZabawke = false; // zamiana: { kto, t, po: już jest nowe }
+async function zamien(kto) {
+  if (zamiana || spanie.faza || sklep.wlaczony || szkic || kto === gatunek) return;
+  zamiana = { kto, t: 0, po: false, czeka: true };
+  await wczytajSiatke(plikSiatki(etapZ(kto), kto)); // zwykle już jest: siatki wczytują się po rozwinięciu portretów
+  if (!zamiana) return;
+  zamiana.czeka = false;
+  if (swiat.blisko) przybliz(false);
+  mysli.ukryj();
+  graj("czar");
+  const { zw, pozycja: p } = pupil, srodek = new T.Vector3();
+  zamiana.gdzie = () => srodek.set(p.x, pupil.gruntY() + pupil.zw.wysokosc * 0.42, p.z);
+  magia.zacznij("znikaj", { srodek: zamiana.gdzie(), os: new T.Vector3(1, 0, 0), pol: 10 * zw.skala, wys: 11 * zw.skala, k: zw.skala, naZiemi: wys(p.x, p.z) }, () => {}, podmien, () => {});
+}
+function podmien() {
+  if (!zamiana || zamiana.po) return;
+  const { kto } = zamiana, sprawa = opieka.sprawa(kto);
+  zamiana.po = true;
+  zamiana.t = 0;
+  sypanie = 0;
+  worek.visible = false;
+  for (const co in zawolany) zawolany[co] = 0;
+  for (const co in cisza) delete cisza[co];
+  pupil.zamien(kto, etapZ(kto), () => {
+    opieka.zamien(kto);
+    gatunek = kto;
+    etap = etapZ(kto);
+  });
+  ustawEtap(etap);
+  okruszki.odNowa();
+  worekPrzed = 0;
+  piasekWidac = opieka.stan.sypki;
+  sprzatnijZabawke = zabawki.faza !== "nie ma"; // zabawka jest na miarę poprzedniego
+  graj("puf");
+  drgnij(30);
+  odswiez();
+  if (sprawa) pomoce.wskaz(sprawa); // rączka od razu pokazuje, w czym pomóc
+  for (let e = etap + 1; e < 3; e++) wczytajSiatke(plikSiatki(e));
+}
+function ruchZamiany(dt) {
+  magia.ruch(dt);
+  if (sprzatnijZabawke) {
+    zabawki.znikaj();
+    if (zabawki.faza === "nie ma") { sprzatnijZabawke = false; pupil.ulozKopiec(); }
+  }
+  if (!zamiana || zamiana.czeka) return;
+  zamiana.gdzie();
+  const t = (zamiana.t += dt), g = pupil.zw.grupa.scale, { smoothstep } = T.MathUtils;
+  // stare maleje tuż przed „puf!”, nowe wyskakuje z obłoczka i lekko sprężynuje
+  g.setScalar(pupil.zw.skala * (zamiana.po ? Math.max(0.01, smoothstep(t, 0.05, 0.35) * (1 + 0.16 * Math.sin(Math.min(1, t / 0.7) * Math.PI))) : 1 - 0.75 * smoothstep(t, 0.7, 0.95)));
+  if (!zamiana.po || t < 0.75) return;
+  g.setScalar(pupil.zw.skala);
+  zamiana = null;
+  graj("pisk");
+  serduszko(1);
+}
 let spanie = null, nastepneZiewanie = 0; // powstaje niżej, razem z resztą interfejsu
 function zachowanie(dt, t) {
   spanie?.ruch(dt);
@@ -89,9 +155,14 @@ function zachowanie(dt, t) {
   }
   if (pozuje && !["siedzi", "myje", "ziewa"].includes(pupil.stan)) pupil.pozuj(); // nigdzie nie odchodzi, póki go oglądamy
   pupil.ruch(dt, t, swiat);
+  ruchZamiany(dt);
+  if (!szkic && spanie?.bawiSie && !sklep?.wlaczony) {
+    const kto = opieka.odliczajSprawy(dt);
+    if (kto) { graj("dzyn"); wybieranie.odswiez(kto); }
+  }
   pilnujPotrzeb();
   zabawki.ruch(dt, swiat.blisko, pupil.wPniu, pupil.zajety, pupil.wKopcu);
-  if ((doZabawki -= dt) < 0 && !spanie?.faza && !swiat.blisko && !sklep?.wlaczony && pupil.nudziSie) wyczaruj();
+  if ((doZabawki -= dt) < 0 && !zamiana && !sprzatnijZabawke && !spanie?.faza && !swiat.blisko && !sklep?.wlaczony && pupil.nudziSie) wyczaruj();
   drobinki.ruch(dt);
   okruszki.ruch(dt);
   pokazPiasek(dt);
@@ -264,6 +335,7 @@ function ruchMysli(dt) {
 }
 // ── Zabawka na chwilę: z przycisku z gwiazdką albo co kilka minut sama ──
 function wyczaruj(rodzaj) {
+  if (zamiana || sprzatnijZabawke) return false;
   doZabawki = 25; // gdyby teraz nie było miejsca, spróbuje później
   if (!zabawki.pojaw(pupil.pozycja, pupil.zw.skala, rodzaj)) return false;
   mysli.ukryj();
@@ -367,6 +439,7 @@ function odswiez() {
   poidelko.ustawPoziom(s.woda);
   if (toaleta.ile !== s.kupki) toaleta.ustaw(s.kupki);
   pokazGorki();
+  wybieranie?.odswiez();
   pokazWskaznik("karma", s.jedzenie);
   pokazWskaznik("woda", s.picie);
   pokazWskaznik("czysto", 1 - s.kupki / 3);
@@ -388,6 +461,8 @@ function odswiez() {
 let sklep = null; // powstaje niżej, a kamera pyta o niego już wcześniej
 const promien = new T.Raycaster(), punkt = new T.Vector2();
 function przybliz(tak) {
+  if (tak && zamiana) return;
+  wybieranie?.zwin();
   swiat.blisko = tak;
   document.body.classList.toggle("blisko", tak); // imię widać tylko z bliska
   zoomBlisko = 1;
@@ -514,10 +589,11 @@ function glaszcz() {
   nagroda(opieka.poglaszcz(), p.x, pupil.gruntY() + zw.wysokosc, p.z);
 }
 function laskocz() {
-  pupil.laskotki();
+  const co = pupil.laskotki();
   graj("pisk");
   drgnij(30);
   pomoce.zrobione("glaskanie");
+  if (co === "klebek") return; // jeż się wystraszył: serduszka dopiero za głaskanie
   serduszko(1);
   serduszko(2);
 }
@@ -638,9 +714,10 @@ for (const [klucz, { nazwa }] of Object.entries(ZABAWKI)) {
 $("#magia").onclick = () => {
   pomoce.zrobione("magia");
   graj("klik");
+  wybieranie.zwin();
   wybor($("#zabawki").hidden);
 };
-canvas.addEventListener("pointerdown", () => wybor(false));
+canvas.addEventListener("pointerdown", () => { wybor(false); wybieranie.zwin(); });
 $("#wroc").onclick = () => przybliz(false);
 $("#trociny").onclick = () => {
   graj("trociny");
@@ -681,7 +758,9 @@ sklep = nowySklep({
 });
 $("#otworz-sklep").onclick = () => {
   graj("klik");
+  if (zamiana) return;
   pomoce.zrobione("sklep");
+  wybieranie.zwin();
   wybor(false);
   sklep.przelacz();
   if (sklep.wlaczony) { // urządza się zawsze przy zwykłym widoku całej klatki
@@ -694,6 +773,10 @@ $("#otworz-sklep").onclick = () => {
 spanie = noweSpanie({
   opieka, graj,
   naSen() { // za ciemnym ekranem: wszystko się zamyka, a chomik kładzie się w domku
+    if (zamiana?.czeka) zamiana = null;
+    podmien(); // zaczęta zamiana kończy się od razu
+    zamiana = null;
+    wybieranie.zwin();
     if (swiat.blisko) przybliz(false);
     if (sklep.wlaczony) sklep.przelacz();
     wybor(false);
@@ -718,11 +801,17 @@ pelnyEkran($("#pelny"));
 const brudno = 2; // od tylu kupek kuweta woła o sprzątanie
 const pierwszaGorka = () => gorki.find((g) => g.visible);
 const uChomika = (ile) => () => [pupil.pozycja.x, pupil.gruntY() + pupil.zw.wysokosc * ile, pupil.pozycja.z];
+wybieranie = noweWybieranie({
+  opieka, graj, zamien, etapZ,
+  przygotuj: () => ZWIERZETA.forEach((g) => wczytajSiatke(plikSiatki(etapZ(g), g))),
+  naRozwin: () => { pomoce.zrobione("zwierzeta"); wybor(false); },
+});
+if (szkic) $("#zwierzeta").remove();
 const pomoce = nowePodpowiedzi({
   kamera,
   cele: [
-    { id: "karma", nazwa: "Nakarm chomika", dymek: "karma", gdy: () => opieka.stan.karma < NISKO || (opieka.glodny() && !czekamy("miska")), miejsce: () => [miska.x, 13, miska.z], zrob: uMiski },
-    { id: "woda", nazwa: "Napój chomika", dymek: "woda", gdy: () => opieka.stan.woda < NISKO || (opieka.spragniony() && !czekamy("poidelko")), miejsce: () => [POIDLO.x - 3, poidelko.grupa.position.y + 24, POIDLO.z], zrob: uPoidelka },
+    { id: "karma", nazwa: "Nakarm zwierzątko", dymek: "karma", gdy: () => opieka.stan.karma < NISKO || (opieka.glodny() && !czekamy("miska")), miejsce: () => [miska.x, 13, miska.z], zrob: uMiski },
+    { id: "woda", nazwa: "Napój zwierzątko", dymek: "woda", gdy: () => opieka.stan.woda < NISKO || (opieka.spragniony() && !czekamy("poidelko")), miejsce: () => [POIDLO.x - 3, poidelko.grupa.position.y + 24, POIDLO.z], zrob: uPoidelka },
     { id: "kupki", nazwa: "Posprzątaj kuwetę", dymek: "miotla", gdy: () => opieka.stan.kupki >= brudno, miejsce: () => [KUWETA.x, 14, KUWETA.z], zrob: kuweta },
     { id: "sypki", nazwa: "Dosyp piasku", dymek: "wanienka", gdy: () => opieka.maloPiasku() && sypanie <= 0, miejsce: () => [WANIENKA.x, WANIENKA.podloga + WANIENKA.h + 8, WANIENKA.z], zrob: dosypPiasek },
     { id: "gorka", nazwa: "Zamieć trociny", dymek: "miotla", gdy: () => !!pierwszaGorka(), miejsce: () => { const { x, z } = pierwszaGorka().position; return [x, 8, z]; }, zrob: () => {
@@ -737,6 +826,7 @@ const pomoce = nowePodpowiedzi({
     } },
     { id: "piasek", nazwa: "Zamieć piasek", dymek: "miotla", gdy: () => !!opieka.stan.piasek && kupka.visible, miejsce: () => [kupka.position.x, kupka.position.y + 8, kupka.position.z], zrob: zmiecPiasek },
     { id: "okruszki", nazwa: "Zamieć okruszki", dymek: "miotla", gdy: () => okruszki.ile >= DO_ZAMIECENIA && opieka.okruszkiZaSerce() && pupil.stan !== "je", miejsce: () => { const [x, z] = okruszki.srodek(); return [x, 13, z]; }, zrob: () => zmiecOkruszki(...okruszki.srodek()) },
+    { id: "zwierzeta", gdy: () => !szkic && opieka.czekaja().length > 0, miejsce: () => $("#zwierzak") },
     { id: "sklep", gdy: () => opieka.stan.serca >= 15 && !Object.keys(opieka.stan.kupione).length, miejsce: () => $("#otworz-sklep") },
     { id: "magia", gdy: () => zabawki.wolna && opieka.stan.serca >= 2, miejsce: () => $("#magia") },
     { id: "chomik", gdy: () => true, miejsce: uChomika(0.5) },
@@ -920,4 +1010,4 @@ renderer.setAnimationLoop((ms) => {
 const krok = (dt, t) => { zachowanie(dt, t); ustawKamere(dt); kratka.ruch(dt, kamera.position); efektyZachowan(t); spizarnia.ruch(dt); efekty.ruch(dt, kamera); ruchMysli(dt); };
 const rysuj = () => { odslon(0.2); renderer.render(scena, kamera); sklep.ruch(); pomoce.ruch(sklep.wlaczony ? "sklep" : swiat.blisko ? "blisko" : "klatka"); };
 for (let e = etap + 1; e < 3; e++) wczytajSiatke(plikSiatki(e)); // następne etapy w tle, żeby wzrost nie zacinał gry
-window.CH = { spanie, zabawki, wyczaruj, okruszki, popros, mysli, kam: kamera, krok, rysuj, renderer, opieka, odswiez, sklep, gorki, pupil, klatka, KOPIEC, toaleta, przybliz, zachowanie, ustawEtap, obroc: (o, p = pionKu) => { obrotKu = o; pionKu = p; }, get kamera() { return { obrot: obrotKu, pion: pionKu, blisko: swiat.blisko, zoom, zoomBlisko, dal }; } };
+window.CH = { zamien, wybieranie, get zamiana() { return zamiana; }, spanie, zabawki, wyczaruj, okruszki, popros, mysli, kam: kamera, krok, rysuj, renderer, opieka, odswiez, sklep, gorki, pupil, klatka, KOPIEC, toaleta, przybliz, zachowanie, ustawEtap, obroc: (o, p = pionKu) => { obrotKu = o; pionKu = p; }, get kamera() { return { obrot: obrotKu, pion: pionKu, blisko: swiat.blisko, zoom, zoomBlisko, dal }; } };

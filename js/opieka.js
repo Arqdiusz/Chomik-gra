@@ -13,24 +13,49 @@ export const NISKO = 0.4; // dosypanie i dolanie poniżej tego poziomu daje serd
 export const NA_ZIARENKO = 0.02, MAX_ZAPASOW = 15; // ile karmy zabiera jedno ziarenko w policzkach i ile mieści kupka w domku
 const CO_KUPKE = GODZINA / 6, CO_GORKE = GODZINA / 12, CO_PIASEK = GODZINA / 12, CO_OKRUSZKI = GODZINA / 12;
 
+// ── Kilka zwierzątek: na raz w klatce jest jedno, a każde ma własny stan (poniżej); serduszka, wystrój, trociny i sen są wspólne. ──
+export const ZWIERZETA = ["chomik", "bialaMyszka", "jez"]; // klucze z gatunki.js, w tej kolejności stoją portrety
+const wlasne = (teraz) => ({
+  razem: 0, karma: 0.2, woda: 0.3, jedzenie: 0.3, picie: 0.3, kupki: 2, gorki: 2, piasek: 0, sypki: 1, spizarnia: [], spizarniaNr: 0, okruszki: [], okruszkiOd: 0,
+  zapasKupek: 0, gorkaOd: teraz, piasekOd: 0, glaski: { dzien: "", ile: 0, od: 0 }, sprawa: null,
+});
+// Losowe zdarzenia u zwierzątek, które czekają (życzenie autora): co kilka minut zabawy któreś czegoś potrzebuje.
+// Klucze są takie same jak dymki potrzeb w gra.js. Sprawa trwa, dopóki naprawdę jest coś do zrobienia; kar nie ma.
+const SPRAWY = {
+  woda: [(s) => s.woda < NISKO, (s) => (s.woda = 0.06)],
+  karma: [(s) => s.karma < NISKO, (s) => (s.karma = 0.05)],
+  kupki: [(s) => s.kupki >= 2, (s) => (s.kupki = MAX_KUPEK)],
+  sypki: [(s) => s.sypki < 0.2, (s) => (s.sypki = 0)],
+  gorka: [(s) => s.gorki > 0, (s) => (s.gorki = Math.max(s.gorki, 2))],
+};
+const CO_SPRAWE = [180, 300], NAJWIECEJ_SPRAW = 2; // sekundy zabawy między zdarzeniami i ile zwierzątek może czekać naraz
+const zaIle = () => CO_SPRAWE[0] + Math.random() * (CO_SPRAWE[1] - CO_SPRAWE[0]);
 const nowy = (teraz) => ({
-  serca: 0, razem: 0, karma: 0.2, woda: 0.3, jedzenie: 0.3, picie: 0.3, kupki: 2, gorki: 2, piasek: 0, sypki: 1, spizarnia: [], spizarniaNr: 0, okruszki: [], okruszkiOd: 0,
-  zmeczenie: 0, spiDo: 0, bezSnu: false, zapasKupek: 0, gorkaOd: teraz, piasekOd: 0, trocinyOd: teraz - TROCINY_CO + 24 * GODZINA,
-  glaski: { dzien: "", ile: 0, od: 0 }, kupione: {}, wybrane: {}, czas: teraz,
+  ...wlasne(teraz), serca: 0, zwierze: ZWIERZETA[0], zwierzeta: {}, doSprawy: zaIle(),
+  zmeczenie: 0, spiDo: 0, bezSnu: false, trocinyOd: teraz - TROCINY_CO + 24 * GODZINA,
+  kupione: {}, wybrane: {}, czas: teraz,
 });
 const licz = (x, a, b, zamiast) => (Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : zamiast);
 
 export function nowaOpieka(pamiec = globalThis.localStorage, zegar = Date.now) {
   let s = nowy(zegar());
   try { Object.assign(s, JSON.parse(pamiec.getItem(KLUCZ)) ?? {}); } catch {}
-  s.kupki = licz(s.kupki, 0, MAX_KUPEK, 0); // dawniej kupek mogło być więcej
-  s.okruszki = Array.isArray(s.okruszki) ? s.okruszki.filter((o) => Array.isArray(o) && o.every(Number.isFinite)).slice(0, 40) : [];
-  s.jedzenie = licz(s.jedzenie, 0, 1, 1);
-  s.picie = licz(s.picie, 0, 1, 1);
-  s.sypki = licz(s.sypki, 0, 1, 1); // ile piasku jest w wanience
-  // rodzaje ziarenek na kupce w domku; w v1.56–1.59 była to sama ich liczba
-  s.spizarnia = Array.isArray(s.spizarnia) ? s.spizarnia.slice(0, MAX_ZAPASOW) : Array(Math.floor(licz(s.spizarnia, 0, MAX_ZAPASOW, 0))).fill(null);
-  s.spizarniaNr = Math.floor(licz(s.spizarniaNr, 0, MAX_ZAPASOW - 1, 0));
+  // stan jednego zwierzątka po wczytaniu z pamięci
+  function popraw(s) {
+    s.kupki = licz(s.kupki, 0, MAX_KUPEK, 0); // dawniej kupek mogło być więcej
+    s.okruszki = Array.isArray(s.okruszki) ? s.okruszki.filter((o) => Array.isArray(o) && o.every(Number.isFinite)).slice(0, 40) : [];
+    s.jedzenie = licz(s.jedzenie, 0, 1, 1);
+    s.picie = licz(s.picie, 0, 1, 1);
+    s.sypki = licz(s.sypki, 0, 1, 1); // ile piasku jest w wanience
+    // rodzaje ziarenek na kupce w domku; w v1.56–1.59 była to sama ich liczba
+    s.spizarnia = Array.isArray(s.spizarnia) ? s.spizarnia.slice(0, MAX_ZAPASOW) : Array(Math.floor(licz(s.spizarnia, 0, MAX_ZAPASOW, 0))).fill(null);
+    s.spizarniaNr = Math.floor(licz(s.spizarniaNr, 0, MAX_ZAPASOW - 1, 0));
+    for (const k of ["razem", "karma", "woda", "gorki", "zapasKupek"]) s[k] = licz(s[k], 0, 1e9, 0);
+  }
+  popraw(s);
+  if (!ZWIERZETA.includes(s.zwierze)) s.zwierze = ZWIERZETA[0];
+  if (!s.zwierzeta || typeof s.zwierzeta !== "object") s.zwierzeta = {};
+  s.doSprawy = licz(s.doSprawy, 0, CO_SPRAWE[1], zaIle());
   s.zmeczenie = licz(s.zmeczenie, 0, 1, 0);
   s.spiDo = licz(s.spiDo, 0, zegar() + SEN, 0); // przestawiony zegar nie przedłuży snu
   const zapisz = () => { try { pamiec.setItem(KLUCZ, JSON.stringify(s)); } catch {} };
@@ -57,6 +82,21 @@ export function nowaOpieka(pamiec = globalThis.localStorage, zegar = Date.now) {
   }
   czas();
 
+  // stan dowolnego zwierzątka: obecne ma go wprost w `s`, pozostałe w `s.zwierzeta` (tam czas stoi)
+  const stanu = (kto) => {
+    if (kto === s.zwierze) return s;
+    if (!s.zwierzeta[kto]) s.zwierzeta[kto] = wlasne(zegar());
+    return s.zwierzeta[kto];
+  };
+  // czego potrzebuje (klucz z SPRAWY) albo null; załatwiona sprawa znika
+  function sprawa(kto) {
+    const z = stanu(kto);
+    if (z.sprawa && !SPRAWY[z.sprawa]?.[0](z)) z.sprawa = null;
+    return z.sprawa ?? null;
+  }
+  const inne = () => ZWIERZETA.filter((k) => k !== s.zwierze);
+  const etapZ = (razem) => (razem >= PROGI[2] ? 2 : razem >= PROGI[1] ? 1 : 0);
+
   function dodaj(ile) {
     s.serca += ile;
     s.razem += ile;
@@ -65,7 +105,36 @@ export function nowaOpieka(pamiec = globalThis.localStorage, zegar = Date.now) {
   }
   return {
     get stan() { return s; },
-    get etap() { return s.razem >= PROGI[2] ? 2 : s.razem >= PROGI[1] ? 1 : 0; },
+    get etap() { return etapZ(s.razem); },
+    // ── Wybór zwierzątka ──
+    sprawa,
+    etapu: (kto) => etapZ(stanu(kto).razem),
+    czekaja: () => inne().filter(sprawa),
+    zamien(kto) {
+      if (kto === s.zwierze || !ZWIERZETA.includes(kto)) return false;
+      czas();
+      const stary = {}, nowe = Object.assign(wlasne(zegar()), stanu(kto));
+      for (const k of Object.keys(nowe)) stary[k] = s[k];
+      s.zwierzeta[s.zwierze] = stary;
+      delete s.zwierzeta[kto];
+      Object.assign(s, nowe, { zwierze: kto });
+      popraw(s);
+      zapisz();
+      return true;
+    },
+    // Wołane tylko podczas zabawy. Oddaje zwierzątko, któremu właśnie czegoś zabrakło.
+    odliczajSprawy(dt) {
+      if ((s.doSprawy -= dt) > 0) return null;
+      s.doSprawy = zaIle();
+      if (this.czekaja().length >= NAJWIECEJ_SPRAW) return null;
+      const wolne = inne().filter((k) => !sprawa(k)), kto = wolne[Math.floor(Math.random() * wolne.length)];
+      if (!kto) return null;
+      const co = Object.keys(SPRAWY), z = stanu(kto);
+      z.sprawa = co[Math.floor(Math.random() * co.length)];
+      if (!SPRAWY[z.sprawa][0](z)) SPRAWY[z.sprawa][1](z);
+      zapisz();
+      return kto;
+    },
     czas, zapisz,
     // ── Czynności; każda zwraca liczbę zdobytych serduszek ──
     dosyp() { const bylo = s.karma; s.karma = 1; return dodaj(bylo < NISKO ? 2 : 0); },

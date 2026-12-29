@@ -22,13 +22,16 @@ export function noweOkruszki(scena, opieka, miska) {
   const siatki = [siatka(new T.SphereGeometry(0.75, 10, 7).scale(1.2, 0.75, 1)), siatka(new T.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.42).translate(0, -0.45, 0).scale(1.75, 1.15, 1.1))];
   const lista = []; // { x, y, z, vx, vy, vz, smak, lupina, skala, obr, lezy, znika, wpis }
   const poza = (d) => Object.assign(d, { skala: los(0.75, 1.15) * d.duzy, obr: los(0, 6), pochyl: los(-0.35, 0.35) });
-  for (const w of opieka.stan.okruszki) lista.push(poza({ x: w[0], z: w[1], y: 0, smak: SMAKOLYKI[w[2]] ?? SMAKOLYKI[0], lupina: w[3], duzy: 1, lezy: true, znika: 1, wpis: w }));
+  const wczytaj = () => { for (const w of opieka.stan.okruszki) lista.push(poza({ x: w[0], z: w[1], y: 0, smak: SMAKOLYKI[w[2]] ?? SMAKOLYKI[0], lupina: w[3], duzy: 1, lezy: true, znika: 1, wpis: w })); };
+  wczytaj();
 
   function zdmuchnij(d, kx, kz) { // zmieciony: podskakuje i znika w locie
     opieka.zgubOkruszek(d.wpis);
     Object.assign(d, { wpis: null, lezy: false, znika: 0.55, vx: kx * los(8, 20) + los(-6, 6), vz: kz * los(8, 20) + los(-6, 6), vy: los(12, 24) });
   }
   return {
+    // inne zwierzątko ma własne okruszki
+    odNowa() { lista.length = 0; wczytaj(); },
     // z pyszczka w stronę `kat`; `zostaje` = po upadku leży, inaczej po chwili znika
     sypnij(x, y, z, kat, smak, duzy, zostaje) {
       if (lista.length >= ILE) return;

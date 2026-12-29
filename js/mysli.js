@@ -1,8 +1,9 @@
 // Chmurka z myślą nad zwierzątkiem: pokazuje obrazkiem, na co ma teraz ochotę, gdy nie robi tego, o co je proszono.
 import * as T from "../vendor/three.min.js";
+import { KOPIEC } from "./klatka.js?v=80";
 import { adresIkony } from "./ikony.js?v=80";
 
-const OBRAZKI = { kopiec: "trociny", wanienka: "wanienka", kolowrotek: "kolowrotek", domek: "domek", kuweta: "kuweta", miska: "karma", zapas: "karma", poidelko: "woda" };
+const OBRAZKI = { gniazdko: "gniazdko", liscie: "liscie", kopiec: "trociny", wanienka: "wanienka", kolowrotek: "kolowrotek", domek: "domek", kuweta: "kuweta", miska: "karma", zapas: "karma", poidelko: "woda" };
 const ILE = 3.4, KULKI = [[0.33, 0.45, 0.21], [0.68, 0.45, 0.21], [0.5, 0.3, 0.23], [0.5, 0.58, 0.22], [0.34, 0.31, 0.15], [0.68, 0.31, 0.15]];
 
 function chmurka(nazwa) {
@@ -38,6 +39,7 @@ export function noweMysli(scena) {
   let t = ILE;
   return {
     pokaz(nazwa) {
+      if (nazwa === "kopiec" && tekstury[KOPIEC.rodzaj]) nazwa = KOPIEC.rodzaj;
       if (!tekstury[nazwa]) return;
       s.material.map = tekstury[nazwa];
       s.material.needsUpdate = true;

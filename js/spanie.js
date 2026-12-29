@@ -1,5 +1,6 @@
 // Zmęczenie i sen (życzenie autora): po dłuższej zabawie chomik zasypia w domku, a gra odpoczywa.
 // Ten plik prowadzi ekran snu i pobudki; czasy i zapis są w opieka.js.
+import { ZWIERZAKI } from "./wybieranie.js?v=80";
 import { SEN } from "./opieka.js?v=80";
 
 const CISZA_PO = 90e3; // tyle po ostatnim dotknięciu czas zabawy przestaje się liczyć
@@ -10,13 +11,14 @@ export function noweSpanie({ opieka, naSen, naPobudke, graj }) {
   let faza = null, dotyk = performance.now(), czekam = 0, napisano = null; // faza: null (gra), "zmierzch", "sen", "rano"
   addEventListener("pointerdown", () => (dotyk = performance.now()), { capture: true });
 
+  const kto = () => ZWIERZAKI[opieka.stan.zwierze];
   function pokaz(nowa) {
     faza = nowa;
     ekran.hidden = false;
     ekran.className = nowa;
     document.body.classList.add("spi");
-    tytul.textContent = nowa === "rano" ? "Dzień dobry!" : "Ciii… chomik śpi";
-    napis.textContent = nowa === "rano" ? "Chomik się wyspał i na Ciebie czeka" : "Teraz czas na sen, nie na zabawę";
+    tytul.textContent = nowa === "rano" ? "Dzień dobry!" : `Ciii… ${kto().spi}`;
+    napis.textContent = nowa === "rano" ? `${kto().wyspane} i na Ciebie czeka` : "Teraz czas na sen, nie na zabawę";
     wstaje.hidden = nowa !== "rano";
     napisano = null;
   }
@@ -50,7 +52,7 @@ export function noweSpanie({ opieka, naSen, naPobudke, graj }) {
     if (faza) koniec();
     znacznik();
     graj("budzik");
-    dymek.textContent = bez ? "Tryb twórcy: chomik nie zasypia" : "Sen znów włączony";
+    dymek.textContent = bez ? "Tryb twórcy: bez snu" : "Sen znów włączony";
     dymek.hidden = false;
     clearTimeout(zniknie);
     zniknie = setTimeout(() => (dymek.hidden = true), 3000);
@@ -71,6 +73,7 @@ export function noweSpanie({ opieka, naSen, naPobudke, graj }) {
 
   return {
     get faza() { return faza; },
+    get bawiSie() { return !faza && performance.now() - dotyk < CISZA_PO; }, // ktoś właśnie gra
     get widok() { return faza === "rano" || faza === "sen" || (faza === "zmierzch" && czekam <= 0); }, // kamera przy domku
     ruch(dt) {
       if (!faza) {
