@@ -2,10 +2,10 @@
 // łapki stawiane na ziemi i drobne ruchy (oddech, uszy, wąsy, rozglądanie się).
 // Wygląd bierze z opisu w gatunki.js. Przód to +z, ziemia to y = 0.
 import * as T from "../vendor/three.min.js";
-import { skoraMat, warstwy } from "./futerko.js?v=77";
-import { noweZycie } from "./zycie.js?v=77";
-import { zbudujBryle, STAWY } from "./bryla.js?v=77";
-import { nadgryziony, kesNaGryzy, wymiary, szerokosc, material as smakMat } from "./smakolyki.js?v=77";
+import { skoraMat, warstwy } from "./futerko.js?v=78";
+import { noweZycie } from "./zycie.js?v=78";
+import { zbudujBryle, STAWY } from "./bryla.js?v=78";
+import { nadgryziony, kesNaGryzy, wymiary, szerokosc, material as smakMat } from "./smakolyki.js?v=78";
 
 const OKO = 0x2b1a1c, SUS = 0.75; // o tyle dłuższy jest krok w galopie
 const { smoothstep, lerp, clamp } = T.MathUtils;
@@ -586,11 +586,12 @@ export function zbudujZwierzatko(g, etap) {
   // kulka = zwinięty w kulkę z łapkami przy brzuszku, fikol = obrót w przód wokół środka ciałka w rad (fikołek),
   // trzyma = kurczowo trzyma się rozstawionymi łapkami, zawrot = kręci mu się w główce,
   // worek = 0..1 policzki pełne ziarenek (chomikuje), wpycha = 0..1 wsuwa do pyszczka cały smakołyk,
+  // nisko = przeciska się przez wejście domku: na ugiętych łapkach, główka nisko, uszka złożone,
   // drapie = -1..1 tylna łapka drapie pod paszką (znak: która strona), zwin = zwinięcie brzuszkiem do środka
   function poza({ t = 0, siad = 0, krok = 0, faza = 0, mycie = 0, wech = 0, pije = 0, radosc = 0, kuli = 0, macha = 0, otrzep = 0,
     zakret = 0, lot = 0, przechyl = 0, wygiecie = 0, skret = 0, drapie = 0, zwin = 0, spi = 0, siega = 0, je = 0, kes = 0, policzki = 0,
-    czujny = 0, ped = 0, gracz = null, smutek = 0, czapka = 0, smak = "groszek", gryzie = je, przebiera = 0, obrotSmaku = 0, galop = 0, ciag = 0, ziewa = 0, boczek = 0, kulka = 0, fikol = 0, trzyma = 0, zawrot = 0, wspin = null, worek = 0, wpycha = 0 }, dt = 0) {
-    const bok = Math.abs(boczek);
+    czujny = 0, ped = 0, gracz = null, smutek = 0, czapka = 0, smak = "groszek", gryzie = je, przebiera = 0, obrotSmaku = 0, galop = 0, ciag = 0, ziewa = 0, boczek = 0, kulka = 0, fikol = 0, trzyma = 0, zawrot = 0, wspin = null, worek = 0, wpycha = 0, nisko = 0 }, dt = 0) {
+    const bok = Math.abs(boczek), lezy = bryla ? spi : 0, plasko = bryla ? Math.max(spi, nisko) : 0;
     siega *= 1 - (g.glowaSkala[etap] - 1) * 1.5; // maluszek ledwie sięga nad brzeg miski
     const sin = Math.sin, cos = Math.cos, drap = Math.abs(drapie), skrob = sin(t * 38) * drap;
     const swoboda = dt ? (1 - krok * 0.65) * (1 - pije) * (1 - mycie) * (1 - macha) * (1 - drap) * (1 - spi) * (1 - je) * (1 - siega) * (1 - galop) * (1 - ciag) * (1 - bok) : 0;
@@ -649,6 +650,13 @@ export function zbudujZwierzatko(g, etap) {
       glowa.rotation.y += sin(faza) * 0.07 * ch;
       glowa.position.y += ch * 0.35;
       biodra.rotation.z += sin(faza + 0.5) * 0.06 * ch; // miednica opada raz po jednej, raz po drugiej stronie
+    }
+    if (plasko) { // brzuszek przy ziemi, pierś niżej od bioder, a główka zostaje w poziomie
+      biodra.position.y -= lezy * 1.1 + (plasko - lezy) * 1.6;
+      piers.rotation.x += plasko * 0.3;
+      szyja.rotation.x -= plasko * 0.1;
+      glowa.rotation.x -= plasko * 0.2;
+      glowa.position.y -= (plasko - lezy) * 1.5 + lezy * 0.6;
     }
     if (kulka) {
       biodra.rotation.x -= kulka * 0.9;
@@ -802,6 +810,7 @@ export function zbudujZwierzatko(g, etap) {
       const { kier, drga } = zy.ucho(i), s = i ? 1 : -1;
       // nasłuchując stawia uszy, w biegu i we śnie kładzie je po sobie
       u.rotation.x = -0.1 + klap + drga * 0.3 - wech * 0.1 + czujny * 0.16 - krok * 0.22 - galop * 0.2 - ziewa * 0.22 - spi * 0.3 - smutek * 0.7;
+      u.rotation.x -= plasko * 1.1; // kładzie uszka płasko na karku
       u.rotation.y = s * ((g.uszy.obrot ?? 0.35) + kier - czujny * 0.2);
       u.rotation.z = -s * (g.uszy.pochyl - czujny * 0.14 + spi * 0.18);
     });

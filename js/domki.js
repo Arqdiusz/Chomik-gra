@@ -277,7 +277,7 @@ function zaglebiony(d, ile) {
 
 // prog: jak daleko od środka jest wejście, podloga: wysokość podłogi. Śpiący chomik leży z główką na progu.
 export const DOMKI = {
-  drewniany: { nazwa: "Drewniany domek", zbuduj: drewniany, prog: 13.6, podloga: 0.7 },
+  drewniany: { nazwa: "Drewniany domek", zbuduj: drewniany, prog: 14.8, podloga: 0.7 },
   jablko: { nazwa: "Jabłko", zbuduj: jablko, prog: 16.6, podloga: 1.5 },
   kokos: { nazwa: "Kokos", zbuduj: kokos, prog: 16, podloga: 1.2 },
   pieniek: { nazwa: "Pieniek", zbuduj: pieniek, prog: 15.6, podloga: 0.9 },
