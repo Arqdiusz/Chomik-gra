@@ -1,14 +1,14 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=72";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=72";
-import { nowySen } from "./sen.js?v=72";
-import { SMAKOLYKI } from "./smakolyki.js?v=72";
-import { ZIARNA } from "./spizarnia.js?v=72";
-import { NA_ZIARENKO } from "./opieka.js?v=72";
-import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=72";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=72";
-import { znajdzDroge, prosto } from "./drogi.js?v=72";
+import { GATUNKI } from "./gatunki.js?v=73";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=73";
+import { nowySen } from "./sen.js?v=73";
+import { SMAKOLYKI } from "./smakolyki.js?v=73";
+import { ZIARNA } from "./spizarnia.js?v=73";
+import { NA_ZIARENKO } from "./opieka.js?v=73";
+import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=73";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=73";
+import { znajdzDroge, prosto } from "./drogi.js?v=73";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -955,7 +955,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   const GLEBOKO = [18.5, 17, 20];
   function zacznijSzukanie() {
     ochota.kopiec = 0;
-    szuk = { u: 0, d0: Math.hypot(p.x - KOPIEC.x, p.z - KOPIEC.z), kat: Math.atan2(p.x - KOPIEC.x, p.z - KOPIEC.z), h: KOPIEC.h, d: 0 };
+    szuk = { u: 0, d0: Math.hypot(p.x - KOPIEC.x, p.z - KOPIEC.z), kat: Math.atan2(p.x - KOPIEC.x, p.z - KOPIEC.z), h: wysKopca(), d: 0 };
     nowyStan("szuka", 99);
   }
   // wysokość trocin pod kopcem
@@ -1006,7 +1006,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   // Długi skok główką w dół; główka wpada w trociny, a kuperek zwykle jeszcze chwilę wystaje i macha łapkami.
   function zaplanujNurka(a, c) {
     const k = zw.skala, dl = Math.hypot(c.x - a.x, c.z - a.z) || 1, lot = 0.4 + dl * 0.004, pupa = Math.random() < 0.7 ? los(0.9, 1.4) : 0.08, wsuw = 0.34;
-    return { k, dl, lot, pupa, wsuw, ile: lot + pupa + wsuw, kx: (c.x - a.x) / dl, kz: (c.z - a.z) / dl, kat: Math.atan2(c.x - a.x, c.z - a.z), y0: a.y, szczyt: wys(c.x, c.z), h: KOPIEC.h, wpadl: 0 };
+    return { k, dl, lot, pupa, wsuw, ile: lot + pupa + wsuw, kx: (c.x - a.x) / dl, kz: (c.z - a.z) / dl, kat: Math.atan2(c.x - a.x, c.z - a.z), y0: a.y, szczyt: wys(c.x, c.z), h: zabawki?.kopiec ? KOPIEC.h : wysKopca(), wpadl: 0 };
   }
   function nurkuj(s, u, dt, t, ku) {
     const { smoothstep } = T.MathUtils, N = s.nurek, { k } = N, a = s.z0, r = zw.grupa.rotation, w = u * N.ile, HC = 7 * k; // HC: środek ciałka nad łapkami

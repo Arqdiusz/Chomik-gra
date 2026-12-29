@@ -57,7 +57,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.62)
+## Status (v1.63)
 - Potrzeby chomika to **nie** zawartość miski i poidełka (uwaga autora). Kółka 🥕💧 pokazują głód i pragnienie (`stan.jedzenie`, `stan.picie`; od pełna do zera 30 i 20 min, `GLOD_PO`, `PRAGNIENIE_PO`). Na ostatniej kreseczce (`MALO`) dziecko woła go miską, poidełkiem, dymkiem albo kółkiem i dopiero wtedy jedzenie czy picie odnawia kreseczki (`doPotrzeby()`, `pilnujPotrzeb()` w `gra.js`). Sam z siebie też podchodzi, ale wtedy tylko ubywa z miski i buteleczki. Serduszka jak dotąd są za dosypanie i dolanie.
 - Wskaźniki (wybór autora): trzy kreseczki na szarym obrysie, ubywają; na ostatniej są czerwone i ikonka mruga, na zerze zostaje czerwona kropka. ✨ to kuweta, 🌙 siły chomika.
 - Miska i chomikowanie (życzenie autora): dotknięcie miski dosypuje **tylko**, gdy karmy jest poniżej 40% (`uMiski()` w `gra.js`, próg `NISKO`). Przy pełniejszej misce woła chomika po zapasy (prośba `zapas`): bierze od 2 do 5 ziarenek (nigdy jednego, życzenie autora) i całe wpycha do policzków (stan `chomikuje`, `poza({worek, wpycha})`), biegiem zanosi je do domku (`spizarnia`): wbiega prosto, bez kółeczka, chwilę stoi tyłem do nas i wysypuje (stan `chowa`), a potem wycofuje się tyłem (życzenie autora). Głodny najpierw zjada jeden smakołyk. Z pełnymi policzkami nic go nie zawróci, prośby czekają. Ziarenko zabiera 2% karmy, serduszek za to nie ma.
