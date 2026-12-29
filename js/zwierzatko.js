@@ -2,10 +2,10 @@
 // łapki stawiane na ziemi i drobne ruchy (oddech, uszy, wąsy, rozglądanie się).
 // Wygląd bierze z opisu w gatunki.js. Przód to +z, ziemia to y = 0.
 import * as T from "../vendor/three.min.js";
-import { skoraMat, warstwy } from "./futerko.js?v=59";
-import { noweZycie } from "./zycie.js?v=59";
-import { zbudujBryle, STAWY } from "./bryla.js?v=59";
-import { nadgryziony, kesNaGryzy, wymiary, szerokosc, material as smakMat } from "./smakolyki.js?v=59";
+import { skoraMat, warstwy } from "./futerko.js?v=60";
+import { noweZycie } from "./zycie.js?v=60";
+import { zbudujBryle, STAWY } from "./bryla.js?v=60";
+import { nadgryziony, kesNaGryzy, wymiary, szerokosc, material as smakMat } from "./smakolyki.js?v=60";
 
 const OKO = 0x2b1a1c, SUS = 0.75; // o tyle dłuższy jest krok w galopie
 const { smoothstep, lerp, clamp } = T.MathUtils;

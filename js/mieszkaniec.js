@@ -1,11 +1,11 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=59";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=59";
-import { nowySen } from "./sen.js?v=59";
-import { SMAKOLYKI } from "./smakolyki.js?v=59";
-import { TUNEL, HUSTAWKA, WLOT } from "./dodatki/zabawki.js?v=59";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=59";
+import { GATUNKI } from "./gatunki.js?v=60";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=60";
+import { nowySen } from "./sen.js?v=60";
+import { SMAKOLYKI } from "./smakolyki.js?v=60";
+import { TUNEL, HUSTAWKA, ZJAZD, WLOT } from "./dodatki/zabawki.js?v=60";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=60";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -552,6 +552,81 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       return false;
     } }], null, () => { minelo.pilka = 0; radosc = 1; nowyStan("siedzi", 1.2); });
   }
+  // Zjeżdżalnia: po schodkach na górę, macha, zjeżdża na czterech łapkach pyszczkiem naprzód i wpada nim w kopiec, który się rozsypuje.
+  // Wierci kuperkiem, siada z trocinami na główce, otrzepuje się i schodzi na bok.
+  TRASY.zjezdzalnia = () => {
+    const { s, k, pol, dojdz, m } = naStart(), S = zabawki.stan, r = zw.grupa.rotation, WBITY = ZJAZD.kopiec - 13, KAT = 0.95;
+    let co = "celuje", t0 = 0, u = -7, v = 0, start = null;
+    const przejdz = (n) => { co = n; t0 = 0; }, wierzch = (x) => (x > pol ? zabawki.wierzch(pol) : zabawki.wierzch(x));
+    const pryska = (ile, opcje) => { for (let i = 0; i < ile; i++) drobinki.sypnij(KOPIEC.x + los(-9, 9) * k, wys(KOPIEC.x, KOPIEC.z) * los(0.5, 1) + 1, KOPIEC.z + los(-9, 9) * k, opcje); };
+    const zjazd = (dt, ku, doKamery) => {
+      t0 += dt;
+      zabawki.licz(dt);
+      const wzdluz = Math.atan2(m.ox, m.oz);
+      if (co === "celuje" || co === "jedzie") {
+        if (co === "celuje") { // przysiada na brzegu, kręci kuperkiem i zagląda w dół
+          u += (1 - u) * Math.min(1, dt * 2.2);
+          ku.krok = t0 < 0.7 ? 0.5 : 0;
+          faza += t0 < 0.7 ? dt * 8 : 0;
+          ku.kuli = +(t0 > 0.6);
+          if (t0 > 1.35) { przejdz("jedzie"); v = 14; zw.ugnij(0.5); }
+        } else {
+          const spad = Math.max(0, wierzch(u - 1) - wierzch(u + 1)) / (2 * k);
+          v = Math.max(20, v + (120 * spad - 0.35 * v) * dt);
+          u = Math.min(WBITY, u + v * dt);
+          ku.ciag = 0.45; // łapki szeroko, ciałko wyciągnięte
+          ku.kuli = 0.45;
+          ku.radosc = 1;
+        }
+        obroc(wzdluz, dt, 10);
+        const [x, z] = zabawki.punkt(u), a = wierzch(u + 7), b = wierzch(u - 7), w = T.MathUtils.smoothstep(u, 25, WBITY);
+        const poRynnie = Math.max(wierzch(u) * 0.5 + (a + b) * 0.25, 0), nach = Math.atan2(a - b, 14 * k);
+        p.set(x, poRynnie + (m.y + 2 * k - poRynnie) * w, z);
+        pochyl(nach + (-KAT - nach) * w);
+        if (co === "celuje" && t0 > 0.6) r.z = Math.sin(t0 * 26) * 0.05;
+        if (u === WBITY) {
+          S.rozsyp = 1;
+          zw.ugnij(1);
+          pryska(80, { sila: 23, duze: 1.25 });
+          przejdz("wbity");
+        }
+      } else if (co === "wbity") { // pyszczek w trocinach, kuperek w górze
+        const szarp = Math.sin(t0 * 19) * Math.min(1, t0 * 5) * (1 - 0.6 * T.MathUtils.smoothstep(t0, 0.9, 1.5));
+        pochyl(-KAT + Math.sin(t0 * 9.5) * 0.05);
+        r.y = wzdluz + szarp * 0.13;
+        r.z += szarp * 0.16;
+        ku.macha = 0.6;
+        if (Math.random() < dt * 26) pryska(1, { sila: 12 });
+        if (t0 > 1.5) { start = p.clone(); przejdz("siada"); pryska(16, { sila: 11 }); }
+      } else {
+        const w = T.MathUtils.smoothstep(t0, 0, 0.45);
+        pochyl(-KAT * (1 - w));
+        const [x, z] = zabawki.punkt(WBITY + 7);
+        p.set(start.x + (x - start.x) * w, start.y + (wys(x, z) - start.y) * w, start.z + (z - start.z) * w);
+        if (t0 > 0.2) obroc(doKamery, dt, 6);
+        if (co === "siada") {
+          ku.siad = ku.czapka = 1;
+          ku.radosc = +(t0 > 0.7);
+          ku.macha = +(t0 > 1 && Math.sin(t0 * 11) > -0.2);
+          if (t0 > 3) co = "otrzepuje";
+        } else {
+          ku.otrzep = 1;
+          if (Math.random() < dt * 40) drobinki.sypnij(p.x + los(-2, 2), p.y + 12 * k, p.z + los(-2, 2), { sila: 8 });
+          return t0 > 3.9;
+        }
+      }
+      return false;
+    };
+    // schodzi z kopca na wolne miejsce, najchętniej od strony dziecka
+    const R = 31 * k + 6;
+    let bok = null;
+    for (let i = 0; i < 16 && !bok; i++) {
+      const a = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.4, x = KOPIEC.x + Math.sin(a) * R, z = KOPIEC.z + Math.cos(a) * R;
+      if (wolne(x, z, 10 * k)) bok = [x, z];
+    }
+    bok ??= [KOPIEC.x, KOPIEC.z + R * 0.5];
+    return [dojdz(-pol - 15), { jazda: spacer([{ do: -7, v: 0.36 }, { stoi: 1.9, kamera: true, macha: true, poza: { siad: 1, radosc: 1 } }, { do: -6.5, v: 0.2 }], s) }, { jazda: zjazd }, { x: bok[0], y: wys(...bok), z: bok[1], gora: 6 * k, postoj: 0.15 }];
+  };
   function zacznijZabawke() {
     const l = TRASY[zabawki.miejsce.rodzaj]();
     l.at(-1).konczy = true;
@@ -665,6 +740,9 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     const s = zw.skala, k = kop;
     k.t += dt;
     let glKu = 28 * s, vKu = 0;
+    const podZjazd = zabawki?.kopiec; // stanęła zjeżdżalnia: podjeżdża z kopcem pod nią
+    if (podZjazd && k.cel !== podZjazd && Math.hypot(podZjazd.x - p.x, podZjazd.z - p.z) > 0.4) Object.assign(k, { faza: "jedzie", t: 0, cel: podZjazd, kat: null, szybko: true });
+    if (!podZjazd && k.cel && !Array.isArray(k.cel)) k.cel = null; // zjeżdżalnia zniknęła po drodze
     if (k.faza === "jedzie") {
       if (!k.cel) {
         for (let i = 0; i < 40 && !k.cel; i++) {
@@ -674,20 +752,30 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
         k.cel ??= [0, 0];
         k.kat = null;
       }
-      const d = omijaj(p.x, p.z, ...k.cel, rKopca() * 0.85);
-      if (k.szybko) vKu = Math.min(55, d * 5); // „a kuku”: przemyka w inne miejsce
+      if (podZjazd) {
+        const dx = podZjazd.x - p.x, dz = podZjazd.z - p.z, d = Math.hypot(dx, dz), w = Math.min(1, ((8 + d * 2) * dt) / (d || 1));
+        k.v = 0;
+        k.t = Math.min(k.t, 1);
+        p.x += dx * w;
+        p.z += dz * w;
+        if (d < 0.4) Object.assign(k, { faza: "glowka", t: 0, ile: 2, szybko: false, razy: 1 });
+      }
+      const d = podZjazd ? 9 : omijaj(p.x, p.z, ...k.cel, rKopca() * 0.85);
+      if (podZjazd) vKu = 0;
+      else if (k.szybko) vKu = Math.min(55, d * 5); // „a kuku”: przemyka w inne miejsce
       else if (k.t > 0.5) vKu = Math.min(17, d * 2.5);
       k.v += (vKu - k.v) * Math.min(1, dt * (k.szybko ? 8 : 3));
       // porusza się zrywami, jak ktoś, kto się przekopuje
       const w = k.v * (0.75 + 0.45 * Math.sin(t * 7)) * dt;
       // skręca łukiem
-      k.kat = k.kat === null ? Math.atan2(D.x, D.y) : k.kat + roznica(Math.atan2(D.x, D.y), k.kat) * Math.min(1, dt * 3.5);
+      if (podZjazd) k.kat ??= 0;
+      else k.kat = k.kat === null ? Math.atan2(D.x, D.y) : k.kat + roznica(Math.atan2(D.x, D.y), k.kat) * Math.min(1, dt * 3.5);
       p.x += Math.sin(k.kat) * w;
       p.z += Math.cos(k.kat) * w;
       // od przedmiotu, który mu zagrodził drogę, odsuwa się płynnie
       odsuniety.x = p.x;
       odsuniety.z = p.z;
-      trzymajKopiec(odsuniety);
+      if (!podZjazd) trzymajKopiec(odsuniety);
       const brak = Math.hypot(odsuniety.x - p.x, odsuniety.z - p.z), ile = Math.min(1, ((k.szybko ? 60 : 20) * dt) / (brak || 1));
       p.x += (odsuniety.x - p.x) * ile;
       p.z += (odsuniety.z - p.z) * ile;
@@ -1492,6 +1580,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     get wspina() { const c = skok?.droga[skok.i]; return c?.wychodzi ? "gora" : c?.zerka ? "zerka" : null; },
     get zajete() { return zajecie(); },
     get zajety() { return (zajecie() ?? "zabawka") !== "zabawka"; },
+    get wKopcu() { return stan === "kopiec" || miejsce === MIEJSCA.kopiec || !!skok?.nurek; },
     get wPniu() { return !!skok && ciasno > 0.3; },
     get nudziSie() { return !skok && !miejsce && !poCelu && ["idzie", "siedzi", "wacha", "myje"].includes(stan) && zadbany(); },
     ruch, ustawEtap, popros, ochota, idzDo, idzPic, idzJesc, nowyStan, losujCel,

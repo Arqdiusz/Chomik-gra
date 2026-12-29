@@ -1,6 +1,6 @@
 // Modele zabawek, które na chwilę pojawiają się w klatce. Kiedy i gdzie się pojawia: js/zabawki.js.
 import * as T from "../../vendor/three.min.js";
-import { dodaj, mat } from "./pomoc.js?v=59";
+import { dodaj, mat } from "./pomoc.js?v=60";
 
 const KORA = 0x9a6a45, JASNE = 0xf3d09a, LISC = 0x86bf5a;
 
@@ -273,12 +273,12 @@ export function pilka() {
   return g;
 }
 
-// ── Zjeżdżalnia: schodki z patyczków, podest z daszkiem i rynna, z której wpada się w kopiec (projekt, jeszcze nie w grze) ──
+// ── Zjeżdżalnia: schodki z patyczków, podest i rynna, z której wpada się w kopiec ──
 // Schodki zaczynają się przy x = -pol, rynna kończy przy x = pol, nad brzegiem kopca.
-export const ZJAZD = { pol: 38, h: 25, podest: [-16, 1], szer: 10.5, koniec: 6.5 };
+export const ZJAZD = { pol: 38, h: 25, podest: [-16, 1], szer: 10.5, koniec: 6.5, kopiec: 57 }; // kopiec: tak daleko jest środek kopca
 // wysokość dna rynny: łagodny początek, stromo, a na końcu lekko podbita
 export const rynna = (x) => { const { pol, h, koniec, podest: [, a] } = ZJAZD, q = Math.max(0, Math.min(1, (x - a) / (pol - a))); return koniec + (h - koniec) * (1 - T.MathUtils.smootherstep(q * 0.93, 0, 0.93)) + 1.6 * Math.max(0, (q - 0.8) / 0.2) ** 2; };
-export function zjezdzalnia({ daszek = false } = {}) {
+function zjezdzalnia() {
   const g = new T.Group(), { pol, h, podest: [A, B], szer: W } = ZJAZD, N = 6;
   // rynna: obrys ścianki ciągnięty wzdłuż zjazdu
   const wn = [[W, 6.2], [W - 0.15, 3.6], [W - 1.3, 1.3], [W - 4, 0.15], [0, 0]], zew = [[0, -1.5], [W - 3.4, -1.4], [W + 0.4, 0.2], [W + 1.6, 3.2], [W + 1.7, 6.2]];
@@ -306,8 +306,8 @@ export function zjezdzalnia({ daszek = false } = {}) {
   for (const z of [-1, 1]) {
     drazek(g, [A, h - 3.4, z * (W + 0.6)], [B, h - 3.4, z * (W + 0.6)], 1.15, PATYKI[2]);
     for (const x of [A + 0.5, B - 0.5]) {
-      drazek(g, [x, -2, z * (W + 1.4)], [x, h + (daszek ? 29 : 12), z * (W + 1.4)], 1.5, PATYKI[x < -8 ? 0 : 3]);
-      if (!daszek) dodaj(g, new T.SphereGeometry(2.3, 26, 18), z * (x + 8) > 0 ? 0xffd45e : ROZ, x, h + 13.5, z * (W + 1.4));
+      drazek(g, [x, -2, z * (W + 1.4)], [x, h + 12, z * (W + 1.4)], 1.5, PATYKI[x < -8 ? 0 : 3]);
+      dodaj(g, new T.SphereGeometry(2.3, 26, 18), z * (x + 8) > 0 ? 0xffd45e : ROZ, x, h + 13.5, z * (W + 1.4));
       for (let i = -1; i <= 1; i++) dodaj(g, new T.TorusGeometry(2, 0.38, 8, 26).rotateX(Math.PI / 2), SZNUR, x, h - 3.4 + i * 0.7, z * (W + 1.4));
     }
     drazek(g, [A + 0.5, h + 9.5, z * (W + 1.4)], [B - 0.5, h + 9.5, z * (W + 1.4)], 0.95, PATYKI[1]); // poręcz
@@ -319,29 +319,12 @@ export function zjezdzalnia({ daszek = false } = {}) {
   const xs = (i) => -pol + 2 + ((A + pol - 2) * i) / N, ys = (i) => (h * (i + 1)) / (N + 1) - 1.4;
   for (const z of [-1, 1]) drazek(g, [-pol - 0.5, -1.2, z * (W - 0.4)], [A + 0.5, h - 3, z * (W - 0.4)], 1.35, PATYKI[3]);
   for (let i = 0; i < N; i++) for (const d of [0, 2.3]) drazek(g, [xs(i) + d, ys(i), -W + 0.8], [xs(i) + d, ys(i), W - 0.8], 1.3, PATYKI[(i * 2 + (d ? 1 : 0)) % 4]);
-  if (!daszek) { // girlanda na poręczach
-    for (const z of [-1, 1]) {
-      const y = (q) => h + 8.8 - 3 * Math.sin(q * Math.PI), Z = z * (W + 2.6);
-      sznurek(g, Array.from({ length: 16 }, (_, i) => [A + 0.5 + (i / 15) * (B - A - 1), y(i / 15), Z]), 0.28, 0x6fa348);
-      for (let i = 0; i < 8; i++) listek(g, A + 1.5 + i * 2, y((i + 0.5) / 8) + (i % 2 ? 0.7 : -0.7), Z, 0.8, i % 2 ? 0.7 : -0.7, i % 3 ? LISC : 0xa3cf73);
-      [0.18, 0.5, 0.82].forEach((q, i) => stokrotka(g, A + q * (B - A), y(q), Z + z * 0.5, 1.2, [0xffffff, 0xffc2d6, 0xffffff][i]).rotation.y = z < 0 ? Math.PI : 0);
-    }
-    return g;
-  }
-  // daszek: listek na listku, a pod nim girlanda ze stokrotkami
-  const dach = new T.Group(), sz = 6;
-  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) for (let j = 0; j < sz; j++) {
-    const o = dodaj(dach, new T.SphereGeometry(1, 22, 12).scale(3.1, 0.55, 5), [0x86bf5a, 0x9ccc68, 0x77b04f][(i + j) % 3], 0, 0, 0);
-    o.rotation.x = s * 0.62;
-    o.position.set(-10 + j * 4 + (i % 2) * 1.4 - 0.7, 8.2 - i * 3.1, s * (1.8 + i * 4.3));
-  }
-  drazek(dach, [-11.5, 9, 0], [11.5, 9, 0], 1.2, PATYKI[0]);
-  dach.position.set((A + B) / 2, h + 27, 0);
-  g.add(dach);
-  for (const x of [A - 0.6, B + 0.6]) {
-    const s = x < -8 ? -1 : 1, y = (q) => h + 26.5 - 4.4 * Math.sin(q * Math.PI);
-    sznurek(g, Array.from({ length: 20 }, (_, i) => [x + s, y(i / 19), -W - 1 + (i / 19) * (W * 2 + 2)]), 0.28, 0x6fa348);
-    [0.06, 0.28, 0.5, 0.72, 0.94].forEach((q, i) => { stokrotka(g, x + s * 1.5, y(q), -W - 1 + q * (W * 2 + 2), 1.25, [0xffffff, 0xffc2d6, 0xffffff, 0xd9c7ff, 0xffffff][i]).rotation.y = (s * Math.PI) / 2; });
+  // girlanda na poręczach
+  for (const z of [-1, 1]) {
+    const y = (q) => h + 8.8 - 3 * Math.sin(q * Math.PI), Z = z * (W + 2.6);
+    sznurek(g, Array.from({ length: 16 }, (_, i) => [A + 0.5 + (i / 15) * (B - A - 1), y(i / 15), Z]), 0.28, 0x6fa348);
+    for (let i = 0; i < 8; i++) listek(g, A + 1.5 + i * 2, y((i + 0.5) / 8) + (i % 2 ? 0.7 : -0.7), Z, 0.8, i % 2 ? 0.7 : -0.7, i % 3 ? LISC : 0xa3cf73);
+    [0.18, 0.5, 0.82].forEach((q, i) => stokrotka(g, A + q * (B - A), y(q), Z + z * 0.5, 1.2, [0xffffff, 0xffc2d6, 0xffffff][i]).rotation.y = z < 0 ? Math.PI : 0);
   }
   return g;
 }
@@ -352,6 +335,7 @@ export const ZABAWKI = {
   tunel: { nazwa: "Tunel z pnia", zbuduj: tunel, pol: TUNEL.pol, szer: 11, srodek: 9.3, wys: 6 },
   hustawka: { nazwa: "Huśtawka", zbuduj: hustawka, pol: 22, szer: 18, srodek: 24, wys: 20 },
   rownowaznia: { nazwa: "Równoważnia", zbuduj: rownowaznia, pol: WAZKA.pol, szer: 13, srodek: 8, wys: 6 },
+  zjezdzalnia: { nazwa: "Zjeżdżalnia", zbuduj: zjezdzalnia, pol: ZJAZD.pol, szer: 13, srodek: 17, wys: 14 },
   mostek: { nazwa: "Giętki mostek", zbuduj: mostek, pol: MOSTEK.pol, szer: 14, srodek: 8, wys: 6 },
 };
 export const WLOT = 16; // tyle przed zabawką chomik staje, zanim na nią wejdzie
