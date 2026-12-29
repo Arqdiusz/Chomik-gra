@@ -12,7 +12,7 @@ const CO_KUPKE = GODZINA / 6, CO_GORKE = GODZINA / 12, CO_PIASEK = GODZINA / 12,
 
 const nowy = (teraz) => ({
   serca: 0, razem: 0, karma: 0.2, woda: 0.3, kupki: 2, gorki: 2, piasek: 0, sypki: 1, spizarnia: 0, okruszki: [], okruszkiOd: 0,
-  zmeczenie: 0, spiDo: 0, zapasKupek: 0, gorkaOd: teraz, piasekOd: 0, trocinyOd: teraz - TROCINY_CO + 24 * GODZINA,
+  zmeczenie: 0, spiDo: 0, bezSnu: false, zapasKupek: 0, gorkaOd: teraz, piasekOd: 0, trocinyOd: teraz - TROCINY_CO + 24 * GODZINA,
   glaski: { dzien: "", ile: 0, od: 0 }, kupione: {}, wybrane: {}, czas: teraz,
 });
 const licz = (x, a, b, zamiast) => (Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : zamiast);
@@ -117,7 +117,13 @@ export function nowaOpieka(pamiec = globalThis.localStorage, zegar = Date.now) {
       return true;
     },
     // ── Zmęczenie i sen ──
-    mecz(sekundy) { if (!s.spiDo) s.zmeczenie = Math.min(1, s.zmeczenie + sekundy / CZAS_ZABAWY); },
+    mecz(sekundy) { if (!s.spiDo && !s.bezSnu) s.zmeczenie = Math.min(1, s.zmeczenie + sekundy / CZAS_ZABAWY); },
+    // furtka twórcy: przełącza „bez snu” na tym urządzeniu i od razu budzi, nie ruszając potrzeb
+    przelaczSen() {
+      Object.assign(s, { bezSnu: !s.bezSnu, spiDo: 0, zmeczenie: 0 });
+      zapisz();
+      return s.bezSnu;
+    },
     zasnij() { s.spiDo = zegar() + SEN; s.zmeczenie = 1; zapisz(); },
     snu: () => Math.max(0, s.spiDo - zegar()), // ile ms snu zostało
     // po śnie wszystko czeka na opiekę, więc łatwo zebrać serduszka

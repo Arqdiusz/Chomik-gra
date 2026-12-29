@@ -1,7 +1,7 @@
 // Pełny ekran. Przeglądarka pozwala na niego dopiero po dotknięciu, więc włącza go każde dotknięcie,
 // dopóki gra nie jest na całym ekranie. Przycisk włącza go i wyłącza; po wyłączeniu przyciskiem sam już nie wraca.
 // iPhone tego nie umie: tam przycisk i podpowiedź pokazują, jak dodać grę do ekranu początkowego.
-import { graj } from "./dzwiek.js?v=66";
+import { graj } from "./dzwiek.js?v=67";
 const naCalym = () => document.fullscreenElement || document.webkitFullscreenElement;
 const zIkony = () => navigator.standalone || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
 

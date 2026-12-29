@@ -1,6 +1,6 @@
 // Zmęczenie i sen (życzenie autora): po dłuższej zabawie chomik zasypia w domku, a gra odpoczywa.
 // Ten plik prowadzi ekran snu i pobudki; czasy i zapis są w opieka.js.
-import { SEN } from "./opieka.js?v=66";
+import { SEN } from "./opieka.js?v=67";
 
 const CISZA_PO = 90e3; // tyle po ostatnim dotknięciu czas zabawy przestaje się liczyć
 
@@ -30,13 +30,38 @@ export function noweSpanie({ opieka, naSen, naPobudke, graj }) {
     droga.style.setProperty("--v", 1 - zostalo / SEN);
     if (min !== napisano) ile.textContent = (napisano = min) ? `Pobudka za ${min} min` : "";
   }
-  wstaje.onclick = () => {
+  function koniec() {
     faza = null;
     ekran.hidden = true;
     document.body.classList.remove("spi");
     dotyk = performance.now();
     naPobudke();
-  };
+  }
+  wstaje.onclick = koniec;
+  // Furtka dla twórcy gry, żeby mógł testować dalej: 5 s przytrzymane słońce na ekranie snu albo kółko z księżycem
+  // w panelu. Nic po drodze nie widać, żeby dziecko na nią nie trafiło. Ten sam gest włącza sen z powrotem.
+  const meter = document.getElementById("sen"), dymek = document.getElementById("tworca");
+  let zniknie = 0;
+  const znacznik = () => meter.classList.toggle("tworca", !!opieka.stan.bezSnu);
+  znacznik();
+  for (const el of [ekran.querySelector(".droga em"), meter]) {
+    let czeka = 0;
+    el.addEventListener("pointerdown", () => {
+      clearTimeout(czeka);
+      czeka = setTimeout(() => {
+        const bez = opieka.przelaczSen();
+        if (faza) koniec();
+        znacznik();
+        graj("budzik");
+        dymek.textContent = bez ? "Tryb twórcy: chomik nie zasypia" : "Sen znów włączony";
+        dymek.hidden = false;
+        clearTimeout(zniknie);
+        zniknie = setTimeout(() => (dymek.hidden = true), 3000);
+      }, 5000);
+    });
+    for (const n of ["pointerup", "pointercancel", "pointerleave"]) el.addEventListener(n, () => clearTimeout(czeka));
+    el.addEventListener("contextmenu", (e) => e.preventDefault()); // Android: długie przytrzymanie nie otwiera menu
+  }
   // dotknięcie śpiącego tylko przypomina, że śpi
   ekran.addEventListener("pointerdown", (e) => {
     if (faza !== "sen" || e.target === wstaje) return;
