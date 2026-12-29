@@ -1,14 +1,14 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=70";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=70";
-import { nowySen } from "./sen.js?v=70";
-import { SMAKOLYKI } from "./smakolyki.js?v=70";
-import { ZIARNA } from "./spizarnia.js?v=70";
-import { NA_ZIARENKO } from "./opieka.js?v=70";
-import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=70";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=70";
-import { znajdzDroge, prosto } from "./drogi.js?v=70";
+import { GATUNKI } from "./gatunki.js?v=71";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=71";
+import { nowySen } from "./sen.js?v=71";
+import { SMAKOLYKI } from "./smakolyki.js?v=71";
+import { ZIARNA } from "./spizarnia.js?v=71";
+import { NA_ZIARENKO } from "./opieka.js?v=71";
+import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=71";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=71";
+import { znajdzDroge, prosto } from "./drogi.js?v=71";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -1502,6 +1502,8 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       }
       else cosNowego();
     }
+    // W domku jest za nisko, żeby siedzieć słupka (główka przebijała ścianę): umie tam tylko spać i chować ziarenka.
+    if (!skok && (miejsce === MIEJSCA.domek || miejsce === MIEJSCA.spizarnia) && !["spi", "chowa"].includes(stan)) wyskocz(() => nowyStan("siedzi", 3.5), true);
     const ku = {
       siad: +["siedzi", "myje", "pije", "je", "chomikuje"].includes(stan), krok: 0, mycie: +(stan === "myje"), wech: +(stan === "wacha"), pije: +(stan === "pije"),
       radosc: +(radosc > 0), kuli: 0, macha: 0, otrzep: +(stan === "otrzep"), lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: +(stan === "spi"), siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0, galop: 0, ciag: 0, ziewa: 0, boczek: 0, kulka: 0, fikol: 0, trzyma: 0, zawrot: 0, gryzie: 0, przebiera: 0, wpycha: 0,

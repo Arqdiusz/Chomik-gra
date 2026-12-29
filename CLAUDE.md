@@ -57,7 +57,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.60)
+## Status (v1.61)
 - Miska i chomikowanie (życzenie autora): dotknięcie miski dosypuje **tylko**, gdy karmy jest poniżej 40% (`uMiski()` w `gra.js`, próg `NISKO`). Przy pełniejszej misce woła chomika po zapasy (prośba `zapas`): bierze od 2 do 5 ziarenek (nigdy jednego, życzenie autora) i całe wpycha do policzków (stan `chomikuje`, `poza({worek, wpycha})`), biegiem zanosi je do domku (`spizarnia`): wbiega prosto, bez kółeczka, chwilę stoi tyłem do nas i wysypuje (stan `chowa`), a potem wycofuje się tyłem (życzenie autora). Głodny najpierw zjada jeden smakołyk. Z pełnymi policzkami nic go nie zawróci, prośby czekają. Ziarenko zabiera 2% karmy, serduszek za to nie ma.
 - Zapasy w domku: kupka do 15 ziarenek widoczna przez wejście (`js/spizarnia.js`), zapamiętana w `opieka.stan.spizarnia` jako lista rodzajów: leżą dokładnie te ziarenka, które wpychał do buzi. Do pełnej kupki nowe wchodzą w miejsce najstarszych.
 - Zmęczenie i sen (życzenie autora, żeby dziecko nie grało bez końca): czwarte kółko 🌙 w panelu pokazuje siły. Po 15 min zabawy (`CZAS_ZABAWY`; liczy się tylko, gdy ktoś dotykał ekranu w ostatnie 90 s) chomik zasypia w domku na 12 min (`SEN` w `opieka.js`). Gra jest zablokowana ekranem nocy z pyszczkiem z bliska, paskiem od księżyca do słońca i minutami; odświeżenie strony snu nie przerywa. Po śnie „Dzień dobry!” i przycisk „Bawimy się!”, a wszystkie potrzeby są na zero (łatwe serduszka). Przerwa w grze też przywraca siły. Kod: `js/spanie.js`, `#spanie`, `zasnij()`/`wstan()` w `mieszkaniec.js`, `uSpiacego()` w `gra.js`.
@@ -121,6 +121,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Po kąpieli przed wanienką zostaje kupka piasku (najwyżej jedna, nowa nie wcześniej niż 5 minut po sprzątnięciu). Dotknięcie albo przeciągnięcie palcem zmiata ją za 1 serduszko; chomik ją omija. Ma dymek 🧹 (w kolejce po innych).
 - Zbliżenie nie przerywa zabawy w trocinach i piasku, głaskanie tak.
 - Przeciągnięcie palcem lub myszką obraca widok wokół klatki, w zbliżeniu wokół chomika (poza samym chomikiem, tam głaszcze). Krótkie dotknięcie to nadal kliknięcie.
+- W domku chomik **nie siada słupka** (uwaga autora, główka przebijała ścianę): stoi schylony tylko w stanach `spi` i `chowa`. Każdy inny stan w środku od razu wyprowadza go na zewnątrz (`ruch()` w `mieszkaniec.js`), także w zbliżeniu.
 - Kołowrotek (i rzeczy z `zaslony`) robi się przezroczysty, gdy zasłania chomika. Domek **nigdy** (życzenie autora).
 - Dookoła klatki drzewa, krzaki i pagórki, bez tęczy.
 - Chomik sam chodzi, omija przedmioty, węszy, siada słupka, myje pyszczek, pije z poidełka.
