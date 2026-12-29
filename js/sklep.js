@@ -1,9 +1,9 @@
 // Sklepik za serduszka jako tryb urządzania: nad rzeczami w klatce pojawiają się dymki,
 // po dotknięciu widać warianty z cenami. Jeszcze niekupiony wariant można najpierw przymierzyć.
-import { skala } from "./skala.js?v=80";
+import { skala } from "./skala.js?v=81";
 import * as T from "../vendor/three.min.js";
-import { ikona, adresIkony } from "./ikony.js?v=80";
-import { graj, drgnij } from "./dzwiek.js?v=80";
+import { ikona, adresIkony } from "./ikony.js?v=81";
+import { graj, drgnij } from "./dzwiek.js?v=81";
 
 const $ = (s) => document.querySelector(s);
 // ceny kolejnych wariantów (pierwszy jest darmowy), dalsze kosztują tyle co ostatni

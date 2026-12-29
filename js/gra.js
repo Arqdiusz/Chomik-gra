@@ -1,32 +1,32 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI, UMASZCZENIA, malowanie } from "./gatunki.js?v=80";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=80";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=80";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=80";
-import { zbudujDrobinki } from "./drobinki.js?v=80";
-import { KATALOG } from "./dodatki.js?v=80";
-import { nowaOpieka, NISKO, MALO, ZWIERZETA } from "./opieka.js?v=80";
-import { nowySklep } from "./sklep.js?v=80";
-import { wczytajSiatke } from "./zapas.js?v=80";
-import { otoczenie } from "./otoczenie.js?v=80";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=80";
-import { noweEfekty } from "./efekty.js?v=80";
-import { noweMysli } from "./mysli.js?v=80";
-import { nowaSpizarnia } from "./spizarnia.js?v=80";
-import { SMAKOLYKI } from "./smakolyki.js?v=80";
-import { noweOkruszki } from "./okruszki.js?v=80";
-import { noweZabawki } from "./zabawki.js?v=80";
-import { ZABAWKI } from "./dodatki/zabawki.js?v=80";
-import { adresIkony } from "./ikony.js?v=80";
-import { ikona } from "./ikony.js?v=80";
-import "./skala.js?v=80";
-import { ZWIERZAKI, noweWybieranie } from "./wybieranie.js?v=80";
-import { nowaMagia } from "./magia.js?v=80";
-import { noweSpanie } from "./spanie.js?v=80";
-import { pelnyEkran } from "./ekran.js?v=80";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=80";
-import { TROCINY } from "./dodatki/trociny.js?v=80";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=80";
+import { GATUNKI, UMASZCZENIA, malowanie } from "./gatunki.js?v=81";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=81";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=81";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=81";
+import { zbudujDrobinki } from "./drobinki.js?v=81";
+import { KATALOG } from "./dodatki.js?v=81";
+import { nowaOpieka, NISKO, MALO, ZWIERZETA } from "./opieka.js?v=81";
+import { nowySklep } from "./sklep.js?v=81";
+import { wczytajSiatke } from "./zapas.js?v=81";
+import { otoczenie } from "./otoczenie.js?v=81";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=81";
+import { noweEfekty } from "./efekty.js?v=81";
+import { noweMysli } from "./mysli.js?v=81";
+import { nowaSpizarnia } from "./spizarnia.js?v=81";
+import { SMAKOLYKI } from "./smakolyki.js?v=81";
+import { noweOkruszki } from "./okruszki.js?v=81";
+import { noweZabawki } from "./zabawki.js?v=81";
+import { ZABAWKI } from "./dodatki/zabawki.js?v=81";
+import { adresIkony } from "./ikony.js?v=81";
+import { ikona } from "./ikony.js?v=81";
+import "./skala.js?v=81";
+import { ZWIERZAKI, noweWybieranie } from "./wybieranie.js?v=81";
+import { nowaMagia } from "./magia.js?v=81";
+import { noweSpanie } from "./spanie.js?v=81";
+import { pelnyEkran } from "./ekran.js?v=81";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=81";
+import { TROCINY } from "./dodatki/trociny.js?v=81";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=81";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -56,9 +56,9 @@ klatka.cienPrzyRzeczach();
 
 // ── Zwierzątko ──
 const opieka = nowaOpieka();
-const chciany = new URLSearchParams(location.search).get("zwierze"); // ?zwierze=jez wybiera zwierzątko, ?zwierze=szczurek pokazuje szkic
+const chciany = new URLSearchParams(location.search).get("zwierze"); // ?zwierze=jez wybiera adoptowane zwierzątko, a inne (także szkice) tylko pokazuje
 opieka.zamien(chciany);
-const szkic = Object.hasOwn(GATUNKI, chciany ?? "") && !ZWIERZETA.includes(chciany);
+const szkic = Object.hasOwn(GATUNKI, chciany ?? "") && opieka.stan.zwierze !== chciany;
 let gatunek = szkic ? chciany : opieka.stan.zwierze;
 const kluczEtapu = (g) => (g === "chomik" || szkic ? "chomik-etap" : `chomik-etap-${g}`);
 function etapZ(g) { // każde zwierzątko rośnie osobno i nigdy nie maleje
@@ -85,7 +85,7 @@ ustawEtap(etap);
 const magia = nowaMagia(scena);
 let zamiana = null, wybieranie = null, sprzatnijZabawke = false; // zamiana: { kto, t, po: już jest nowe }
 async function zamien(kto) {
-  if (zamiana || spanie.faza || sklep.wlaczony || szkic || kto === gatunek) return;
+  if (zamiana || spanie.faza || sklep.wlaczony || szkic || kto === gatunek || !opieka.adoptowane(kto)) return;
   zamiana = { kto, t: 0, po: false, czeka: true };
   await wczytajSiatke(plikSiatki(etapZ(kto), kto)); // zwykle już jest: siatki wczytują się po rozwinięciu portretów
   if (!zamiana) return;
@@ -804,6 +804,13 @@ const uChomika = (ile) => () => [pupil.pozycja.x, pupil.gruntY() + pupil.zw.wyso
 wybieranie = noweWybieranie({
   opieka, graj, zamien, etapZ,
   przygotuj: () => ZWIERZETA.forEach((g) => wczytajSiatke(plikSiatki(etapZ(g), g))),
+  adoptuj(kto) {
+    if (zamiana || !opieka.adoptuj(kto)) return;
+    graj("zakup");
+    drgnij(30);
+    odswiez();
+    zamien(kto);
+  },
   naRozwin: () => { pomoce.zrobione("zwierzeta"); wybor(false); },
 });
 if (szkic) $("#zwierzeta").remove();
@@ -826,7 +833,7 @@ const pomoce = nowePodpowiedzi({
     } },
     { id: "piasek", nazwa: "Zamieć piasek", dymek: "miotla", gdy: () => !!opieka.stan.piasek && kupka.visible, miejsce: () => [kupka.position.x, kupka.position.y + 8, kupka.position.z], zrob: zmiecPiasek },
     { id: "okruszki", nazwa: "Zamieć okruszki", dymek: "miotla", gdy: () => okruszki.ile >= DO_ZAMIECENIA && opieka.okruszkiZaSerce() && pupil.stan !== "je", miejsce: () => { const [x, z] = okruszki.srodek(); return [x, 13, z]; }, zrob: () => zmiecOkruszki(...okruszki.srodek()) },
-    { id: "zwierzeta", gdy: () => !szkic && opieka.czekaja().length > 0, miejsce: () => $("#zwierzak") },
+    { id: "zwierzeta", gdy: () => !szkic && (opieka.czekaja().length > 0 || opieka.staceNaAdopcje()), miejsce: () => $("#zwierzak") },
     { id: "sklep", gdy: () => opieka.stan.serca >= 15 && !Object.keys(opieka.stan.kupione).length, miejsce: () => $("#otworz-sklep") },
     { id: "magia", gdy: () => zabawki.wolna && opieka.stan.serca >= 2, miejsce: () => $("#magia") },
     { id: "chomik", gdy: () => true, miejsce: uChomika(0.5) },

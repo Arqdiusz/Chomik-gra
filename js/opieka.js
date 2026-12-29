@@ -15,6 +15,7 @@ const CO_KUPKE = GODZINA / 6, CO_GORKE = GODZINA / 12, CO_PIASEK = GODZINA / 12,
 
 // ── Kilka zwierzątek: na raz w klatce jest jedno, a każde ma własny stan (poniżej); serduszka, wystrój, trociny i sen są wspólne. ──
 export const ZWIERZETA = ["chomik", "bialaMyszka", "jez"]; // klucze z gatunki.js, w tej kolejności stoją portrety
+export const ADOPCJA = { bialaMyszka: 40, jez: 80 }; // ile serduszek kosztuje adopcja (decyzja autora); chomik jest od początku
 const wlasne = (teraz) => ({
   razem: 0, karma: 0.2, woda: 0.3, jedzenie: 0.3, picie: 0.3, kupki: 2, gorki: 2, piasek: 0, sypki: 1, spizarnia: [], spizarniaNr: 0, okruszki: [], okruszkiOd: 0,
   zapasKupek: 0, gorkaOd: teraz, piasekOd: 0, glaski: { dzien: "", ile: 0, od: 0 }, sprawa: null,
@@ -31,7 +32,7 @@ const SPRAWY = {
 const CO_SPRAWE = [180, 300], NAJWIECEJ_SPRAW = 2; // sekundy zabawy między zdarzeniami i ile zwierzątek może czekać naraz
 const zaIle = () => CO_SPRAWE[0] + Math.random() * (CO_SPRAWE[1] - CO_SPRAWE[0]);
 const nowy = (teraz) => ({
-  ...wlasne(teraz), serca: 0, zwierze: ZWIERZETA[0], zwierzeta: {}, doSprawy: zaIle(),
+  ...wlasne(teraz), serca: 0, zwierze: ZWIERZETA[0], zwierzeta: {}, adoptowane: [ZWIERZETA[0]], doSprawy: zaIle(),
   zmeczenie: 0, spiDo: 0, bezSnu: false, trocinyOd: teraz - TROCINY_CO + 24 * GODZINA,
   kupione: {}, wybrane: {}, czas: teraz,
 });
@@ -53,7 +54,8 @@ export function nowaOpieka(pamiec = globalThis.localStorage, zegar = Date.now) {
     for (const k of ["razem", "karma", "woda", "gorki", "zapasKupek"]) s[k] = licz(s[k], 0, 1e9, 0);
   }
   popraw(s);
-  if (!ZWIERZETA.includes(s.zwierze)) s.zwierze = ZWIERZETA[0];
+  s.adoptowane = ZWIERZETA.filter((k) => k === ZWIERZETA[0] || (Array.isArray(s.adoptowane) && s.adoptowane.includes(k)));
+  if (!s.adoptowane.includes(s.zwierze)) s.zwierze = ZWIERZETA[0];
   if (!s.zwierzeta || typeof s.zwierzeta !== "object") s.zwierzeta = {};
   s.doSprawy = licz(s.doSprawy, 0, CO_SPRAWE[1], zaIle());
   s.zmeczenie = licz(s.zmeczenie, 0, 1, 0);
@@ -94,7 +96,7 @@ export function nowaOpieka(pamiec = globalThis.localStorage, zegar = Date.now) {
     if (z.sprawa && !SPRAWY[z.sprawa]?.[0](z)) z.sprawa = null;
     return z.sprawa ?? null;
   }
-  const inne = () => ZWIERZETA.filter((k) => k !== s.zwierze);
+  const inne = () => s.adoptowane.filter((k) => k !== s.zwierze);
   const etapZ = (razem) => (razem >= PROGI[2] ? 2 : razem >= PROGI[1] ? 1 : 0);
 
   function dodaj(ile) {
@@ -110,8 +112,17 @@ export function nowaOpieka(pamiec = globalThis.localStorage, zegar = Date.now) {
     sprawa,
     etapu: (kto) => etapZ(stanu(kto).razem),
     czekaja: () => inne().filter(sprawa),
+    adoptowane: (kto) => s.adoptowane.includes(kto),
+    adoptuj(kto) {
+      if (!ADOPCJA[kto] || s.adoptowane.includes(kto) || s.serca < ADOPCJA[kto]) return false;
+      s.serca -= ADOPCJA[kto];
+      s.adoptowane.push(kto);
+      zapisz();
+      return true;
+    },
+    staceNaAdopcje: () => ZWIERZETA.some((k) => !s.adoptowane.includes(k) && s.serca >= ADOPCJA[k]),
     zamien(kto) {
-      if (kto === s.zwierze || !ZWIERZETA.includes(kto)) return false;
+      if (kto === s.zwierze || !s.adoptowane.includes(kto)) return false;
       czas();
       const stary = {}, nowe = Object.assign(wlasne(zegar()), stanu(kto));
       for (const k of Object.keys(nowe)) stary[k] = s[k];
