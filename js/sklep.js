@@ -1,8 +1,9 @@
 // Sklepik za serduszka jako tryb urządzania: nad rzeczami w klatce pojawiają się dymki,
 // po dotknięciu widać warianty z cenami. Jeszcze niekupiony wariant można najpierw przymierzyć.
+import { skala } from "./skala.js?v=77";
 import * as T from "../vendor/three.min.js";
-import { ikona, adresIkony } from "./ikony.js?v=76";
-import { graj, drgnij } from "./dzwiek.js?v=76";
+import { ikona, adresIkony } from "./ikony.js?v=77";
+import { graj, drgnij } from "./dzwiek.js?v=77";
 
 const $ = (s) => document.querySelector(s);
 // ceny kolejnych wariantów (pierwszy jest darmowy), dalsze kosztują tyle co ostatni
@@ -187,16 +188,17 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
   return {
     get wlaczony() { return wlaczony; },
     get kategoria() { return ktora; },
-    get wysokoscPaska() { return ktora ? wybor.offsetHeight : 0; }, // tyle dołu ekranu zajmuje wybór rzeczy
+    get wysokoscPaska() { return ktora ? wybor.getBoundingClientRect().height : 0; }, // tyle dołu ekranu zajmuje wybór rzeczy
     przelacz,
     // co klatkę: dymki trzymają się swoich rzeczy
     ruch() {
       if (!wlaczony) return;
       for (const [kat, poz] of Object.entries(DYMKI)) {
         p.set(...poz).project(kamera);
-        const x = Math.max(30, Math.min(innerWidth - 30, ((p.x + 1) / 2) * innerWidth)), y = Math.max(30, Math.min(innerHeight - 30, ((1 - p.y) / 2) * innerHeight));
+        const s = skala(), m = 30 * s;
+        const x = Math.max(m, Math.min(innerWidth - m, ((p.x + 1) / 2) * innerWidth)), y = Math.max(m, Math.min(innerHeight - m, ((1 - p.y) / 2) * innerHeight));
         // `translate`, nie `transform`: inaczej zmniejszenie wciśniętego przycisku (`scale`) odsuwa go spod palca
-        przyciski[kat].style.translate = `${x - 30}px ${y - 30}px`;
+        przyciski[kat].style.translate = `${x / s - 30}px ${y / s - 30}px`;
       }
     },
     // przy starcie ustawia to, co dziecko wybrało ostatnio

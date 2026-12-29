@@ -24,9 +24,10 @@ body.urzadzanie #glos{display:none}
 #zabawki button:nth-last-child(5){animation-delay:.2s}
 #zabawki button:nth-last-child(6){animation-delay:.25s}
 @keyframes zgwiazdki{from{translate:70px 0;scale:.2;opacity:0}}
-@media (max-width:940px){#zabawki{gap:5px;right:calc(max(16px,env(safe-area-inset-right)) + 82px)}#zabawki button{width:60px;height:60px;padding:4px}}
+.waski #zabawki{gap:5px;right:calc(max(16px,env(safe-area-inset-right)) + 82px)}
+.waski #zabawki button{width:60px;height:60px;padding:4px}
 .urzadzanie #zabawki{display:none}
-@media (max-width:700px){body:has(#zabawki:not([hidden])) #potrzeby{visibility:hidden}}
+body:has(#zabawki:not([hidden])) #potrzeby{visibility:hidden}
 body:has(#zabawki:not([hidden])) :is(#raczka,.dymek){visibility:hidden}
 body:has(#trociny:not([hidden])) #zabawki,body:has(#trociny:not([hidden])) #magia{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 68px)}
 .urzadzanie #magia{display:none}
@@ -121,7 +122,7 @@ body:not(.blisko) #nazwa{display:none}
 #potrzeby button{position:relative;width:66px;height:66px;min-width:0;padding:0;border:0;border-radius:50%;background:none;box-shadow:none}
 #potrzeby svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke-width:6;stroke-linecap:round}
 #potrzeby .tor{stroke:var(--tor)}
-#potrzeby .przerwa{stroke:#e4f6df;stroke-width:8;stroke-linecap:butt;stroke-dasharray:0 31.58 2.63 31.58 2.63 100}
+#potrzeby .przerwa{stroke:#e4f6df;stroke-width:8;stroke-linecap:butt;stroke-dasharray:0 31.65 2.53 31.65 2.53 100}
 #potrzeby .stan{stroke:var(--luk);transition:stroke-dasharray .4s}
 #potrzeby span{position:absolute;left:1px;bottom:1px;width:56px;height:56px;filter:drop-shadow(0 2px 4px #4a6a3a44)}
 #karma{--tor:#ffd9bd;--luk:#ff8a3d}
@@ -177,6 +178,9 @@ body:not(.blisko) #nazwa{display:none}
 #raczka.zgory::before{top:34px}
 @keyframes stukaj{0%,100%{translate:9px 14px;scale:1}42%,56%{translate:0 0;scale:.86}}
 @keyframes kolko{0%,40%{scale:.3;opacity:0}46%{scale:.5;opacity:1}90%,100%{scale:1.5;opacity:0}}
+
+/* ── Wielkość interfejsu: rośnie z ekranem (js/skala.js) ── */
+#nazwa,#wroc,#serca,#otworz-sklep,#pelny,#glos,#potrzeby,#magia,#zabawki,#trociny,#stale,#wybor,#instalacja,#raczka,.dymek,#dymki button,#tworca,#spanie .tytul,#spanie .dol,#spanie button{zoom:var(--s,1)}
 
 /* ── Sen chomika: noc, przez którą widać tylko śpiący pyszczek ── */
 body.spi :is(#nazwa,#wroc,#serca,#otworz-sklep,#pelny,#glos,#potrzeby,#zabawki,#magia,#trociny,#dymki,#stale,#wybor,#raczka,.dymek,#instalacja){visibility:hidden!important}

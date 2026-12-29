@@ -1,7 +1,8 @@
 // Podpowiedzi bez czytania: dymki nad rzeczami, które czegoś potrzebują, i rączka pokazująca, co dotknąć.
 // Rączka pojawia się tylko przy czynności, której dziecko jeszcze nie zrobiło (albo na prośbę, `wskaz`).
+import { skala } from "./skala.js?v=77";
 import * as T from "../vendor/three.min.js";
-import { ikona } from "./ikony.js?v=76";
+import { ikona } from "./ikony.js?v=77";
 
 const KLUCZ = "chomik-poznane";
 
@@ -62,9 +63,10 @@ export function nowePodpowiedzi({ kamera, cele }) {
         if (c.guzik) {
           c.guzik.hidden = !(c === pilny && warto && poz);
           if (!c.guzik.hidden) {
-            poz = [ogranicz(poz[0], 34, innerWidth - 34), ogranicz(poz[1], 34, innerHeight - 34)]; // rączka wskazuje sam dymek, także przy krawędzi
+            const s = skala(), m = 34 * s;
+            poz = [ogranicz(poz[0], m, innerWidth - m), ogranicz(poz[1], m, innerHeight - m)]; // rączka wskazuje sam dymek, także przy krawędzi
             // `translate`, nie `transform`: inaczej `scale` przy wciśnięciu i wyskakiwaniu przesuwa dymek gdzie indziej
-            c.guzik.style.translate = `${poz[0] - 30}px ${poz[1] - 30}px`;
+            c.guzik.style.translate = `${poz[0] / s - 30}px ${poz[1] / s - 30}px`;
           }
         }
         if (chce && !palec && poz) palec = poz;
@@ -72,9 +74,9 @@ export function nowePodpowiedzi({ kamera, cele }) {
       raczka.hidden = !palec;
       if (palec) {
         // przy dolnej krawędzi rączka wskazuje z góry
-        const zGory = palec[1] > innerHeight - 90;
+        const s = skala(), zGory = palec[1] > innerHeight - 90 * s;
         raczka.classList.toggle("zgory", zGory);
-        raczka.style.transform = `translate(${palec[0] - 11}px, ${palec[1] + (zGory ? -60 : 4)}px)`;
+        raczka.style.transform = `translate(${palec[0] / s - 11}px, ${palec[1] / s + (zGory ? -60 : 4)}px)`;
       }
     },
   };

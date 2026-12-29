@@ -17,6 +17,7 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 - Klatka ma przypominać prawdziwą, domową klatkę autora: duża, pełna trocin, z kuwetą z drobnym piaskiem i wanienką z piaskiem do kąpieli (słoika autor już nie chce). Krata ze wszystkich stron, ale bliższa kamerze **połowa zawsze** wygaszona, żeby wnętrze było odsłonięte; przy obracaniu zmienia się na bieżąco.
 
 ## Pliki
+- `js/skala.js` — wielkość interfejsu (`--s`, od 1 do 2,4). Nowy przycisk czy napis dopisz do listy z `zoom` w `style.css`; pozycje liczone w pikselach ekranu dziel przez `skala()`.
 - `AGENTS.md` — instrukcja dla innych modeli (np. Google Antigravity): jak zmieniać wygląd chomika. `podglad.html` — obecny chomik i `proba` z `gatunki.js` obok siebie. Zmiany w budowie modelu dopisuj też tam.
 - `index.html`, `style.css` — strona i przyciski.
 - `js/gra.js` — scena, kamera, dotyk, serduszka. `window.CH` służy do testów.
@@ -57,9 +58,10 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.66)
+## Status (v1.67)
 - Potrzeby chomika to **nie** zawartość miski i poidełka (uwaga autora). Kółka 🥕💧 pokazują głód i pragnienie (`stan.jedzenie`, `stan.picie`; od pełna do zera 30 i 20 min, `GLOD_PO`, `PRAGNIENIE_PO`). Na ostatniej kreseczce (`MALO`) dziecko woła go miską, poidełkiem, dymkiem albo kółkiem i dopiero wtedy jedzenie czy picie odnawia kreseczki (`doPotrzeby()`, `pilnujPotrzeb()` w `gra.js`). Sam z siebie też podchodzi, ale wtedy tylko ubywa z miski i buteleczki. Serduszka jak dotąd są za dosypanie i dolanie.
-- Wskaźniki (wybór autora, pilnował tego dwa razy): wygląd łuków **dokładnie** jak sprzed v1.62 (grubość, kolory, długość kreseczki, przerwa; bez obrysów), dodana tylko trzecia kreseczka tej samej długości, a całe trzy leżą symetrycznie wokół kółka (środek łuku po przekątnej od ikonki, 45°). Na ostatniej są czerwone, puste miejsca szarzeją i ikonka mruga, na zerze zostaje czerwona kropka. ✨ to kuweta, 🌙 siły chomika.
+- Wskaźniki (wybór autora, układ „C” z trzech propozycji; nie zmieniać bez pytania): łuk o środku w środku ikonki, trochę od niej odsunięty, trzy równe kreseczki od godziny 12 do ok. 5, grubość i kolory jak w makiecie, bez obrysów. Na ostatniej są czerwone, puste miejsca szarzeją i ikonka mruga, na zerze zostaje czerwona kropka. ✨ to kuweta, 🌙 siły chomika.
+- Interfejs ma być **zawsze duży** (życzenie autora), na komputerze też.
 - Miska i chomikowanie (życzenie autora): dotknięcie miski dosypuje **tylko**, gdy karmy jest poniżej 40% (`uMiski()` w `gra.js`, próg `NISKO`). Przy pełniejszej misce woła chomika po zapasy (prośba `zapas`): bierze od 2 do 5 ziarenek (nigdy jednego, życzenie autora) i całe wpycha do policzków (stan `chomikuje`, `poza({worek, wpycha})`), biegiem zanosi je do domku (`spizarnia`): wbiega prosto, bez kółeczka, chwilę stoi tyłem do nas i wysypuje (stan `chowa`), a potem wycofuje się tyłem (życzenie autora). Głodny najpierw zjada jeden smakołyk. Z pełnymi policzkami nic go nie zawróci, prośby czekają. Ziarenko zabiera 2% karmy, serduszek za to nie ma.
 - Zapasy w domku: kupka do 15 ziarenek widoczna przez wejście (`js/spizarnia.js`), zapamiętana w `opieka.stan.spizarnia` jako lista rodzajów: leżą dokładnie te ziarenka, które wpychał do buzi. Do pełnej kupki nowe wchodzą w miejsce najstarszych.
 - Zmęczenie i sen (życzenie autora, żeby dziecko nie grało bez końca): czwarte kółko 🌙 w panelu pokazuje siły. Po 15 min zabawy (`CZAS_ZABAWY`; liczy się tylko, gdy ktoś dotykał ekranu w ostatnie 90 s) chomik zasypia w domku na 12 min (`SEN` w `opieka.js`). Gra jest zablokowana ekranem nocy z pyszczkiem z bliska, paskiem od księżyca do słońca i minutami; odświeżenie strony snu nie przerywa. Po śnie „Dzień dobry!” i przycisk „Bawimy się!”, a wszystkie potrzeby są na zero (łatwe serduszka). Przerwa w grze też przywraca siły. Kod: `js/spanie.js`, `#spanie`, `zasnij()`/`wstan()` w `mieszkaniec.js`, `uSpiacego()` w `gra.js`.
@@ -159,5 +161,4 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 ### Przegląd v1.1 (od najważniejszych)
 Etap w nawiasie: I = interfejs, G = grafika i animacje, T = test.
 14. (T) Sprawdzić płynność na średnim telefonie (ok. 260 wywołań rysowania i 1,1 mln trójkątów); dalej można odchudzić drewniany domek.
-15. (I) Desktop 1366×768: przyciski i napisy bardzo małe względem ekranu; skalować interfejs.
 
