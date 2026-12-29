@@ -31,7 +31,7 @@ export function zrobKolce(skora, opis) {
     kratka.has(k) ? kratka.get(k).push(i) : kratka.set(k, [i]);
     wybrane.push(i);
   }
-  const M = PRZEKROJ.length, W = WZDLUZ.length, pkt = [], kol = [], wagi = [], stawy = [], idx = [];
+  const M = PRZEKROJ.length, W = WZDLUZ.length, pkt = [], lezace = [], kol = [], wagi = [], stawy = [], idx = [];
   const N = new T.Vector3(), D = new T.Vector3(), B = new T.Vector3(), G = new T.Vector3(), q = new T.Vector3(), k = new T.Color();
   for (const i of wybrane) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i), o = opis.kolec(x, y, z, r), baza = pkt.length / 3;
@@ -40,12 +40,15 @@ export function zrobKolce(skora, opis) {
     D.addScaledVector(N, -D.dot(N)).normalize();
     B.crossVectors(N, D).normalize(); // w bok
     for (let w = 0; w < W; w++) {
-      const [u, gr] = WZDLUZ[w], kat = lerp(o.wstan, o.wstan * 0.45, u); // przy skórze wstaje, dalej kładzie się do tyłu
-      G.copy(N).multiplyScalar(Math.cos(kat)).addScaledVector(D, -Math.sin(kat));
+      const [u, gr] = WZDLUZ[w];
       for (const [bok, gora, brzeg] of PRZEKROJ) {
-        q.set(x, y, z).addScaledVector(N, -0.35 + Math.sin(o.wstan) * u * o.dl * (1 - 0.25 * u)).addScaledVector(D, Math.cos(o.wstan * 0.8) * u * o.dl)
-          .addScaledVector(B, bok * gr * o.szer).addScaledVector(G, gora * gr * o.szer);
-        pkt.push(q.x, q.y, q.z);
+        for (const [ws, cel] of wg ? [[o.wstan, pkt], [Math.min(o.wstan, 0.1), lezace]] : [[o.wstan, pkt]]) { // zwykłe i położone po sobie
+          const kat = lerp(ws, ws * 0.45, u); // przy skórze wstaje, dalej kładzie się do tyłu
+          G.copy(N).multiplyScalar(Math.cos(kat)).addScaledVector(D, -Math.sin(kat));
+          q.set(x, y, z).addScaledVector(N, -0.35 + Math.sin(ws) * u * o.dl * (1 - 0.25 * u)).addScaledVector(D, Math.cos(ws * 0.8) * u * o.dl)
+            .addScaledVector(B, bok * gr * o.szer).addScaledVector(G, gora * gr * o.szer);
+          cel.push(q.x, q.y, q.z);
+        }
         k.copy(o.barwa).lerp(o.ciemna, 0.75 * (1 - smoothstep(u, 0, 0.5))).lerp(o.jasna, (o.czubek ?? 0.55) * smoothstep(u, o.czubek ? 0.5 : 0.3, 0.9) * (1 - brzeg * (o.czubek ? 0.4 : 1))).lerp(o.ciemna, brzeg * (o.czubek ? 0.6 * (1 - u) : 0.6));
         kol.push(k.r, k.g, k.b);
         if (wg) for (let s = 0; s < 4; s++) wagi.push(wg.getComponent(i, s)), stawy.push(st.getComponent(i, s));
@@ -60,6 +63,7 @@ export function zrobKolce(skora, opis) {
   geo.setAttribute("position", new T.Float32BufferAttribute(pkt, 3));
   geo.setAttribute("color", new T.Float32BufferAttribute(kol, 3));
   if (wg) {
+    geo.morphAttributes.position = [new T.Float32BufferAttribute(lezace, 3)]; // kładzie kolce po sobie: morphTargetInfluences[0]
     geo.setAttribute("skinWeight", new T.Float32BufferAttribute(wagi, 4));
     geo.setAttribute("skinIndex", new T.Uint16BufferAttribute(stawy, 4));
   }

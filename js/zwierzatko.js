@@ -4,7 +4,7 @@
 import * as T from "../vendor/three.min.js";
 import { skoraMat, warstwy } from "./futerko.js?v=80";
 import { noweZycie } from "./zycie.js?v=80";
-import { zbudujBryle, maluj, STAWY } from "./bryla.js?v=80";
+import { zbudujBryle, maluj, stawyBryly } from "./bryla.js?v=80";
 import { zrobKolce, zrobKlebek } from "./kolce.js?v=80";
 import { nadgryziony, kesNaGryzy, wymiary, szerokosc, material as smakMat } from "./smakolyki.js?v=80";
 
@@ -103,6 +103,7 @@ const okoGeo = (teczowka) => {
 };
 
 export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczenie, patrz malowanie() w gatunki.js
+  const kolce = [];
   g = { ...g, ...g.etapy?.[etap] };
   const skala = g.skala[etap], H = g.biodra;
   // miejsca stawów wzdłuż kręgosłupa
@@ -178,13 +179,23 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
     wlos.push(w);
     return m;
   };
-  const ogon = [], dlC = g.ogon.dlugosc / g.ogon.czlony;
+  const ogon = [], ogonek = [], dlC = g.ogon.dlugosc / g.ogon.czlony;
   const nasada = naSkorze(ksztalt(g.tulow, 3), v3(), v3(0, -0.08, -1), -0.5);
   for (let i = 0, rodzic = biodra; i < g.ogon.czlony; i++) {
     const o = new T.Group(), r = g.ogon.grubosc * (1 - (i / g.ogon.czlony) * 0.65);
     if (i) o.position.z = -dlC; else o.position.copy(nasada);
     if (bryla) { // ogonek jest częścią skóry, tu zostaje tylko staw
-      o.position.set(...g.bryla.ogon[0]).sub(biodra.position);
+      const n = g.bryla.czlonyOgona ?? 1, [a, b] = g.bryla.ogon;
+      if (n > 1) { // długi ogonek: łańcuszek stawów, którym rządzi ulozOgonek()
+        for (let k = 0; k < n; k++) {
+          const c = k ? new T.Group() : o;
+          c.position.set(...a).lerp(v3(...b), k / n);
+          cialo.add(c);
+          ogonek.push(c);
+        }
+        break;
+      }
+      o.position.set(...a).sub(biodra.position);
       biodra.add(o);
       ogon.push(o);
       break;
@@ -374,7 +385,7 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
     buzia.zuchwa.add(dno);
     const szkliwo = new T.MeshStandardMaterial({ color: 0xfff7e4, roughness: 0.35 });
     for (const s of [-1, 1]) owal(buzia.zabki, szkliwo, [0.27, 0.46, 0.17], [s * 0.27, -0.3, 0]);
-    buzia.zabki.position.set(0, 10.25, 12.55 + PYSK).sub(sr);
+    buzia.zabki.position.set(...(g.bryla.zabki ?? [0, 10.25, 12.55 + PYSK])).sub(sr);
     glowa.add(buzia.zuchwa, buzia.zabki);
   }
 
@@ -433,9 +444,9 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
     tylne.push({ stopa: tyl, udo, s });
   }
   if (bryla) {
-    const [rl, rp] = receB, [nl, np] = nogiB, stawy = [biodra, piers, szyja, glowa, ogon[0], rl.ramie, rl.przed, rl.stopa, nl.udo, nl.stopa, uszy[0], policzkiB[0], rp.ramie, rp.przed, rp.stopa, np.udo, np.stopa, uszy[1], policzkiB[1], buzia.zuchwa, nl.golen, np.golen, ledzwie];
-    if (stawy.length !== STAWY.length) throw new Error("bryla: zła lista stawów");
-    const skoraB = new T.SkinnedMesh(bryla.geo, new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.82, sheen: 0.55, sheenRoughness: 0.5, sheenColor: new T.Color(0xffe6c4) }));
+    const [rl, rp] = receB, [nl, np] = nogiB, stawy = [biodra, piers, szyja, glowa, ogon[0] ?? ogonek[0], rl.ramie, rl.przed, rl.stopa, nl.udo, nl.stopa, uszy[0], policzkiB[0], rp.ramie, rp.przed, rp.stopa, np.udo, np.stopa, uszy[1], policzkiB[1], buzia.zuchwa, nl.golen, np.golen, ledzwie, ...ogonek.slice(1)];
+    if (stawy.length !== stawyBryly(g.bryla).length) throw new Error("bryla: zła lista stawów");
+    const skoraB = new T.SkinnedMesh(bryla.geo, new T.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.82, sheen: 0.55, sheenRoughness: 0.5, sheenColor: new T.Color(g.polysk ?? 0xffe6c4) }));
     skoraB.castShadow = skoraB.receiveShadow = true;
     skoraB.frustumCulled = false;
     cialo.add(skoraB);
@@ -447,6 +458,7 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
       m.frustumCulled = false;
       cialo.add(m);
       m.bind(skoraB.skeleton, skoraB.bindMatrix);
+      kolce.push(m);
     }
     glowa.scale.setScalar(g.glowaSkala[etap]);
   }
@@ -469,6 +481,13 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
     for (const [o] of powieki) o.material.color.set(m?.powieki ?? g.powieki);
   }
   pomaluj(masc);
+
+  // Złożone uszko (`uszy.sklad`, `zawsze: 1` = na pleckach wszędzie, nie tylko w kole): `ku` = dokąd wskazuje czubek, `roz` = dokąd patrzy różowy środek; lewe jest odbiciem prawego.
+  const zlozone = g.uszy.sklad && [-1, 1].map((s) => {
+    const w = ([x, y, z]) => v3(s * x, y, z).normalize(), y = w(g.uszy.sklad.ku), z = w(g.uszy.sklad.roz);
+    z.addScaledVector(y, -z.dot(y)).normalize();
+    return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(v3().crossVectors(y, z), y, z));
+  });
 
   // ── Ruch ──
   const dlugoscKroku = (krok, galop) => g.krok * lerp(0.75, 1.05, krok) * (1 + SUS * galop); // wolniej = krótsze kroczki
@@ -593,6 +612,45 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
     }
   }
 
+  // Długi ogonek: opada łukiem od bioder na ziemię, faluje, w biegu się unosi, a przy siedzeniu i we śnie owija się wokół ciałka.
+  const koniec = v3(), wTyl = v3(0, 0, -1), kierO = v3();
+  const srodekKola = v3(), odKola = v3(), wGoreO = v3(), Qc = new T.Quaternion();
+  function ulozOgonek(t, { siad, krok, spi, wychyl, radosc, lot, kolo, wKole, promienKola }) {
+    if (!ogonek.length) return;
+    const n = ogonek.length, dl = v3(...g.bryla.ogon[0]).distanceTo(v3(...g.bryla.ogon[1])) / n, spokoj = Math.max(siad, spi);
+    koniec.set(...g.bryla.ogon[0]).sub(v3(0, H, BIODRA_Z)).applyMatrix4(biodra.matrix);
+    const y0 = koniec.y;
+    let kat = -biodra.rotation.y;
+    // W kołowrotku ogonek idzie łukiem w górę (życzenie autora, jak na zdjęciu) i nie wychodzi poza bieżnię, także do góry nogami.
+    Qc.copy(cialo.quaternion).invert();
+    srodekKola.set(0, promienKola, 3.5).sub(cialo.position).applyQuaternion(Qc);
+    const granica = promienKola - 2.2 + (1 - wKole) * 25;
+    for (let i = 0; i < n; i++) {
+      const u = (i + 1) / n;
+      const zakret = 0.05 + spokoj * 0.24 + spi * 0.1 - wychyl * 0.16; // siedząc, owija ogonek na bok
+      kat += zakret * smoothstep(u, 0, 0.35) + Math.sin(t * (1.7 + krok * 6) - i * 0.75) * (0.1 + krok * 0.05 + radosc * 0.08) * (1 - spi * 0.85);
+      const ziemia = lerp(y0, 0.5, smoothstep(u, 0, 0.5 - siad * 0.25)) + (1 - spi) * 2.6 * smoothstep(u, 0.62, 1) * (1 - siad * 0.85);
+      const wGore = y0 + Math.sin(u * 2.6) * 2.2 + Math.sin(t * 7 - i * 0.6) * 0.35;
+      const y = lerp(ziemia, wGore, Math.max(krok * 0.75, Math.min(1, Math.abs(lot))));
+      const dy = clamp((y - koniec.y) / dl, -0.72, 0.72), plasko = Math.sqrt(1 - dy * dy);
+      kierO.set(Math.sin(kat) * plasko, dy, -Math.cos(kat) * plasko);
+      if (kolo > 0.01) {
+        const bokO = Math.sin(t * 5 - i * 0.55) * 0.12 * u;
+        let a = 1.75 * smoothstep(u, 0, 0.4) + 1.05 * smoothstep(u, 0.45, 1) + Math.sin(t * 9 - i * 0.6) * 0.1 * u;
+        for (let k = 0; k < 14; k++, a += 0.12) {
+          wGoreO.set(bokO, Math.sin(a), -Math.cos(a)).normalize().applyQuaternion(Qc);
+          if (!promienKola) break;
+          odKola.copy(koniec).addScaledVector(wGoreO, dl).sub(srodekKola).applyQuaternion(cialo.quaternion);
+          if (Math.hypot(odKola.y, odKola.z) < granica) break;
+        }
+        kierO.lerp(wGoreO, kolo).normalize();
+      }
+      ogonek[i].position.copy(koniec);
+      ogonek[i].quaternion.setFromUnitVectors(wTyl, kierO);
+      koniec.addScaledVector(kierO, dl);
+    }
+  }
+
   // Wszystkie wartości 0..1, chyba że napisano inaczej:
   // siad 0 = na czterech łapkach, 1 = słupek; krok = siła chodu, faza w radianach (krokZaDroge);
   // mycie, wech, pije, radosc, kuli (przysiad przed skokiem), macha (łapki w powietrzu), otrzep;
@@ -613,7 +671,8 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
   // klebek = jeż zwija się cały w kulkę: pyszczek i łapki chowa do środka, widać same kolce
   function poza({ t = 0, siad = 0, krok = 0, faza = 0, mycie = 0, wech = 0, pije = 0, radosc = 0, kuli = 0, macha = 0, otrzep = 0,
     zakret = 0, lot = 0, przechyl = 0, wygiecie = 0, skret = 0, drapie = 0, zwin = 0, spi = 0, siega = 0, je = 0, kes = 0, policzki = 0,
-    czujny = 0, ped = 0, gracz = null, smutek = 0, czapka = 0, smak = "groszek", gryzie = je, przebiera = 0, obrotSmaku = 0, galop = 0, ciag = 0, ziewa = 0, boczek = 0, kulka = 0, fikol = 0, trzyma = 0, zawrot = 0, wspin = null, worek = 0, wpycha = 0, nisko = 0, klebek = 0 }, dt = 0) {
+    czujny = 0, ped = 0, gracz = null, smutek = 0, czapka = 0, smak = "groszek", gryzie = je, przebiera = 0, obrotSmaku = 0, galop = 0, ciag = 0, ziewa = 0, boczek = 0, kulka = 0, fikol = 0, trzyma = 0, zawrot = 0, wspin = null, worek = 0, wpycha = 0, nisko = 0, klebek = 0, kolo = 0, wKole = 0, promienKola = 0 }, dt = 0) {
+    for (const k of kolce) k.morphTargetInfluences[0] = Math.max(spi * 0.5, nisko * 0.25, smoothstep(-Math.cos(przechyl), -0.4, 0.6)); // w wejściu do domku, we śnie (tu do połowy, bo prześwitywałby kark) i na pleckach kładzie kolce po sobie
     if (klebus) {
       kulka = Math.max(kulka, Math.min(1, klebek * 2));
       klebus.visible = klebek > 0.5;
@@ -842,15 +901,21 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
       const { kier, drga } = zy.ucho(i), s = i ? 1 : -1;
       // nasłuchując stawia uszy, w biegu i we śnie kładzie je po sobie
       u.rotation.x = -0.1 + klap + drga * 0.3 - wech * 0.1 + czujny * 0.16 - krok * 0.22 - galop * 0.2 - ziewa * 0.22 - spi * 0.3 - smutek * 0.7;
-      u.rotation.x -= plasko * (g.uszy.klad ?? 1.1); // kładzie uszka płasko na karku
+      if (!zlozone) u.rotation.x -= plasko * 1.1; // kładzie uszka płasko na karku
       u.rotation.y = s * ((g.uszy.obrot ?? 0.35) + kier - czujny * 0.2);
       u.rotation.z = -s * (g.uszy.pochyl - czujny * 0.14 + spi * 0.18);
+      if (zlozone) { // składane uszy: kładą się na boki i do tyłu, różowym w dół, futerkiem na zewnątrz (życzenie autora)
+        const zloz = Math.max(plasko, (g.uszy.sklad.zawsze ?? wKole) * (1 - cos(przechyl)) * 0.5), sk = g.uszy.sklad.zwez ?? 1;
+        u.quaternion.slerp(zlozone[i], zloz);
+        u.scale.set(lerp(1, sk, zloz), lerp(1, sk, zloz), 1);
+      }
     });
     wasy.forEach(([w, z, s], i) => (w.rotation.z = z + s * (zy.was * (0.09 + (i % 3) * 0.02) + zy.niuch * 0.06)));
     nos.scale.x = nosR[0] * (1 + zy.nos * 0.09);
     nos.scale.y = nosR[1] * (1 - zy.nos * 0.07);
     nos.position.y = nosY + (bryla ? gryzie * sin(t * 30) * 0.06 : 0) + zy.nos * 0.1 + zy.niuch * 0.06;
     const og = spr.ogon.do(-zk * 0.8, dt);
+    ulozOgonek(t, { siad, krok, spi, wychyl: og, radosc, lot, kolo, wKole, promienKola });
     ogon.forEach((o, i) => {
       const n = ogon.length, fala = n > 1 ? 1 / Math.sqrt(n) : 0.6;
       o.rotation.y = (og * 0.8 + sin(t * (2 + krok * 5) - i * 0.7) * 0.28) * fala + (radosc * sin(t * 20) * 0.4) / n;
@@ -883,7 +948,7 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
       const kat = g.bryla.zuchwa.kat, { jezyk: j, zuchwa: zu, zabki } = buzia;
       const skubie = gryzie * (0.5 + 0.5 * sin(t * 30)), lize = mycie * (1 - smoothstep(sin(t * 1.25), -0.5, 0)), chlipie = pije * (0.5 + 0.5 * sin(t * 12));
       const cmok = 0.5 + 0.5 * sin(t * 15);
-      const otw = clamp(Math.max(ziewa * 1.45, skubie * 0.8, lize * (0.6 + 0.15 * cmok), pije * 0.5 + chlipie * 0.15), 0, 1.45);
+      const otw = clamp(Math.max(ziewa * 1.45, skubie * 0.8, lize * (0.6 + 0.15 * cmok), pije * 0.5 + chlipie * 0.15), 0, g.bryla.zuchwa.max ?? 1.45);
       zu.rotation.x = kat * (otw - 1);
       // język: przy lizaniu łapek i piciu wysuwa się i chowa, przy ziewaniu lekko się podwija
       const wysun = Math.max(lize * (0.35 + 0.65 * cmok), chlipie);
@@ -919,7 +984,8 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
   grupa.updateMatrixWorld(true);
   const pyszczek = jezyk.getWorldPosition(v3());
   return {
-    grupa, poza, pyszczek, skala, wysokosc: 25 * skala, obrys: g.obrys ?? [[-4, 7.5], [11.5, 7.5]],
+    grupa, poza, pyszczek, skala, naKolce: g.kolce ? 3.2 : 0, // o tyle dalej od bieżni kładzie się na pleckach
+    wysokosc: 25 * skala, obrys: g.obrys ?? [[-4, 7.5], [11.5, 7.5]],
     // włoski rysowane tylko z bliska: 0 = wcale, 1 = wszystkie warstwy
     puszek(ile) {
       for (const w of wlos) {
