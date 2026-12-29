@@ -1,27 +1,27 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=73";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=73";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=73";
-import { zbudujDrobinki } from "./drobinki.js?v=73";
-import { KATALOG } from "./dodatki.js?v=73";
-import { nowaOpieka, NISKO, MALO } from "./opieka.js?v=73";
-import { nowySklep } from "./sklep.js?v=73";
-import { wczytajSiatke } from "./zapas.js?v=73";
-import { otoczenie } from "./otoczenie.js?v=73";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=73";
-import { noweEfekty } from "./efekty.js?v=73";
-import { noweMysli } from "./mysli.js?v=73";
-import { nowaSpizarnia } from "./spizarnia.js?v=73";
-import { SMAKOLYKI } from "./smakolyki.js?v=73";
-import { noweOkruszki } from "./okruszki.js?v=73";
-import { noweZabawki } from "./zabawki.js?v=73";
-import { ZABAWKI } from "./dodatki/zabawki.js?v=73";
-import { ikona } from "./ikony.js?v=73";
-import { noweSpanie } from "./spanie.js?v=73";
-import { pelnyEkran } from "./ekran.js?v=73";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=73";
-import { TROCINY } from "./dodatki/trociny.js?v=73";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=73";
+import { GATUNKI } from "./gatunki.js?v=74";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=74";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=74";
+import { zbudujDrobinki } from "./drobinki.js?v=74";
+import { KATALOG } from "./dodatki.js?v=74";
+import { nowaOpieka, NISKO, MALO } from "./opieka.js?v=74";
+import { nowySklep } from "./sklep.js?v=74";
+import { wczytajSiatke } from "./zapas.js?v=74";
+import { otoczenie } from "./otoczenie.js?v=74";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=74";
+import { noweEfekty } from "./efekty.js?v=74";
+import { noweMysli } from "./mysli.js?v=74";
+import { nowaSpizarnia } from "./spizarnia.js?v=74";
+import { SMAKOLYKI } from "./smakolyki.js?v=74";
+import { noweOkruszki } from "./okruszki.js?v=74";
+import { noweZabawki } from "./zabawki.js?v=74";
+import { ZABAWKI } from "./dodatki/zabawki.js?v=74";
+import { ikona } from "./ikony.js?v=74";
+import { noweSpanie } from "./spanie.js?v=74";
+import { pelnyEkran } from "./ekran.js?v=74";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=74";
+import { TROCINY } from "./dodatki/trociny.js?v=74";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=74";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -339,21 +339,14 @@ function efektyZachowan(t) {
 }
 // Wskaźniki (życzenie autora): trzy kreseczki na szarym obrysie, który pokazuje pełną wartość. Ubywa ich; na ostatniej
 // robią się czerwone, a ikonka mruga. Na zerze zostaje czerwona kropka.
-const KRESKI = [4, 54, 104].map((a) => {
-  const pt = (k) => `${(32 + 29 * Math.sin((k * Math.PI) / 180)).toFixed(2)} ${(32 - 29 * Math.cos((k * Math.PI) / 180)).toFixed(2)}`;
-  return `M${pt(a)}A29 29 0 0 1 ${pt(a + 27)}`;
-});
+const LUK = "M35 3.200A29 29 0 0 1 60.500 39";
 for (const svg of document.querySelectorAll("#potrzeby svg")) {
-  svg.innerHTML = ["obrys", "tor", "stan"].map((k) => KRESKI.map((d) => `<path class="${k}" pathLength="100" d="${d}"/>`).join("")).join("");
+  svg.innerHTML = ["obrys", "tor", "stan", "przerwa"].map((k) => `<path class="${k}" pathLength="100" d="${LUK}"/>`).join("");
 }
 function pokazWskaznik(id, v) {
   const guzik = $(`#${id}`);
   guzik.classList.toggle("malo", v <= MALO);
-  guzik.querySelectorAll(".stan").forEach((kreska, i) => {
-    const ile = Math.max(0, Math.min(1, v * 3 - i)), kropka = i === 0 && ile < 0.02;
-    kreska.style.strokeDasharray = `${kropka ? 0.1 : ile * 100} 200`;
-    kreska.style.visibility = kropka || ile >= 0.02 ? "" : "hidden";
-  });
+  guzik.querySelector(".stan").style.strokeDasharray = `${v < 0.02 ? 0.1 : v * 100} 200`; // na zerze zostaje kropka
 }
 function odswiez() {
   const s = opieka.stan;

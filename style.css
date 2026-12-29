@@ -120,18 +120,19 @@ body:not(.blisko) #nazwa{display:none}
 #potrzeby{position:fixed;left:0;bottom:0;display:flex;gap:6px;padding:8px 14px max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));border-radius:0 30px 0 0;border:solid #fff;border-width:3px 3px 0 0;background:linear-gradient(#f4fdeeee,#d9f3d8ee);box-shadow:0 0 14px #3f7a4a44}
 #potrzeby button{position:relative;width:66px;height:66px;min-width:0;padding:0;border:0;border-radius:50%;background:none;box-shadow:none}
 #potrzeby svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke-linecap:round}
-#potrzeby .obrys{stroke:#868a99;stroke-width:10}
-#potrzeby .tor{stroke:#fbfbfd;stroke-width:6}
+#potrzeby .obrys{stroke:#b4b7c2;stroke-width:8}
+#potrzeby .tor{stroke:var(--tor);stroke-width:6}
 #potrzeby .stan{stroke:var(--luk);stroke-width:6;transition:stroke-dasharray .4s}
+#potrzeby .przerwa{stroke:#e4f6df;stroke-width:9;stroke-linecap:butt;stroke-dasharray:0 31.3 3.6 29.8 3.6 100}
 #potrzeby span{position:absolute;left:1px;bottom:1px;width:56px;height:56px;filter:drop-shadow(0 2px 4px #4a6a3a44)}
-#karma{--luk:#ff8a3d}
+#karma{--tor:#ffd9bd;--luk:#ff8a3d}
 
-#woda{--luk:#3d9fe8}
+#woda{--tor:#cbe8fb;--luk:#3d9fe8}
 
-#czysto{--luk:#f2b81d}
-#sen{--luk:#7f86e0}
+#czysto{--tor:#fdeeb0;--luk:#f2b81d}
+#sen{--tor:#dfe1fb;--luk:#7f86e0}
 
-#potrzeby button.malo{--luk:#f0233f}
+#potrzeby button.malo{--luk:#ff3b57;--tor:#f4f4f7}
 #potrzeby .malo span{animation:mruga .9s ease-in-out infinite}
 @keyframes mruga{0%,100%{filter:drop-shadow(0 0 2px #f0233f)}50%{filter:drop-shadow(0 0 7px #f0233f) drop-shadow(0 0 4px #f0233f);scale:1.12;opacity:.55}}
 #dymki button,#stale button{width:60px;height:60px;border-radius:50%;padding:0}
