@@ -57,7 +57,8 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.50)
+## Status (v1.52)
+- Zmęczenie i sen (życzenie autora, żeby dziecko nie grało bez końca): czwarte kółko 🌙 w panelu pokazuje siły. Po 15 min zabawy (`CZAS_ZABAWY`; liczy się tylko, gdy ktoś dotykał ekranu w ostatnie 90 s) chomik zasypia w domku na 12 min (`SEN` w `opieka.js`). Gra jest zablokowana ekranem nocy z pyszczkiem z bliska, paskiem od księżyca do słońca i minutami; odświeżenie strony snu nie przerywa. Po śnie „Dzień dobry!” i przycisk „Bawimy się!”, a wszystkie potrzeby są na zero (łatwe serduszka). Przerwa w grze też przywraca siły. Kod: `js/spanie.js`, `#spanie`, `zasnij()`/`wstan()` w `mieszkaniec.js`, `uSpiacego()` w `gra.js`.
 - Kamera w widoku klatki stoi w miejscu (autorowi chodzenie za chomikiem przeszkadzało w sprzątaniu). Kółko i dwa palce przybliżają ku miejscu pod palcami, dwa palce przesuwają kadr. Za chomikiem idzie tylko zbliżenie po dotknięciu chomika.
 - Zbliżenie, łaskotki i głaskanie **nie przerywają** zaczętej czynności ani drogi do niej (`bezczynny()` w `mieszkaniec.js`): są wtedy tylko serduszka i uśmiech.
 - Smakołyk z ręki w zbliżeniu usunięty (życzenie autora).
@@ -130,6 +131,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Chomik nie przenika przez rzeczy: `odsunCialo()` odsuwa biodra i głowę od `PRZESZKODY` i kratki, `srodek()` sadza go w naczyniu. Nowe naczynie wymaga wpisów `r`, `sciana`, `h`, `podloga`, ewentualnie `srodek` (przesunięcie środka) i `wejscie`; sprawdź je z dorosłym chomikiem (najdłuższy, ok. 32).
 
 ## Do zrobienia
+- Sen: po uwagach autora dostroić czas zabawy i snu (`CZAS_ZABAWY`, `SEN`).
 - Zabawki na chwilę: poczekać na uwagi autora do huśtawki, równoważni, mostku, piłeczki i zjeżdżalni; dostroić, jak często pojawiają się same (`doZabawki` w `gra.js`).
 - Próba dla Google Antigravity: bardziej przyjazny pyszczek (życzenie autora), według `AGENTS.md`, na gałęzi `antigravity/pyszczek`. Po wypchnięciu sprawdzić (zasady odbioru w `AGENTS.md`), pokazać autorowi porównanie i dopiero po jego zgodzie przenieść `proba` do `chomik`.
 - Duże przysmaki za serduszka (pomysł autora): liść sałaty, cała marchewka, większy kawałek jabłka; plan podany w wątku o grafice.

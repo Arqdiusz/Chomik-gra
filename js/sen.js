@@ -1,6 +1,6 @@
 // Obrazek „Zzz” unoszący się nad śpiącym zwierzątkiem.
 import * as T from "../vendor/three.min.js";
-import { adresIkony } from "./ikony.js?v=61";
+import { adresIkony } from "./ikony.js?v=62";
 
 export function nowySen(scena) {
   const tekstura = new T.TextureLoader().load(adresIkony("zzz"));

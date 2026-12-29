@@ -1,10 +1,10 @@
 // Zabawki na chwilę: kiedy i gdzie się pojawiają, jak długo czekają i jak się ruszają. Modele: js/dodatki/zabawki.js,
 // czary: js/magia.js, a jak chomik się nimi bawi: `TRASY` w js/mieszkaniec.js.
 import * as T from "../vendor/three.min.js";
-import { ZABAWKI, WLOT, WAZKA, MOSTEK, ZJAZD, PILKA, luk, rynna } from "./dodatki/zabawki.js?v=61";
-import { nowaMagia } from "./magia.js?v=61";
-import { wys, POL, GLEB, PRZESZKODY, KOPIEC } from "./klatka.js?v=61";
-import { znajdzDroge } from "./drogi.js?v=61";
+import { ZABAWKI, WLOT, WAZKA, MOSTEK, ZJAZD, PILKA, luk, rynna } from "./dodatki/zabawki.js?v=62";
+import { nowaMagia } from "./magia.js?v=62";
+import { wys, POL, GLEB, PRZESZKODY, KOPIEC } from "./klatka.js?v=62";
+import { znajdzDroge } from "./drogi.js?v=62";
 
 const CZEKA = 45; // po tylu sekundach bez zabawy znika sama
 // ile miejsca od innych rzeczy i czy ma być wolne przejście z obu stron; ciaśniej dopiero wtedy, gdy inaczej się nie da
@@ -166,10 +166,10 @@ export function noweZabawki(scena, { przyPufie, przyKoncu, przyDzwonku, przesunK
     kopnij(kat, sila, hop = 0) {
       const r = PILKA.r * jest.k, droga = (a) => { let d = 0; while (d < 80 && !zajete(jest.x + Math.sin(a) * (d + 4), jest.z + Math.cos(a) * (d + 4), r)) d += 4; return d; };
       let naj = -1e9, gdzie = kat, wolno = 0;
-      for (const ile of [5, 8]) {
+      for (const [ile, min] of [[5, 24], [9, 24], [9, 10]]) {
         for (let i = -ile; i <= ile; i++) {
           const w = droga(kat + i * 0.26), o = Math.min(w, 60) + los(0, 20) - Math.abs(i) * 4;
-          if (w >= 24 && o > naj) { naj = o; gdzie = kat + i * 0.26; wolno = w; }
+          if (w >= min && o > naj) { naj = o; gdzie = kat + i * 0.26; wolno = w; }
         }
         if (wolno) break;
       }
@@ -179,6 +179,7 @@ export function noweZabawki(scena, { przyPufie, przyKoncu, przyDzwonku, przesunK
         hop = 80 * Math.sqrt(jest.k);
         sila = 48;
       }
+      if (wolno && wolno < 24) sila = Math.min(sila, 45); // ciasno: lekko
       stan.vx = Math.sin(gdzie) * sila;
       stan.vz = Math.cos(gdzie) * sila;
       if (stan.hop === 0) stan.vhop = hop; // w powietrzu nie dostaje drugiego kopa do góry

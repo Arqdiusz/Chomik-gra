@@ -1,12 +1,12 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=61";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=61";
-import { nowySen } from "./sen.js?v=61";
-import { SMAKOLYKI } from "./smakolyki.js?v=61";
-import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=61";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=61";
-import { znajdzDroge, prosto } from "./drogi.js?v=61";
+import { GATUNKI } from "./gatunki.js?v=62";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=62";
+import { nowySen } from "./sen.js?v=62";
+import { SMAKOLYKI } from "./smakolyki.js?v=62";
+import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=62";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=62";
+import { znajdzDroge, prosto } from "./drogi.js?v=62";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -169,6 +169,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     doPrzerwy = los(1.2, 3.5);
     najblizej = 1e9;
     nowyStan("idzie", 28);
+    if (potem === "zabawka") zaplanujTrase();
   }
   // Planuje drogę do `cel` między rzeczami (js/drogi.js); false, gdy dojść się nie da. Najpierw z zapasem, potem ciaśniej.
   let trasa = null; // kolejne punkty drogi; bez niej idzie prosto i omija rzeczy po kolei
@@ -340,7 +341,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     szukal = 0;
     zabawki.stan.strona = od; // równoważnia opuszcza deskę po tej stronie
     idz(...wlot(od), "zabawka");
-    if (stan === "idzie") { zaplanujTrase(); doPrzerwy = 9; zryw = 1.25; } // pędzi prosto do zabawki
+    if (stan === "idzie") { doPrzerwy = 9; zryw = 1.25; } // pędzi prosto do zabawki
     return true;
   }
   // Coś zagrodziło drogę: szuka jej od nowa, potem próbuje z drugiej strony. Gdy dojść się nie da, zabawka znika.
@@ -1610,6 +1611,21 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     get miejsce() { return Object.keys(MIEJSCA).find((k) => MIEJSCA[k] === miejsce) ?? null; },
     // poziom, na którym zwierzątko widać (także gdy jest zakopane)
     gruntY: () => (stan === "kopiec" ? wys(p.x, p.z) - 9 * zw.skala : skok?.nurek ? Math.max(p.y, wys(p.x, p.z) - 9 * zw.skala) : p.y),
+    // sen ze zmęczenia: od razu leży w domku z główką na progu, cokolwiek przed chwilą robił
+    zasnij() {
+      skok = kop = bieg = prosba = poNiechce = poOtrzepaniu = poCelu = null;
+      biegnie = false;
+      ciasno = v = radosc = 0;
+      miejsce = MIEJSCA.domek;
+      const [c] = miejsce.droga();
+      p.set(c.x, c.y, c.z);
+      zw.grupa.rotation.set(0, DOMEK.obrot, 0);
+      zw.grupa.scale.setScalar(zw.skala);
+      nowyStan("spi", 1e9);
+    },
+    // pobudka: jeszcze chwilę leży, a potem wyskakuje z domku jak po zwykłej drzemce
+    wstan() { if (stan === "spi") { radosc = 3; nowyStan("spi", 1.2); } },
+    ziewnij() { if (bezczynny() && !skok && !miejsce) zacznijStan("ziewa"); },
     // kamera przybliża lub oddala: chodzenie się kończy, zabawa trwa dalej
     zatrzymaj(ile) {
       if (poCelu === "zabawka" || stan === "podziwia") return; // zabawka jest tylko na chwilę

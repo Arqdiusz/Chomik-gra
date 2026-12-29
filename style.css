@@ -22,9 +22,11 @@ body.urzadzanie #glos{display:none}
 #zabawki button:nth-last-child(3){animation-delay:.1s}
 #zabawki button:nth-last-child(4){animation-delay:.15s}
 #zabawki button:nth-last-child(5){animation-delay:.2s}
+#zabawki button:nth-last-child(6){animation-delay:.25s}
 @keyframes zgwiazdki{from{translate:70px 0;scale:.2;opacity:0}}
-@media (max-width:700px){#zabawki{gap:5px;right:calc(max(16px,env(safe-area-inset-right)) + 82px)}#zabawki button{width:60px;height:60px;padding:4px}}
+@media (max-width:940px){#zabawki{gap:5px;right:calc(max(16px,env(safe-area-inset-right)) + 82px)}#zabawki button{width:60px;height:60px;padding:4px}}
 .urzadzanie #zabawki{display:none}
+@media (max-width:700px){body:has(#zabawki:not([hidden])) #potrzeby{visibility:hidden}}
 body:has(#zabawki:not([hidden])) :is(#raczka,.dymek){visibility:hidden}
 body:has(#trociny:not([hidden])) #zabawki,body:has(#trociny:not([hidden])) #magia{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 68px)}
 .urzadzanie #magia{display:none}
@@ -127,6 +129,7 @@ body:not(.blisko) #nazwa{display:none}
 #woda{--tor:#cbe8fb;--luk:#3d9fe8}
 
 #czysto{--tor:#fdeeb0;--luk:#f2b81d}
+#sen{--tor:#dfe1fb;--luk:#7f86e0}
 
 #potrzeby button.malo{--luk:#ff4f6a;--tor:#ffcdd4}
 #potrzeby .malo span{filter:drop-shadow(0 0 5px #ff4f6a)}
@@ -173,3 +176,39 @@ body:not(.blisko) #nazwa{display:none}
 #raczka.zgory::before{top:34px}
 @keyframes stukaj{0%,100%{translate:9px 14px;scale:1}42%,56%{translate:0 0;scale:.86}}
 @keyframes kolko{0%,40%{scale:.3;opacity:0}46%{scale:.5;opacity:1}90%,100%{scale:1.5;opacity:0}}
+
+/* ── Sen chomika: noc, przez którą widać tylko śpiący pyszczek ── */
+body.spi :is(#nazwa,#wroc,#serca,#otworz-sklep,#pelny,#glos,#potrzeby,#zabawki,#magia,#trociny,#dymki,#stale,#wybor,#raczka,.dymek,#instalacja){visibility:hidden!important}
+#spanie{position:fixed;inset:0;z-index:4;color:#fff6e0;text-align:center;touch-action:none;background:radial-gradient(ellipse 46% 56% at 50% 50%,#2a2f7a14,#232766a6 70%,#141640e6);animation:sciemnia .9s ease-in both}
+#spanie.zmierzch{background:#141640;animation:sciemnia .85s ease-in both}
+#spanie.sen{animation:swita 1s ease-out}
+@keyframes swita{from{background-color:#141640}}
+@keyframes sciemnia{from{opacity:0}}
+#spanie.rano{background:radial-gradient(ellipse 46% 56% at 50% 50%,#fff0,#ffd98a55 70%,#ffb46a99)}
+#spanie.zmierzch>:not(.gwiazdy){visibility:hidden}
+#spanie .tytul{position:absolute;top:max(16px,env(safe-area-inset-top));left:50%;translate:-50%;white-space:nowrap;font-size:clamp(28px,9vh,44px);text-shadow:0 3px 0 #2a2560,0 0 18px #141640}
+#spanie.rano .tytul{color:#d4506f;text-shadow:0 3px 0 #fff,0 0 18px #fff}
+#spanie .dol{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));translate:-50%;width:min(440px,90vw)}
+#spanie p{margin:0 0 6px;font-size:19px;text-shadow:0 2px 4px #141640}
+#spanie.rano p{color:#7a3a4a;text-shadow:0 2px 4px #fff}
+#spanie small{display:block;height:20px;font-size:15px;opacity:.85}
+/* od księżyca do słońca: ile snu już minęło (dla dzieci, które nie czytają) */
+.droga{display:flex;align-items:center;gap:10px}
+.droga img{width:44px;height:44px}
+.droga span{flex:1;height:18px;border-radius:99px;background:#ffffff33;border:3px solid #fff6e0;overflow:hidden}
+.droga s{display:block;height:100%;width:calc(var(--v,0) * 100%);background:linear-gradient(90deg,#a9aef5,#ffd968)}
+.droga em{width:34px;height:34px;margin:0 5px;border-radius:50%;background:#ffd968;box-shadow:0 0 0 4px #fff0b0,0 0 16px 6px #ffd96899}
+#spanie.rano .droga,#spanie.rano small{display:none}
+#spanie button{position:absolute;left:50%;bottom:max(42px,env(safe-area-inset-bottom));translate:-50%;height:72px;padding:0 34px;border:4px solid #fff;border-radius:36px;color:#fff;font-size:26px;background:linear-gradient(#8fdc72,#4fb548);box-shadow:inset 0 -5px 0 #2f8c3488,0 0 0 3px #3f9c42,0 6px 14px #2f5c2a66;animation:wyjscie 1.3s ease-in-out infinite}
+#spanie.rano p{position:fixed;left:0;right:0;bottom:max(8px,env(safe-area-inset-bottom));margin:0}
+#spanie.rano .dol{translate:none;left:0;width:100%;bottom:0}
+.gwiazdy i{position:absolute;width:7px;height:7px;border-radius:50%;background:#fff6c9;box-shadow:0 0 10px 3px #fff6c977;animation:migocze 2.4s ease-in-out infinite}
+.gwiazdy i:nth-child(1){left:8%;top:14%}
+.gwiazdy i:nth-child(2){left:19%;top:36%;animation-delay:.5s}
+.gwiazdy i:nth-child(3){left:12%;top:66%;animation-delay:1.1s}
+.gwiazdy i:nth-child(4){left:82%;top:12%;animation-delay:.8s}
+.gwiazdy i:nth-child(5){left:92%;top:42%;animation-delay:1.6s}
+.gwiazdy i:nth-child(6){left:78%;top:64%;animation-delay:.3s}
+.gwiazdy i:nth-child(7){left:30%;top:9%;animation-delay:1.9s}
+.rano .gwiazdy{display:none}
+@keyframes migocze{50%{opacity:.25;scale:.6}}

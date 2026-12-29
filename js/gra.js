@@ -1,25 +1,26 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=61";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=61";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=61";
-import { zbudujDrobinki } from "./drobinki.js?v=61";
-import { KATALOG } from "./dodatki.js?v=61";
-import { nowaOpieka } from "./opieka.js?v=61";
-import { nowySklep } from "./sklep.js?v=61";
-import { wczytajSiatke } from "./zapas.js?v=61";
-import { otoczenie } from "./otoczenie.js?v=61";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=61";
-import { noweEfekty } from "./efekty.js?v=61";
-import { noweMysli } from "./mysli.js?v=61";
-import { SMAKOLYKI } from "./smakolyki.js?v=61";
-import { noweOkruszki } from "./okruszki.js?v=61";
-import { noweZabawki } from "./zabawki.js?v=61";
-import { ZABAWKI } from "./dodatki/zabawki.js?v=61";
-import { ikona } from "./ikony.js?v=61";
-import { pelnyEkran } from "./ekran.js?v=61";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=61";
-import { TROCINY } from "./dodatki/trociny.js?v=61";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=61";
+import { GATUNKI } from "./gatunki.js?v=62";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=62";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=62";
+import { zbudujDrobinki } from "./drobinki.js?v=62";
+import { KATALOG } from "./dodatki.js?v=62";
+import { nowaOpieka } from "./opieka.js?v=62";
+import { nowySklep } from "./sklep.js?v=62";
+import { wczytajSiatke } from "./zapas.js?v=62";
+import { otoczenie } from "./otoczenie.js?v=62";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=62";
+import { noweEfekty } from "./efekty.js?v=62";
+import { noweMysli } from "./mysli.js?v=62";
+import { SMAKOLYKI } from "./smakolyki.js?v=62";
+import { noweOkruszki } from "./okruszki.js?v=62";
+import { noweZabawki } from "./zabawki.js?v=62";
+import { ZABAWKI } from "./dodatki/zabawki.js?v=62";
+import { ikona } from "./ikony.js?v=62";
+import { noweSpanie } from "./spanie.js?v=62";
+import { pelnyEkran } from "./ekran.js?v=62";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=62";
+import { TROCINY } from "./dodatki/trociny.js?v=62";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=62";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -68,10 +69,17 @@ function ustawEtap(e) {
   try { localStorage.setItem("chomik-etap", e); } catch {}
 }
 ustawEtap(etap);
+let spanie = null, nastepneZiewanie = 0; // powstaje niżej, razem z resztą interfejsu
 function zachowanie(dt, t) {
+  spanie?.ruch(dt);
+  if (spanie?.faza) zabawki.znikaj();
+  else if (opieka.stan.zmeczenie > 0.85 && t > nastepneZiewanie) { // widać, że robi się śpiący
+    nastepneZiewanie = t + rnd(20, 30);
+    pupil.ziewnij();
+  }
   pupil.ruch(dt, t, swiat);
   zabawki.ruch(dt, swiat.blisko, pupil.wPniu, pupil.zajety, pupil.wKopcu);
-  if ((doZabawki -= dt) < 0 && !swiat.blisko && !sklep?.wlaczony && pupil.nudziSie) wyczaruj();
+  if ((doZabawki -= dt) < 0 && !spanie?.faza && !swiat.blisko && !sklep?.wlaczony && pupil.nudziSie) wyczaruj();
   drobinki.ruch(dt);
   okruszki.ruch(dt);
   pokazPiasek(dt);
@@ -329,6 +337,8 @@ function odswiez() {
     $(id).style.setProperty("--v", v);
     $(id).classList.toggle("malo", v < 0.4);
   }
+  $("#sen").style.setProperty("--v", 1 - s.zmeczenie);
+  $("#sen").classList.toggle("malo", s.zmeczenie > 0.8);
   $("#magia").hidden = !zabawki.wolna || swiat.blisko;
   if ($("#magia").hidden) wybor(false);
   $("#trociny").hidden = !opieka.trocinyGotowe() || swiat.blisko;
@@ -586,6 +596,27 @@ $("#otworz-sklep").onclick = () => {
     zoom = 1;
   }
 };
+// ── Zmęczenie i sen ──
+spanie = noweSpanie({
+  opieka, graj,
+  naSen() { // za ciemnym ekranem: wszystko się zamyka, a chomik kładzie się w domku
+    if (swiat.blisko) przybliz(false);
+    if (sklep.wlaczony) sklep.przelacz();
+    wybor(false);
+    mysli.ukryj();
+    pupil.zasnij();
+  },
+  naPobudke() {
+    graj("pisk");
+    pupil.wstan();
+    obrotKu = Math.round(obrotK / (Math.PI * 2)) * Math.PI * 2;
+    pionKu = PION;
+    zoom = 1;
+    przesuniecie.set(0, 0, 0);
+    odswiez();
+  },
+});
+$("#sen").onclick = () => { graj("klik"); pupil.ziewnij(); };
 przyciskGlosu($("#glos"));
 pelnyEkran($("#pelny"));
 
@@ -661,6 +692,7 @@ function ujecie() {
   }
 }
 function ustawKamere(dt) {
+  if (spanie?.widok) return uSpiacego();
   ujecie();
   const k = 1 - Math.exp(-dt * 4), kObrot = 1 - Math.exp(-dt * 14); // obrót nadąża za palcem
   patrz.lerp(celPatrzenia, k);
@@ -679,6 +711,18 @@ function ustawKamere(dt) {
   // nie wjeżdżamy kamerą pod trociny ani w kopiec
   const { x, y, z } = kamera.position;
   if (Math.abs(x) < POL && Math.abs(z) < GLEB) kamera.position.y = Math.max(y, wys(x, z) + 2.5);
+  kamera.lookAt(patrz);
+}
+// podczas snu: pyszczek śpiącego w wejściu domku, z przodu
+function uSpiacego() {
+  const { zw, pozycja: p } = pupil, h = zw.wysokosc, pol = Math.tan((kamera.fov * Math.PI) / 360);
+  patrz.set(p.x, pupil.gruntY() + h * 0.2, p.z); // pyszczek trochę nad środkiem, pod nim są napisy
+  dal = (h * 0.55 + 9) / pol;
+  obrotK = DOMEK.obrot + 0.12;
+  pion = 0.12;
+  uniesienie = 0;
+  if (kamera.view?.enabled) kamera.clearViewOffset();
+  kamera.position.set(Math.sin(obrotK) * Math.cos(pion), Math.sin(pion), Math.cos(obrotK) * Math.cos(pion)).multiplyScalar(dal).add(patrz);
   kamera.lookAt(patrz);
 }
 // domek i kołowrotek robią się przezroczyste, gdy zasłaniają chomika
@@ -768,4 +812,4 @@ renderer.setAnimationLoop((ms) => {
 const krok = (dt, t) => { zachowanie(dt, t); ustawKamere(dt); kratka.ruch(dt, kamera.position); efektyZachowan(t); efekty.ruch(dt, kamera); ruchMysli(dt); };
 const rysuj = () => { odslon(0.2); renderer.render(scena, kamera); sklep.ruch(); pomoce.ruch(sklep.wlaczony ? "sklep" : swiat.blisko ? "blisko" : "klatka"); };
 for (let e = etap + 1; e < 3; e++) wczytajSiatke(plikSiatki(e)); // następne etapy w tle, żeby wzrost nie zacinał gry
-window.CH = { zabawki, wyczaruj, okruszki, popros, mysli, kam: kamera, krok, rysuj, renderer, opieka, odswiez, sklep, gorki, pupil, klatka, KOPIEC, toaleta, przybliz, zachowanie, ustawEtap, obroc: (o, p = pionKu) => { obrotKu = o; pionKu = p; }, get kamera() { return { obrot: obrotKu, pion: pionKu, blisko: swiat.blisko, zoom, zoomBlisko, dal }; } };
+window.CH = { spanie, zabawki, wyczaruj, okruszki, popros, mysli, kam: kamera, krok, rysuj, renderer, opieka, odswiez, sklep, gorki, pupil, klatka, KOPIEC, toaleta, przybliz, zachowanie, ustawEtap, obroc: (o, p = pionKu) => { obrotKu = o; pionKu = p; }, get kamera() { return { obrot: obrotKu, pion: pionKu, blisko: swiat.blisko, zoom, zoomBlisko, dal }; } };

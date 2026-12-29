@@ -1,6 +1,6 @@
 // Dźwięki rysowane w locie (Web Audio, bez plików), lekka wibracja i przycisk wyciszenia.
 // Nowy dźwięk = nowy wpis w DZWIEKI.
-import { adresIkony } from "./ikony.js?v=61";
+import { adresIkony } from "./ikony.js?v=62";
 
 const KLUCZ = "chomik-cisza";
 let ac = null, wyjscie = null, szum = null, cisza = false;
@@ -55,6 +55,8 @@ function szelest(od, do_, ile, moc = 0.3, po = 0, ostrosc = 1) {
 const los = (a, b) => a + Math.random() * (b - a);
 
 const DZWIEKI = {
+  kolysanka: () => [659, 523, 587, 440, 523].forEach((f, i) => ton(f, f, 0.6, 0.09, i * 0.5, "sine")),
+  budzik: () => [784, 988, 1175, 988, 1568].forEach((f, i) => ton(f, f * 1.02, 0.18, 0.16, i * 0.14, "triangle")),
   klik: () => ton(520 * los(0.95, 1.05), 780, 0.09, 0.22),
   serce: () => { const k = los(0.97, 1.04); [880, 1175, 1568].forEach((f, i) => ton(f * k, f * k, 0.22, 0.16, i * 0.07, "triangle")); },
   karma: () => { for (let i = 0; i < 9; i++) szelest(los(1800, 3600), 1500, 0.05, 0.4, i * 0.045 + los(0, 0.02), 3); },

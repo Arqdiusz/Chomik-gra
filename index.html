@@ -10,8 +10,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="ikony/ikona-180.png">
 <link rel="icon" href="ikony/ikona-192.png">
-<title>Chomik v1.51</title>
-<link rel="stylesheet" href="style.css?v=61">
+<title>Chomik v1.52</title>
+<link rel="stylesheet" href="style.css?v=62">
 </head>
 <body>
 <canvas id="scena"></canvas>
@@ -21,13 +21,19 @@
 <button id="otworz-sklep" class="obraz" aria-label="Sklepik"><img src="ikony/ui/koszyk.webp" alt=""></button>
 <button id="pelny" class="obraz" hidden aria-label="Pełny ekran"><img src="ikony/ui/pelny.svg" alt=""></button>
 <button id="glos" class="obraz"><img src="ikony/ui/dzwiek.webp" alt=""></button>
-<div id="potrzeby"><button id="karma" aria-label="Karma"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="tor" d="M35 3.200A29 29 0 0 1 60.500 39"/><path class="stan" pathLength="100" d="M35 3.200A29 29 0 0 1 60.500 39"/><path class="przerwa" pathLength="100" d="M35 3.200A29 29 0 0 1 60.500 39"/></svg><span><img src="ikony/ui/karma.webp" alt=""></span></button><button id="woda" aria-label="Woda"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="tor" d="M35 3.200A29 29 0 0 1 60.500 39"/><path class="stan" pathLength="100" d="M35 3.200A29 29 0 0 1 60.500 39"/><path class="przerwa" pathLength="100" d="M35 3.200A29 29 0 0 1 60.500 39"/></svg><span><img src="ikony/ui/woda.webp" alt=""></span></button><button id="czysto" aria-label="Czysta kuweta"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="tor" d="M35 3.200A29 29 0 0 1 60.500 39"/><path class="stan" pathLength="100" d="M35 3.200A29 29 0 0 1 60.500 39"/><path class="przerwa" pathLength="100" d="M35 3.200A29 29 0 0 1 60.500 39"/></svg><span><img src="ikony/ui/czysto.webp" alt=""></span></button></div>
+<div id="potrzeby"><button id="karma" aria-label="Karma"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="tor" d="M35 3.200A29 29 0 0 1 60.500 39"/><path class="stan" pathLength="100" d="M35 3.200A29 29 0 0 1 60.500 39"/><path class="przerwa" pathLength="100" d="M35 3.200A29 29 0 0 1 60.500 39"/></svg><span><img src="ikony/ui/karma.webp" alt=""></span></button><button id="woda" aria-label="Woda"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="tor" d="M35 3.200A29 29 0 0 1 60.500 39"/><path class="stan" pathLength="100" d="M35 3.200A29 29 0 0 1 60.500 39"/><path class="przerwa" pathLength="100" d="M35 3.200A29 29 0 0 1 60.500 39"/></svg><span><img src="ikony/ui/woda.webp" alt=""></span></button><button id="czysto" aria-label="Czysta kuweta"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="tor" d="M35 3.200A29 29 0 0 1 60.500 39"/><path class="stan" pathLength="100" d="M35 3.200A29 29 0 0 1 60.500 39"/><path class="przerwa" pathLength="100" d="M35 3.200A29 29 0 0 1 60.500 39"/></svg><span><img src="ikony/ui/czysto.webp" alt=""></span></button><button id="sen" aria-label="Siły chomika"><svg viewBox="0 0 64 64" aria-hidden="true"><path class="tor" d="M35 3.200A29 29 0 0 1 60.500 39"/><path class="stan" pathLength="100" d="M35 3.200A29 29 0 0 1 60.500 39"/><path class="przerwa" pathLength="100" d="M35 3.200A29 29 0 0 1 60.500 39"/></svg><span><img src="ikony/ui/sen.svg" alt=""></span></button></div>
 <div id="zabawki" hidden></div>
 <button id="magia" aria-label="Wybierz zabawkę" hidden><img src="ikony/ui/gwiazdka.webp" alt=""></button>
 <button id="trociny" class="plastik" hidden><img src="ikony/ui/trociny.webp" alt="">Nowe trociny</button>
 <div id="dymki" hidden></div>
 <div id="stale" hidden></div>
 <section id="wybor" hidden></section>
+<div id="spanie" hidden role="dialog" aria-label="Chomik śpi">
+<div class="gwiazdy"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<b class="tytul"></b>
+<div class="dol"><p></p><div class="droga" aria-hidden="true"><img src="ikony/ui/sen.svg" alt=""><span><s></s></span><em></em></div><small class="ile"></small></div>
+<button type="button" hidden>Bawimy się!</button>
+</div>
 <div id="obroc" role="img" aria-label="Obróć telefon poziomo">
 <b class="napis"><svg viewBox="0 0 64 64" aria-hidden="true"><g class="strzalki"><path d="M40 5.500A28 28 0 0 1 59 25"/><path d="M53 21.500l6.300 4.500 4-6.500"/><path d="M24 58.500A28 28 0 0 1 5 39"/><path d="M11 42.500l-6.300-4.500-4 6.500"/></g><g class="obraca"><rect x="20" y="11" width="24" height="42" rx="5.500"/><path d="M29.500 47.500h5"/></g></svg>Obróć telefon!</b>
 <div class="scenka">
@@ -38,6 +44,6 @@
 <img class="pyl" src="ikony/ui/iskierka.webp" alt="" loading="lazy">
 </div>
 </div>
-<script type="module" src="js/gra.js?v=61"></script>
+<script type="module" src="js/gra.js?v=62"></script>
 </body>
 </html>
