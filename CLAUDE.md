@@ -129,6 +129,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Chomik nie przenika przez rzeczy: `odsunCialo()` odsuwa biodra i głowę od `PRZESZKODY` i kratki, `srodek()` sadza go w naczyniu. Nowe naczynie wymaga wpisów `r`, `sciana`, `h`, `podloga`, ewentualnie `srodek` (przesunięcie środka) i `wejscie`; sprawdź je z dorosłym chomikiem (najdłuższy, ok. 32).
 
 ## Do zrobienia
+- Mini zjeżdżalnia (życzenie autora): projekt na gałęzi `zjezdzalnia` (`zjezdzalnia()`, `rynna()` w `js/dodatki/zabawki.js`), pokazany autorowi, czeka na wybór wersji. Potem: staje rynną do kopca, chomik wchodzi po schodkach, zjeżdża, kopiec się rozsypuje, a po zabawie wszystko wraca.
 - Zabawki na chwilę: poczekać na uwagi autora do huśtawki, równoważni, mostku i piłeczki; dostroić, jak często pojawiają się same (`doZabawki` w `gra.js`).
 - Próba dla Google Antigravity: bardziej przyjazny pyszczek (życzenie autora), według `AGENTS.md`, na gałęzi `antigravity/pyszczek`. Po wypchnięciu sprawdzić (zasady odbioru w `AGENTS.md`), pokazać autorowi porównanie i dopiero po jego zgodzie przenieść `proba` do `chomik`.
 - Duże przysmaki za serduszka (pomysł autora): liść sałaty, cała marchewka, większy kawałek jabłka; plan podany w wątku o grafice.

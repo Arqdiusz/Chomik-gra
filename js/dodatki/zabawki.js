@@ -273,6 +273,79 @@ export function pilka() {
   return g;
 }
 
+// ── Zjeżdżalnia: schodki z patyczków, podest z daszkiem i rynna, z której wpada się w kopiec (projekt, jeszcze nie w grze) ──
+// Schodki zaczynają się przy x = -pol, rynna kończy przy x = pol, nad brzegiem kopca.
+export const ZJAZD = { pol: 38, h: 25, podest: [-16, 1], szer: 10.5, koniec: 6.5 };
+// wysokość dna rynny: łagodny początek, stromo, a na końcu lekko podbita
+export const rynna = (x) => { const { pol, h, koniec, podest: [, a] } = ZJAZD, q = Math.max(0, Math.min(1, (x - a) / (pol - a))); return koniec + (h - koniec) * (1 - T.MathUtils.smootherstep(q * 0.93, 0, 0.93)) + 1.6 * Math.max(0, (q - 0.8) / 0.2) ** 2; };
+export function zjezdzalnia({ daszek = false } = {}) {
+  const g = new T.Group(), { pol, h, podest: [A, B], szer: W } = ZJAZD, N = 6;
+  // rynna: obrys ścianki ciągnięty wzdłuż zjazdu
+  const wn = [[W, 6.2], [W - 0.15, 3.6], [W - 1.3, 1.3], [W - 4, 0.15], [0, 0]], zew = [[0, -1.5], [W - 3.4, -1.4], [W + 0.4, 0.2], [W + 1.6, 3.2], [W + 1.7, 6.2]];
+  const lustro = (l) => [...l.map(([z, y]) => [-z, y]), ...l.slice(0, -1).reverse()];
+  const obrys = [...new T.CatmullRomCurve3(lustro(wn).map(([z, y]) => new T.Vector3(z, y, 0)), false, "centripetal").getPoints(48), ...new T.CatmullRomCurve3(lustro(zew.slice().reverse()).map(([z, y]) => new T.Vector3(-z, y, 0)), false, "centripetal").getPoints(48)];
+  const pos = [], idx = [], M = obrys.length, K = 70, x0 = B - 1;
+  for (let i = 0; i <= K; i++) {
+    const x = x0 + ((pol - x0) * i) / K, n = Math.atan2(rynna(x + 0.2) - rynna(x - 0.2), 0.4), s = 1 + 0.12 * Math.max(0, i / K - 0.8) * 5 * (i / K);
+    for (const q of obrys) pos.push(x - Math.sin(n) * q.y, rynna(x) + Math.cos(n) * q.y, q.x * s);
+  }
+  for (let i = 0; i < K; i++) for (let j = 0; j < M; j++) { const a = i * M + j, b = i * M + ((j + 1) % M); idx.push(a, b, a + M, b, b + M, a + M); }
+  const geo = new T.BufferGeometry();
+  geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  dodaj(g, geo, mat(0x86dccf, { side: T.DoubleSide, roughness: 0.5 }));
+  // zaokrąglone różowe brzegi rynny
+  for (const z of [-1, 1]) {
+    const l = Array.from({ length: 36 }, (_, i) => { const x = x0 + ((pol - x0) * i) / 35, n = Math.atan2(rynna(x + 0.2) - rynna(x - 0.2), 0.4), q = i / 35; return [x - Math.sin(n) * 6.4, rynna(x) + Math.cos(n) * 6.4, z * (W + 0.85) * (1 + 0.6 * Math.max(0, q - 0.8) * q)]; });
+    sznurek(g, l, 1.25, ROZ, 120);
+    for (const k of [l[0], l[35]]) dodaj(g, new T.SphereGeometry(1.25, 20, 14), ROZ, ...k);
+  }
+  // podest z patyczków na czterech słupkach
+  for (let i = 0; i < 6; i++) drazek(g, [A + 1.4 + i * 2.85, h - 1.5, -W + 0.5], [A + 1.4 + i * 2.85, h - 1.5, W - 0.5], 1.45, PATYKI[i % 4]);
+  for (const z of [-1, 1]) {
+    drazek(g, [A, h - 3.4, z * (W + 0.6)], [B, h - 3.4, z * (W + 0.6)], 1.15, PATYKI[2]);
+    for (const x of [A + 0.5, B - 0.5]) {
+      drazek(g, [x, -2, z * (W + 1.4)], [x, h + (daszek ? 29 : 12), z * (W + 1.4)], 1.5, PATYKI[x < -8 ? 0 : 3]);
+      if (!daszek) dodaj(g, new T.SphereGeometry(2.3, 26, 18), z * (x + 8) > 0 ? 0xffd45e : ROZ, x, h + 13.5, z * (W + 1.4));
+      for (let i = -1; i <= 1; i++) dodaj(g, new T.TorusGeometry(2, 0.38, 8, 26).rotateX(Math.PI / 2), SZNUR, x, h - 3.4 + i * 0.7, z * (W + 1.4));
+    }
+    drazek(g, [A + 0.5, h + 9.5, z * (W + 1.4)], [B - 0.5, h + 9.5, z * (W + 1.4)], 0.95, PATYKI[1]); // poręcz
+    drazek(g, [A + 1, 2.5, z * (W + 1.4)], [B - 1, h - 7, z * (W + 1.4)], 0.8, PATYKI[2]);
+    drazek(g, [22, -2, z * (W - 2)], [20, rynna(20) - 1.5, z * (W - 2)], 1.3, PATYKI[0]); // podpórka rynny
+  }
+  drazek(g, [20.6, 3.2, -W + 1], [20.6, 3.2, W - 1], 0.9, PATYKI[2]);
+  // schodki: belki po bokach i stopnie z dwóch patyczków
+  const xs = (i) => -pol + 2 + ((A + pol - 2) * i) / N, ys = (i) => (h * (i + 1)) / (N + 1) - 1.4;
+  for (const z of [-1, 1]) drazek(g, [-pol - 0.5, -1.2, z * (W - 0.4)], [A + 0.5, h - 3, z * (W - 0.4)], 1.35, PATYKI[3]);
+  for (let i = 0; i < N; i++) for (const d of [0, 2.3]) drazek(g, [xs(i) + d, ys(i), -W + 0.8], [xs(i) + d, ys(i), W - 0.8], 1.3, PATYKI[(i * 2 + (d ? 1 : 0)) % 4]);
+  if (!daszek) { // girlanda na poręczach
+    for (const z of [-1, 1]) {
+      const y = (q) => h + 8.8 - 3 * Math.sin(q * Math.PI), Z = z * (W + 2.6);
+      sznurek(g, Array.from({ length: 16 }, (_, i) => [A + 0.5 + (i / 15) * (B - A - 1), y(i / 15), Z]), 0.28, 0x6fa348);
+      for (let i = 0; i < 8; i++) listek(g, A + 1.5 + i * 2, y((i + 0.5) / 8) + (i % 2 ? 0.7 : -0.7), Z, 0.8, i % 2 ? 0.7 : -0.7, i % 3 ? LISC : 0xa3cf73);
+      [0.18, 0.5, 0.82].forEach((q, i) => stokrotka(g, A + q * (B - A), y(q), Z + z * 0.5, 1.2, [0xffffff, 0xffc2d6, 0xffffff][i]).rotation.y = z < 0 ? Math.PI : 0);
+    }
+    return g;
+  }
+  // daszek: listek na listku, a pod nim girlanda ze stokrotkami
+  const dach = new T.Group(), sz = 6;
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) for (let j = 0; j < sz; j++) {
+    const o = dodaj(dach, new T.SphereGeometry(1, 22, 12).scale(3.1, 0.55, 5), [0x86bf5a, 0x9ccc68, 0x77b04f][(i + j) % 3], 0, 0, 0);
+    o.rotation.x = s * 0.62;
+    o.position.set(-10 + j * 4 + (i % 2) * 1.4 - 0.7, 8.2 - i * 3.1, s * (1.8 + i * 4.3));
+  }
+  drazek(dach, [-11.5, 9, 0], [11.5, 9, 0], 1.2, PATYKI[0]);
+  dach.position.set((A + B) / 2, h + 27, 0);
+  g.add(dach);
+  for (const x of [A - 0.6, B + 0.6]) {
+    const s = x < -8 ? -1 : 1, y = (q) => h + 26.5 - 4.4 * Math.sin(q * Math.PI);
+    sznurek(g, Array.from({ length: 20 }, (_, i) => [x + s, y(i / 19), -W - 1 + (i / 19) * (W * 2 + 2)]), 0.28, 0x6fa348);
+    [0.06, 0.28, 0.5, 0.72, 0.94].forEach((q, i) => { stokrotka(g, x + s * 1.5, y(q), -W - 1 + q * (W * 2 + 2), 1.25, [0xffffff, 0xffc2d6, 0xffffff, 0xd9c7ff, 0xffffff][i]).rotation.y = (s * Math.PI) / 2; });
+  }
+  return g;
+}
+
 // Wszystkie zabawki w jednostkach zwierzątka: pół długości, pół szerokości, środek i pół wysokości (dla czarów).
 // Nowa zabawka = wpis tutaj, trasa w TRASY (js/mieszkaniec.js) i obrazek ikony/ui/zabawka-<nazwa>.webp (ikony/zabawki.cjs).
 export const ZABAWKI = {
