@@ -63,9 +63,8 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 - Po wypchnięciu na `main` sprawdź, czy publikacja strony („pages build and deployment”) przeszła dla **tego** commita; 2026-12-29 raz nie ruszyła.
 
-## Status (v1.71)
-- v1.73 (gałąź `ikona-zabawek`, **czeka na zgodę autora**): ikona „Zabawki” od autora (`ikony/ui/zabawki.webp`) oraz, na jego życzenie, kółka potrzeb, pełny ekran i dźwięk o połowę mniejsze (33 px, pole dotyku większe); sklepik zostaje duży. To wyjątek od „interfejs zawsze duży”.
-## Status (v1.72)
+## Status (v1.73)
+- v1.73 (w grze za zgodą autora): ikona „Zabawki” od autora (`ikony/ui/zabawki.webp`) oraz, na jego życzenie, belka i kółka potrzeb, pełny ekran i dźwięk o połowę mniejsze (33 px, pole dotyku większe); sklepik zostaje duży. To wyjątek od „interfejs zawsze duży”.
 - Wybieranie zwierzątek (v1.71, w grze za zgodą autora): chomik, myszka i jeż, naraz jedno w tej samej klatce.
   - Portret pod licznikiem serduszek rozwija portrety dwóch pozostałych; dotknięty wchodzi z „puf!” w miejsce obecnego (`zamien()`, `podmien()`, `ruchZamiany()` w `gra.js`; `pupil.zamien()` w `mieszkaniec.js` przerywa każde zajęcie). Można zmieniać w każdej chwili poza snem i sklepikiem.
   - Własne u każdego (`wlasne()` w `opieka.js`): wzrost, karma, woda, głód, kupki, górki, piasek, okruszki, zapasy w domku, głaskanie. Wspólne: serduszka, zakupy, zabawki, wymiana trocin, zmęczenie i sen. Obecne zwierzątko ma stan wprost w `stan`, pozostałe w `stan.zwierzeta` i ich czas stoi. Stary zapis przechodzi na chomika.
