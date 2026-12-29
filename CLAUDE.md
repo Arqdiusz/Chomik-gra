@@ -61,6 +61,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 ## Praca w kilku czatach naraz
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
+- Po wypchnięciu na `main` sprawdź, czy publikacja strony („pages build and deployment”) przeszła dla **tego** commita; 2026-12-29 raz nie ruszyła.
 
 ## Status (v1.70)
 - Wybieranie zwierzątek (gałąź `wybor-zwierzatek`, nie w grze, czeka na decyzję autora; zawiera scalone `jez-probka`, `myszka-uszy-ogonek` i `kopce-myszki-i-jeza`): chomik, myszka i jeż, naraz jedno w tej samej klatce.
