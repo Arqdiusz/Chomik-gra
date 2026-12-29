@@ -64,6 +64,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Po wypchnięciu na `main` sprawdź, czy publikacja strony („pages build and deployment”) przeszła dla **tego** commita; 2026-12-29 raz nie ruszyła.
 
 ## Status (v1.71)
+- Ikona przycisku „Zabawki” w sklepiku od autora (`ikony/ui/zabawki.webp`, v1.72): na gałęzi `ikona-zabawek`, **czeka na zgodę autora**, nie na `main`.
 - Wybieranie zwierzątek (v1.71, w grze za zgodą autora): chomik, myszka i jeż, naraz jedno w tej samej klatce.
   - Portret pod licznikiem serduszek rozwija portrety dwóch pozostałych; dotknięty wchodzi z „puf!” w miejsce obecnego (`zamien()`, `podmien()`, `ruchZamiany()` w `gra.js`; `pupil.zamien()` w `mieszkaniec.js` przerywa każde zajęcie). Można zmieniać w każdej chwili poza snem i sklepikiem.
   - Własne u każdego (`wlasne()` w `opieka.js`): wzrost, karma, woda, głód, kupki, górki, piasek, okruszki, zapasy w domku, głaskanie. Wspólne: serduszka, zakupy, zabawki, wymiana trocin, zmęczenie i sen. Obecne zwierzątko ma stan wprost w `stan`, pozostałe w `stan.zwierzeta` i ich czas stoi. Stary zapis przechodzi na chomika.

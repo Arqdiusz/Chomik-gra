@@ -1,9 +1,9 @@
 // Sklepik za serduszka jako tryb urządzania: nad rzeczami w klatce pojawiają się dymki,
 // po dotknięciu widać warianty z cenami. Jeszcze niekupiony wariant można najpierw przymierzyć.
-import { skala } from "./skala.js?v=81";
+import { skala } from "./skala.js?v=82";
 import * as T from "../vendor/three.min.js";
-import { ikona, adresIkony } from "./ikony.js?v=81";
-import { graj, drgnij } from "./dzwiek.js?v=81";
+import { ikona, adresIkony } from "./ikony.js?v=82";
+import { graj, drgnij } from "./dzwiek.js?v=82";
 
 const $ = (s) => document.querySelector(s);
 // ceny kolejnych wariantów (pierwszy jest darmowy), dalsze kosztują tyle co ostatni
@@ -65,7 +65,7 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez, wystawa }
   const zabawkowe = Object.keys(katalog).filter((kat) => katalog[kat].zabawka);
   for (const kat of [...Object.keys(katalog).filter((kat) => !katalog[kat].zabawka), "zabawki"]) {
     const b = el("button");
-    if (kat === "zabawki") b.append(ikona("zabawka-pilka"));
+    if (kat === "zabawki") b.append(ikona("zabawki"));
     else if (IKONY[kat]) b.append(ikona(IKONY[kat]));
     else { // bez ikony: na guziku jest obrazek tego, co teraz wybrane
       const img = el("img", "", "portret");

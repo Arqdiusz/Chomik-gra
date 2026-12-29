@@ -1,11 +1,11 @@
 // Sceneria: łąka z drzewami i krzakami, kolorowa kuweta, trociny z kopcem,
 // domek (domki.js) i poidełko. Resztę ustawia dodatki.js.
-import { KOPCE, PROFILE, przebierz } from "./kopce.js?v=81";
+import { KOPCE, PROFILE, przebierz } from "./kopce.js?v=82";
 import * as T from "../vendor/three.min.js";
-import { DOMKI } from "./domki.js?v=81";
-import { zbudujDodatki, KUWETA, MISKA } from "./dodatki.js?v=81";
-import { wiele } from "./dodatki/pomoc.js?v=81";
-import { TROCINY } from "./dodatki/trociny.js?v=81";
+import { DOMKI } from "./domki.js?v=82";
+import { zbudujDodatki, KUWETA, MISKA } from "./dodatki.js?v=82";
+import { wiele } from "./dodatki/pomoc.js?v=82";
+import { TROCINY } from "./dodatki/trociny.js?v=82";
 
 export const POL = 96, GLEB = 56; // połowa szerokości i głębokości wybiegu
 export const POIDLO = { x: POL - 1, z: 4 };
@@ -13,7 +13,7 @@ export const PRZESZKODY = [ // x, z, promień
   [-68, -34, 19], [62, -41, 16], [-6, 43, 10], [-74, 34, 15], [60, 28, 17],
 ];
 export const KOPIEC = { x: -4, z: -26, r: 20, h: 13, rodzaj: "trociny" }; // górka trocin; wędruje, gdy zwierzątko jest w środku, i rośnie razem z nim
-export { KUWETA, WANIENKA, KOLO, DOMEK } from "./dodatki.js?v=81";
+export { KUWETA, WANIENKA, KOLO, DOMEK } from "./dodatki.js?v=82";
 export const BARWY_TROCIN = { ...TROCINY.naturalne[1] }; // kolory aktualnie wsypanych trocin
 // wysokość trocin w danym miejscu
 export function wys(x, z) {

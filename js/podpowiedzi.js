@@ -1,8 +1,8 @@
 // Podpowiedzi bez czytania: dymki nad rzeczami, które czegoś potrzebują, i rączka pokazująca, co dotknąć.
 // Rączka pojawia się tylko przy czynności, której dziecko jeszcze nie zrobiło (albo na prośbę, `wskaz`).
-import { skala } from "./skala.js?v=81";
+import { skala } from "./skala.js?v=82";
 import * as T from "../vendor/three.min.js";
-import { ikona } from "./ikony.js?v=81";
+import { ikona } from "./ikony.js?v=82";
 
 const KLUCZ = "chomik-poznane";
 
