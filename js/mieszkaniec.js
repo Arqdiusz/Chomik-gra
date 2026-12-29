@@ -29,7 +29,7 @@ function skubanie(u) {
 }
 const NA_WYSYP = 0.28; // tyle trwa wysypanie jednego ziarenka w domku
 const NA_ZIARNO = 1.25, PO_ZIARNIE = 0.6; // chomikowanie: tyle sekund na jedno ziarenko i chwila z pełnymi policzkami na koniec
-const ZABAWY = ["kopiec", "szuka", "kapie", "siusia", "biega", "spi", "smutny", "zaglada", "cieszy", "laskotki", "smakolyk", "czapka", "klebek"]; // tego zbliżenie kamery nie przerywa
+const ZABAWY = ["kopiec", "szuka", "kapie", "siusia", "biega", "spi", "smutny", "zaglada", "cieszy", "laskotki", "smakolyk", "czapka", "klebek", "ogonek"]; // tego zbliżenie kamery nie przerywa
 const CZEKA = { kuweta: "smutny", wanienka: "zaglada" }; // tak czeka, gdy nie da się wejść
 // Kąpiel za każdym razem wygląda inaczej: mycie, drapanie, trzy losowe wygłupy i otrzepywanie. Liczby to czasy w sekundach.
 const KAPIEL = { myje: 3, drapie: 1.9, kreci: 2, plecki: 4.2, turla: 3.6, fikolek: 2.9, wywrotka: 4.4, otrzepuje: 1.2 };
@@ -46,7 +46,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   let szukaZiarenka = false, szuk = null; // druga zabawa przy kopcu: szukanie ziarenka główką
   const kamera = new T.Vector3(0, 100, 200);
   const cel = new T.Vector2(), D = new T.Vector2(), p = new T.Vector3(0, 0, 8), bokS = new T.Vector3();
-  const poza = { siad: 0, krok: 0, mycie: 0, wech: 0, pije: 0, radosc: 0, kuli: 0, macha: 0, otrzep: 0, lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: 0, siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0, galop: 0, ciag: 0, ziewa: 0, boczek: 0, kulka: 0, fikol: 0, trzyma: 0, zawrot: 0, gryzie: 0, przebiera: 0, worek: 0, wpycha: 0, nisko: 0, kolo: 0, wKole: 0, klebek: 0 };
+  const poza = { siad: 0, krok: 0, mycie: 0, wech: 0, pije: 0, radosc: 0, kuli: 0, macha: 0, otrzep: 0, lot: 0, przechyl: 0, wygiecie: 0, goni: 0, skret: 0, drapie: 0, zwin: 0, spi: 0, siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0, galop: 0, ciag: 0, ziewa: 0, boczek: 0, kulka: 0, fikol: 0, trzyma: 0, zawrot: 0, gryzie: 0, przebiera: 0, worek: 0, wpycha: 0, nisko: 0, kolo: 0, wKole: 0, klebek: 0 };
   let smak = "slonecznik", ktorySmak = -1, obrotSmaku = 0;
   // przy skubaniu z pyszczka lecą okruszki i łupinki
   function okruszek(dt, ku, zostaje) {
@@ -1466,8 +1466,9 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   // ── Zabawy z graczem i czekanie: co robi w każdym z tych stanów ──
   const { smoothstep } = T.MathUtils;
   const trwa = () => STANY[stan] - czas;
-  const STANY = { smutny: 16, zaglada: 16, cieszy: 1.9, podziwia: 3.2, laskotki: 2.8, smakolyk: 5.6, czapka: 2.6, ziewa: 3.4, niechce: 2.3, klebek: 5.5 };
+  const STANY = { smutny: 16, zaglada: 16, cieszy: 1.9, podziwia: 3.2, laskotki: 2.8, smakolyk: 5.6, czapka: 2.6, ziewa: 3.4, niechce: 2.3, klebek: 5.5, ogonek: 5.4 };
   let szturch = 0, szturchy = 0, oswojony = false; // kulka jeża: jak mocno się kołysze i czy dziecko ją pogłaskało
+  let pogon = null; // myszka goni ogonek: { s: w którą stronę, x, z: środek kółka, od: kąt na początku }
   let ostatniaNiespodzianka = null;
   const zacznijStan = (s) => { poCelu = null; nowyStan(s, STANY[s]); };
   function czekaj(dt, ku, doKamery, m, jeszcze) {
@@ -1534,6 +1535,24 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       poza.fikol = ku.fikol = ku.klebek === 1 ? Math.sin(t * 7.5) * 0.45 * szturch + Math.sin(t * 46) * 0.02 * strach : 0;
       ku.wech = ku.czujny = +(ku.klebek === 0.15);
       if (oswojony && czas < 1.5) radosc = 1;
+    },
+    // Myszka zauważa swój ogonek, goni go w kółko, a potem siada i kręci jej się w główce.
+    ogonek: (dt, ku) => {
+      const u = trwa(), { s, od } = pogon, r = zw.grupa.rotation, R = 5 * zw.skala, w = smoothstep(u, 0.75, 3.5), goni = 1 - smoothstep(u, 3.3, 3.7);
+      const bylo = [p.x, p.z];
+      r.y = od + s * PI2 * 3 * w;
+      p.x = pogon.x - s * R * Math.cos(r.y);
+      p.z = pogon.z + s * R * Math.sin(r.y);
+      const droga = Math.hypot(p.x - bylo[0], p.z - bylo[1]);
+      faza += Math.min(dt * 26, zw.krokZaDroge(droga * 2, 0, poza.krok));
+      ku.krok = 0.85 * smoothstep(u, 0.7, 0.95) * (1 - smoothstep(u, 3.1, 3.5));
+      ku.goni = s * goni;
+      ku.wygiecie = s * 0.4 * goni;
+      ku.skret = s * 0.75 * goni;
+      ku.siad = +(u > 3.5);
+      ku.zawrot = smoothstep(u, 3.5, 3.8) * (1 - smoothstep(u, 4.8, 5.3));
+      ku.radosc = +(u > 0.7);
+      if (ku.krok > 0.5 && Math.random() < dt * 14) drobinki.sypnij(p.x, wys(p.x, p.z) + 0.6, p.z, { sila: 6 });
     },
     // staje słupka, bierze w łapki i chrupie
     smakolyk: (dt, ku, kat, t) => {
@@ -1616,7 +1635,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     if (!skok && (miejsce === MIEJSCA.domek || miejsce === MIEJSCA.spizarnia) && !["spi", "chowa"].includes(stan)) wyskocz(() => nowyStan("siedzi", 3.5), true);
     const ku = {
       siad: +["siedzi", "myje", "pije", "je", "chomikuje"].includes(stan), krok: 0, mycie: +(stan === "myje"), wech: +(stan === "wacha"), pije: +(stan === "pije"),
-      radosc: +(radosc > 0), kuli: 0, macha: 0, otrzep: +(stan === "otrzep"), lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: +(stan === "spi"), siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0, galop: 0, ciag: 0, ziewa: 0, boczek: 0, kulka: 0, fikol: 0, trzyma: 0, zawrot: 0, gryzie: 0, przebiera: 0, wpycha: 0, klebek: 0, nisko: +(stan === "spi"),
+      radosc: +(radosc > 0), kuli: 0, macha: 0, otrzep: +(stan === "otrzep"), lot: 0, przechyl: 0, wygiecie: 0, goni: 0, skret: 0, drapie: 0, zwin: 0, spi: +(stan === "spi"), siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0, galop: 0, ciag: 0, ziewa: 0, boczek: 0, kulka: 0, fikol: 0, trzyma: 0, zawrot: 0, gryzie: 0, przebiera: 0, wpycha: 0, klebek: 0, nisko: +(stan === "spi"),
       kolo: +(miejsce === MIEJSCA.kolowrotek || skok?.nowe === MIEJSCA.kolowrotek), wKole: +(stan === "biega"), // długi ogonek myszki idzie wtedy w górę
       worek: Math.sqrt(worek / 5), // policzki pełne ziarenek, aż do spiżarni
     };
@@ -1990,6 +2009,17 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       }
       radosc = 1.6;
       if (!bezczynny() || skok) return false; // zaczętej czynności nie przerywa
+      if (zw.dlugiOgon) { // myszka zamiast fikać goni swój ogonek; stuknięta w trakcie dokańcza kółka
+        if (stan === "ogonek" && trwa() < 3.7) return true;
+        const start = () => {
+          const s = stan === "ogonek" ? -pogon.s : Math.random() < 0.5 ? 1 : -1, od = zw.grupa.rotation.y, R = 5 * zw.skala;
+          pogon = { s, od, x: p.x + s * R * Math.cos(od), z: p.z - s * R * Math.sin(od) };
+          zacznijStan("ogonek");
+        };
+        if (miejsce) wyskocz(start, true);
+        else start();
+        return true;
+      }
       if (miejsce) wyskocz(() => zacznijStan("laskotki"), true);
       else zacznijStan("laskotki");
       return true;

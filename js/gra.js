@@ -122,7 +122,6 @@ function podmien() {
     pokazowka = 3.2;
   });
   if (!gosc) ustawEtap(etap);
-  document.body.classList.toggle("gosc", gosc);
   okruszki.odNowa();
   worekPrzed = 0;
   piasekWidac = opieka.stan.sypki;
@@ -157,7 +156,6 @@ function zostaje(kto) {
   chce = kto;
   if (!gosc || widac !== kto) return void zamien(kto);
   gosc = false;
-  document.body.classList.remove("gosc");
   opieka.zamien(kto);
   gatunek = kto;
   ustawEtap(etap = etapZ(kto));
@@ -189,7 +187,8 @@ function zachowanie(dt, t) {
     nastepneZiewanie = t + rnd(20, 30);
     pupil.ziewnij();
   }
-  if (pozuje && !["siedzi", "myje", "ziewa"].includes(pupil.stan)) pupil.pozuj(); // nigdzie nie odchodzi, póki go oglądamy
+  document.body.classList.toggle("oglada", !szkic && (gosc || pokazowka > 0 || !opieka.adoptowane(chce))); // nic nie zasłania oglądanego zwierzątka
+  if (pozuje && !["siedzi", "myje", "ziewa", "laskotki", "klebek", "ogonek"].includes(pupil.stan)) pupil.pozuj(); // nigdzie nie odchodzi, póki go oglądamy
   pupil.ruch(dt, t, swiat);
   ruchZamiany(dt);
   if (!szkic && !gosc && spanie?.bawiSie && !sklep?.wlaczony) {
@@ -520,7 +519,15 @@ const rozstaw = () => {
   return { d: Math.max(20, Math.hypot(a.x - b.x, a.y - b.y)), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 };
 canvas.addEventListener("pointerdown", (e) => {
-  if (gosc || pokazowka > 0) return void (pokazowka > 0 && koniecPokazowki()); // dotknięcie obok kończy oglądanie, niczego nie woła
+  if (gosc || pokazowka > 0) { // dotknięte zwierzątko pokazuje, co umie, a dotknięcie obok kończy oglądanie i niczego nie woła
+    if (!naChomiku(e, 0)) { if (pokazowka > 0) koniecPokazowki(); return; }
+    zaczepione = e;
+    if (zamiana) return;
+    if (pokazowka > 0) pokazowka = Math.max(pokazowka, 6);
+    pomoce.zrobione("gosc");
+    wybieranie.licz();
+    return laskocz();
+  }
   palce.set(e.pointerId, { x: e.clientX, y: e.clientY });
   canvas.setPointerCapture(e.pointerId);
   if (palce.size === 2) { // drugi palec: koniec obracania i klikania
@@ -607,12 +614,12 @@ function celuj(e) {
   promien.setFromCamera(punkt, kamera);
 }
 // hojny obszar trafienia, żeby dziecko łatwo kliknęło także maluszka
-function naChomiku(e) {
+function naChomiku(e, minR = 10) {
   celuj(e);
   const { zw, pozycja: p } = pupil;
-  return trafiony(p.x, pupil.gruntY() + zw.wysokosc * 0.45, p.z, Math.max(10, zw.wysokosc * 0.6));
+  return trafiony(p.x, pupil.gruntY() + zw.wysokosc * 0.45, p.z, Math.max(minR, zw.wysokosc * 0.6));
 }
-let nastepneSerce = 0;
+let nastepneSerce = 0, zaczepione = null; // dotknięcie, które trafiło w oglądane zwierzątko
 function glaszcz() {
   pupil.glaszczPalcem();
   const teraz = performance.now();
@@ -629,7 +636,7 @@ function laskocz() {
   const co = pupil.laskotki();
   graj("pisk");
   drgnij(30);
-  pomoce.zrobione("glaskanie");
+  if (!gosc) pomoce.zrobione("glaskanie");
   if (co === "klebek") return; // jeż się wystraszył: serduszka dopiero za głaskanie
   serduszko(1);
   serduszko(2);
@@ -754,7 +761,7 @@ $("#magia").onclick = () => {
   wybieranie.zwin();
   wybor($("#zabawki").hidden);
 };
-canvas.addEventListener("pointerdown", () => { wybor(false); wybieranie.zwin(); });
+canvas.addEventListener("pointerdown", (e) => { if (e === zaczepione) return; wybor(false); wybieranie.zwin(); });
 $("#wroc").onclick = () => przybliz(false);
 $("#trociny").onclick = () => {
   graj("trociny");
@@ -879,6 +886,7 @@ const pomoce = nowePodpowiedzi({
     { id: "sklep", gdy: () => opieka.stan.serca >= 15 && !Object.keys(opieka.stan.kupione).length, miejsce: () => $("#otworz-sklep") },
     { id: "magia", gdy: () => zabawki.wolna && opieka.stan.serca >= 2, miejsce: () => $("#magia") },
     { id: "chomik", gdy: () => true, miejsce: uChomika(0.5) },
+    { id: "gosc", tryb: "ogladanie", gdy: () => gosc && !zamiana, miejsce: uChomika(0.4) },
     { id: "glaskanie", tryb: "blisko", gdy: () => true, miejsce: uChomika(0.4) },
   ],
 });

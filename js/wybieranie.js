@@ -98,5 +98,5 @@ export function noweWybieranie({ opieka, graj, zamien, adoptuj, etapZ, przygotuj
   function zwin() { rozwin(false); }
   guzik.onclick = () => { graj("klik"); rozwin(lista.hidden); };
   odswiez();
-  return { odswiez, zwin, prawyBrzeg: () => (lista.hidden ? 0 : lista.getBoundingClientRect().right) };
+  return { odswiez, zwin, licz, prawyBrzeg: () => (lista.hidden ? 0 : lista.getBoundingClientRect().right) };
 }

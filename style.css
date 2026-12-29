@@ -36,9 +36,9 @@ body.urzadzanie #glos{display:none}
 #zwierzeta .adoptuj strong{font-size:23px}
 #zwierzeta .adoptuj img{width:28px;height:28px}
 #zwierzeta .portrety .brak{background:linear-gradient(#d9d3d6,#b9b0b4);box-shadow:inset 0 -5px 0 #8a7f8488,0 0 0 3px #968a90;text-shadow:0 1px 2px #5a5054;animation:none}
-body.gosc :is(#potrzeby,#magia,#zabawki,#trociny,#otworz-sklep){visibility:hidden}
+body.oglada :is(#potrzeby,#magia,#zabawki,#trociny,#otworz-sklep,#pelny,#glos){visibility:hidden}
 .blisko #zwierzeta,.urzadzanie #zwierzeta{display:none}
-body:has(#zwierzeta .portrety:not([hidden])) :is(#raczka,.dymek){visibility:hidden}
+body:not(.oglada):has(#zwierzeta .portrety:not([hidden])) :is(#raczka,.dymek){visibility:hidden}
 /* gwiazdka: wyczarowuje zabawkę na chwilę */
 #magia{right:max(16px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:76px;height:76px;padding:9px;border-radius:50%}
 #magia img{transition:rotate .3s}
