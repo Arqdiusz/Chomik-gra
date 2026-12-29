@@ -1,15 +1,15 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI, malowanie } from "./gatunki.js?v=83";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=83";
-import { nowySen } from "./sen.js?v=83";
-import { SMAKOLYKI } from "./smakolyki.js?v=83";
-import { ZIARNA } from "./spizarnia.js?v=83";
-import { NA_ZIARENKO } from "./opieka.js?v=83";
-import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=83";
-import { KOPCE, listkiNaKolcach } from "./kopce.js?v=83";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=83";
-import { znajdzDroge, prosto } from "./drogi.js?v=83";
+import { GATUNKI, malowanie } from "./gatunki.js?v=84";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=84";
+import { nowySen } from "./sen.js?v=84";
+import { SMAKOLYKI } from "./smakolyki.js?v=84";
+import { ZIARNA } from "./spizarnia.js?v=84";
+import { NA_ZIARENKO } from "./opieka.js?v=84";
+import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=84";
+import { KOPCE, listkiNaKolcach } from "./kopce.js?v=84";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=84";
+import { znajdzDroge, prosto } from "./drogi.js?v=84";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -46,7 +46,8 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   let szukaZiarenka = false, szuk = null; // druga zabawa przy kopcu: szukanie ziarenka główką
   const kamera = new T.Vector3(0, 100, 200);
   const cel = new T.Vector2(), D = new T.Vector2(), p = new T.Vector3(0, 0, 8), bokS = new T.Vector3();
-  const poza = { siad: 0, krok: 0, mycie: 0, wech: 0, pije: 0, radosc: 0, kuli: 0, macha: 0, otrzep: 0, lot: 0, przechyl: 0, wygiecie: 0, goni: 0, skret: 0, drapie: 0, zwin: 0, spi: 0, siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0, galop: 0, ciag: 0, ziewa: 0, boczek: 0, kulka: 0, fikol: 0, trzyma: 0, zawrot: 0, gryzie: 0, przebiera: 0, worek: 0, wpycha: 0, nisko: 0, kolo: 0, wKole: 0, klebek: 0 };
+  const poza = { siad: 0, krok: 0, mycie: 0, wech: 0, pije: 0, radosc: 0, kuli: 0, macha: 0, otrzep: 0, lot: 0, przechyl: 0, wygiecie: 0, goni: 0, skret: 0, drapie: 0, zwin: 0, spi: 0, siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0, galop: 0, ciag: 0, ziewa: 0, boczek: 0, kulka: 0, fikol: 0, trzyma: 0, zawrot: 0, gryzie: 0, przebiera: 0, worek: 0, wpycha: 0, nisko: 0, kolo: 0, wKole: 0, klebek: 0, krzywi: 0 };
+  let krzywiZa = 2; // za ile sekund znów zmarszczy nosek nad starymi trocinami
   let smak = "slonecznik", ktorySmak = -1, obrotSmaku = 0;
   // przy skubaniu z pyszczka lecą okruszki i łupinki
   function okruszek(dt, ku, zostaje) {
@@ -1635,7 +1636,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     if (!skok && (miejsce === MIEJSCA.domek || miejsce === MIEJSCA.spizarnia) && !["spi", "chowa"].includes(stan)) wyskocz(() => nowyStan("siedzi", 3.5), true);
     const ku = {
       siad: +["siedzi", "myje", "pije", "je", "chomikuje"].includes(stan), krok: 0, mycie: +(stan === "myje"), wech: +(stan === "wacha"), pije: +(stan === "pije"),
-      radosc: +(radosc > 0), kuli: 0, macha: 0, otrzep: +(stan === "otrzep"), lot: 0, przechyl: 0, wygiecie: 0, goni: 0, skret: 0, drapie: 0, zwin: 0, spi: +(stan === "spi"), siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0, galop: 0, ciag: 0, ziewa: 0, boczek: 0, kulka: 0, fikol: 0, trzyma: 0, zawrot: 0, gryzie: 0, przebiera: 0, wpycha: 0, klebek: 0, nisko: +(stan === "spi"),
+      radosc: +(radosc > 0), kuli: 0, macha: 0, otrzep: +(stan === "otrzep"), lot: 0, przechyl: 0, wygiecie: 0, goni: 0, skret: 0, drapie: 0, zwin: 0, spi: +(stan === "spi"), siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0, galop: 0, ciag: 0, ziewa: 0, boczek: 0, kulka: 0, fikol: 0, trzyma: 0, zawrot: 0, gryzie: 0, przebiera: 0, wpycha: 0, klebek: 0, krzywi: 0, nisko: +(stan === "spi"),
       kolo: +(miejsce === MIEJSCA.kolowrotek || skok?.nowe === MIEJSCA.kolowrotek), wKole: +(stan === "biega"), // długi ogonek myszki idzie wtedy w górę
       worek: Math.sqrt(worek / 5), // policzki pełne ziarenek, aż do spiżarni
     };
@@ -1858,6 +1859,10 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       if (!postawa || (postawa.za -= dt) < 0) postawa = postawa?.co ? { co: null, za: los(1.5, 5) } : { co: Math.random() < 0.6 ? "czujny" : "wech", za: los(0.7, 1.8) };
       if (postawa.co && !radosc) ku[postawa.co] = 1;
     } else postawa = { co: null, za: los(0.8, 2.5) };
+    if (swiat.smrodek && !skok && !miejsce && (stan === "siedzi" || stan === "wacha")) {
+      if ((krzywiZa -= dt) < -1.7) krzywiZa = los(3, 6);
+      if (krzywiZa < 0) { ku.krzywi = 1; ku.wech = ku.czujny = 0; }
+    }
     for (const k in ku) poza[k] += (ku[k] - poza[k]) * Math.min(1, dt * (["lot", "kuli", "ped", "czujny", "gryzie", "klebek"].includes(k) ? 18 : k === "krok" ? 11 : k === "boczek" ? 4.5 : 7));
     // zerka na gracza, z bliska częściej
     const gracz = { bok: roznica(doKamery, r.y) - poza.skret, gora: Math.atan2(swiat.kamera.y - p.y - 15 * zw.skala, Math.hypot(swiat.kamera.x - p.x, swiat.kamera.z - p.z)), chec: blisko ? 0.55 : 0.25 };
@@ -1886,6 +1891,12 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       if (skok || miejsce || stan === "pije" || stan === "je" || worek) return; // najpierw kończy to, co robi, zabawka poczeka
       zw.ugnij(0.7);
       zacznijStan("podziwia");
+    },
+    // świeże trociny: daje nura do kopca, a jeśli czymś się zajmuje, to zaraz potem
+    swiezeTrociny() {
+      radosc = 1.6;
+      if (stan === "kopiec") return;
+      if (zajecie() || miejsce || skok || worek) { prosba = "kopiec"; prosbaOd = 0; } else zrob("kopiec", 1);
     },
     get wspina() { const c = skok?.droga[skok.i]; return c?.wychodzi ? "gora" : c?.zerka ? "zerka" : null; },
     get zajete() { return zajecie(); },

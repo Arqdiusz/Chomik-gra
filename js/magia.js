@@ -7,7 +7,7 @@ const BARWY = [0xffcf3f, 0xff86c0, 0xb48cff, 0x62d0ff, 0x8df0c0].map((k) => new 
 const OBLOKI = [0xffd3e8, 0xe6d8ff, 0xd3f0ff, 0xfff3cf, 0xffffff].map((k) => new T.Color(k));
 const los = (a, b) => a + Math.random() * (b - a), ktorys = (l) => l[Math.floor(Math.random() * l.length)];
 const { smoothstep, lerp } = T.MathUtils;
-const KROPKA = 0, ISKRA = 1, GWIAZDKA = 2, OBLOK = 3;
+export const KROPKA = 0, ISKRA = 1, GWIAZDKA = 2, OBLOK = 3;
 
 function gwiazda(x, r, R, n, obrot = -Math.PI / 2) {
   x.beginPath();
@@ -152,6 +152,7 @@ export function nowaMagia(scena) {
 
   return {
     get trwa() { return !!czar; },
+    pusc, // pojedyncza drobinka (używa jej też js/wymiana.js)
     // miejsce = { srodek, os (kierunek długiej osi), pol (połowa długości), k (skala), naZiemi (wysokość trocin) }
     // `zmiana(0..1)` podaje wielkość zabawki, `chwila()` woła się przy „puf!”
     zacznij(rodzaj, miejsce, zmiana, chwila, koniec) {

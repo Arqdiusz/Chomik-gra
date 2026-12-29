@@ -2,11 +2,11 @@
 // łapki stawiane na ziemi i drobne ruchy (oddech, uszy, wąsy, rozglądanie się).
 // Wygląd bierze z opisu w gatunki.js. Przód to +z, ziemia to y = 0.
 import * as T from "../vendor/three.min.js";
-import { skoraMat, warstwy } from "./futerko.js?v=83";
-import { noweZycie } from "./zycie.js?v=83";
-import { zbudujBryle, maluj, stawyBryly } from "./bryla.js?v=83";
-import { zrobKolce, zrobKlebek } from "./kolce.js?v=83";
-import { nadgryziony, kesNaGryzy, wymiary, szerokosc, material as smakMat } from "./smakolyki.js?v=83";
+import { skoraMat, warstwy } from "./futerko.js?v=84";
+import { noweZycie } from "./zycie.js?v=84";
+import { zbudujBryle, maluj, stawyBryly } from "./bryla.js?v=84";
+import { zrobKolce, zrobKlebek } from "./kolce.js?v=84";
+import { nadgryziony, kesNaGryzy, wymiary, szerokosc, material as smakMat } from "./smakolyki.js?v=84";
 
 const OKO = 0x2b1a1c, SUS = 0.75; // o tyle dłuższy jest krok w galopie
 const { smoothstep, lerp, clamp } = T.MathUtils;
@@ -671,7 +671,7 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
   // klebek = jeż zwija się cały w kulkę: pyszczek i łapki chowa do środka, widać same kolce
   function poza({ t = 0, siad = 0, krok = 0, faza = 0, mycie = 0, wech = 0, pije = 0, radosc = 0, kuli = 0, macha = 0, otrzep = 0,
     zakret = 0, lot = 0, przechyl = 0, wygiecie = 0, goni = 0, skret = 0, drapie = 0, zwin = 0, spi = 0, siega = 0, je = 0, kes = 0, policzki = 0,
-    czujny = 0, ped = 0, gracz = null, smutek = 0, czapka = 0, smak = "groszek", gryzie = je, przebiera = 0, obrotSmaku = 0, galop = 0, ciag = 0, ziewa = 0, boczek = 0, kulka = 0, fikol = 0, trzyma = 0, zawrot = 0, wspin = null, worek = 0, wpycha = 0, nisko = 0, klebek = 0, kolo = 0, wKole = 0, promienKola = 0 }, dt = 0) {
+    czujny = 0, ped = 0, gracz = null, smutek = 0, czapka = 0, smak = "groszek", gryzie = je, przebiera = 0, obrotSmaku = 0, galop = 0, ciag = 0, ziewa = 0, boczek = 0, kulka = 0, fikol = 0, trzyma = 0, zawrot = 0, wspin = null, worek = 0, wpycha = 0, nisko = 0, klebek = 0, kolo = 0, wKole = 0, promienKola = 0, krzywi = 0 }, dt = 0) {
     for (const k of kolce) k.morphTargetInfluences[0] = Math.max(spi * 0.5, nisko * 0.25, smoothstep(-Math.cos(przechyl), -0.4, 0.6)); // w wejściu do domku, we śnie (tu do połowy, bo prześwitywałby kark) i na pleckach kładzie kolce po sobie
     if (klebus) {
       kulka = Math.max(kulka, Math.min(1, klebek * 1.5));
@@ -720,9 +720,9 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
     // w galopie główka jest niżej i dalej z przodu, na równi z grzbietem
     glowa.position.set(0, lerp(gy, sy, siad) - spi * 1.5 * NISKO - galop * 1.5 - ciag * 0.6, lerp(gz, sz, siad) - SZYJA + galop * 1.1 + ciag * 0.6);
     glowa.rotation.set(
-      (0.58 + 0.12 * czujny) * siad - ziewa * 0.42 - ciag * 0.15 + bok * (0.14 + sin(t * 24) * 0.05) + ped * 0.12 + gX + wech * (0.18 + sin(t * 13) * 0.06) + mycie * (0.18 + sin(t * 9) * 0.12) + pije * sin(t * 12) * 0.05 - sin(faza * 2 + 1.6) * 0.05 * krok * (1 - galop) + lot * 0.2 + macha * 0.25 + je * 0.06 + gryzie * (0.08 + sin(t * 30) * 0.04) - siega * 0.1 - spi * 0.22 + smutek * 0.34,
+      (0.58 + 0.12 * czujny) * siad - ziewa * 0.42 - ciag * 0.15 + bok * (0.14 + sin(t * 24) * 0.05) + ped * 0.12 + gX + wech * (0.18 + sin(t * 13) * 0.06) + mycie * (0.18 + sin(t * 9) * 0.12) + pije * sin(t * 12) * 0.05 - sin(faza * 2 + 1.6) * 0.05 * krok * (1 - galop) + lot * 0.2 + macha * 0.25 + je * 0.06 + gryzie * (0.08 + sin(t * 30) * 0.04) - siega * 0.1 - spi * 0.22 + smutek * 0.34 - krzywi * 0.16,
       gY * 0.55 + mycie * sin(t * 2.2) * 0.2,
-      mycie * sin(t * 4.5) * 0.2 + radosc * sin(t * 8) * 0.13 - gY * 0.12 + gZ + boczek * 0.3 - drz * 0.25 - drapie * 0.3 + skrob * 0.05);
+      mycie * sin(t * 4.5) * 0.2 + radosc * sin(t * 8) * 0.13 - gY * 0.12 + gZ + boczek * 0.3 - drz * 0.25 - drapie * 0.3 + skrob * 0.05 + krzywi * sin(t * 15) * 0.09);
 
     if (bryla) { // do mycia i jedzenia chyli główkę do łapek
       glowa.rotation.x += mycie * 0.3 + je * 0.06;
@@ -900,7 +900,7 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
     uszy.forEach((u, i) => {
       const { kier, drga } = zy.ucho(i), s = i ? 1 : -1;
       // nasłuchując stawia uszy, w biegu i we śnie kładzie je po sobie
-      u.rotation.x = -0.1 + klap + drga * 0.3 - wech * 0.1 + czujny * 0.16 - krok * 0.22 - galop * 0.2 - ziewa * 0.22 - spi * 0.3 - smutek * 0.7;
+      u.rotation.x = -0.1 + klap + drga * 0.3 - wech * 0.1 + czujny * 0.16 - krok * 0.22 - galop * 0.2 - ziewa * 0.22 - spi * 0.3 - smutek * 0.7 - krzywi * 0.4;
       if (!zlozone) u.rotation.x -= plasko * 1.1; // kładzie uszka płasko na karku
       u.rotation.y = s * ((g.uszy.obrot ?? 0.35) + kier - czujny * 0.2);
       u.rotation.z = -s * (g.uszy.pochyl - czujny * 0.14 + spi * 0.18);
@@ -911,9 +911,9 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
       }
     });
     wasy.forEach(([w, z, s], i) => (w.rotation.z = z + s * (zy.was * (0.09 + (i % 3) * 0.02) + zy.niuch * 0.06)));
-    nos.scale.x = nosR[0] * (1 + zy.nos * 0.09);
-    nos.scale.y = nosR[1] * (1 - zy.nos * 0.07);
-    nos.position.y = nosY + (bryla ? gryzie * sin(t * 30) * 0.06 : 0) + zy.nos * 0.1 + zy.niuch * 0.06;
+    nos.scale.x = nosR[0] * (1 + zy.nos * 0.09 + krzywi * 0.3);
+    nos.scale.y = nosR[1] * (1 - zy.nos * 0.07 - krzywi * 0.25);
+    nos.position.y = nosY + (bryla ? gryzie * sin(t * 30) * 0.06 : 0) + zy.nos * 0.1 + zy.niuch * 0.06 + krzywi * (0.16 + sin(t * 22) * 0.07); // krzywi: marszczy nosek
     const og = spr.ogon.do(-zk * 0.8, dt);
     ulozOgonek(t, { siad, krok, spi, wychyl: og, radosc, lot, kolo, wKole, promienKola, goni });
     ogon.forEach((o, i) => {
@@ -925,7 +925,7 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
     for (const o of galki) o.rotation.set(zy.oko.x, zy.oko.y, 0);
     const wesole = Math.max(radosc, mycie, macha, otrzep, drap, bryla ? 0 : je) > 0.5; // żywy chomik je z otwartymi oczami
     const zamkniete = spi > 0.5 || ziewa > 0.45 || bok > 0.6;
-    const zamk = wesole || zamkniete ? 1 : Math.max(1 - zy.powieka, smutek * 0.4, ziewa);
+    const zamk = wesole || zamkniete ? 1 : Math.max(1 - zy.powieka, smutek * 0.4, ziewa, krzywi * 0.6);
     for (const [o, k, s] of powieki) {
       o.rotation.x = k > 0 ? lerp(-1.15, 0.78, zamk) : lerp(1.45, 0.8, zamk);
       o.rotation.z = k > 0 && !wesole ? -s * smutek * 0.5 * (1 - smoothstep(zamk, 0.6, 0.95)) : 0; // smutne powieki opadają na zewnątrz

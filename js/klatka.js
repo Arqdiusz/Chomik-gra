@@ -1,11 +1,11 @@
 // Sceneria: łąka z drzewami i krzakami, kolorowa kuweta, trociny z kopcem,
 // domek (domki.js) i poidełko. Resztę ustawia dodatki.js.
-import { KOPCE, PROFILE, przebierz } from "./kopce.js?v=83";
+import { KOPCE, PROFILE, przebierz } from "./kopce.js?v=84";
 import * as T from "../vendor/three.min.js";
-import { DOMKI } from "./domki.js?v=83";
-import { zbudujDodatki, KUWETA, MISKA } from "./dodatki.js?v=83";
-import { wiele } from "./dodatki/pomoc.js?v=83";
-import { TROCINY } from "./dodatki/trociny.js?v=83";
+import { DOMKI } from "./domki.js?v=84";
+import { zbudujDodatki, KUWETA, MISKA } from "./dodatki.js?v=84";
+import { wiele } from "./dodatki/pomoc.js?v=84";
+import { TROCINY } from "./dodatki/trociny.js?v=84";
 
 export const POL = 96, GLEB = 56; // połowa szerokości i głębokości wybiegu
 export const POIDLO = { x: POL - 1, z: 4 };
@@ -13,7 +13,7 @@ export const PRZESZKODY = [ // x, z, promień
   [-68, -34, 19], [62, -41, 16], [-6, 43, 10], [-74, 34, 15], [60, 28, 17],
 ];
 export const KOPIEC = { x: -4, z: -26, r: 20, h: 13, rodzaj: "trociny" }; // górka trocin; wędruje, gdy zwierzątko jest w środku, i rośnie razem z nim
-export { KUWETA, WANIENKA, KOLO, DOMEK } from "./dodatki.js?v=83";
+export { KUWETA, WANIENKA, KOLO, DOMEK } from "./dodatki.js?v=84";
 export const BARWY_TROCIN = { ...TROCINY.naturalne[1] }; // kolory aktualnie wsypanych trocin
 // wysokość trocin w danym miejscu
 export function wys(x, z) {
@@ -173,7 +173,8 @@ export function zbudujKlatke(scena) {
     uloz(i);
   }
   sciolka.setAttribute("color", kolory);
-  dodaj(sciolka, mat(0xffffff, { vertexColors: true, roughness: 1 }), 0, 0, 0, scena).frustumCulled = false;
+  const podsciolka = dodaj(sciolka, mat(0xffffff, { vertexColors: true, roughness: 1 }), 0, 0, 0, scena);
+  podsciolka.frustumCulled = false;
 
   // pierwsze NA_KOPCU płatków jedzie razem z kopcem, reszta leży i tylko się na nim unosi
   const PLATKI = 1500, NA_KOPCU = 340, platki = new T.InstancedMesh(new T.SphereGeometry(1, 7, 4), mat(0xffffff), PLATKI), o = new T.Object3D(), opis = [];
@@ -329,7 +330,7 @@ export function zbudujKlatke(scena) {
   const zaslony = [];
   const dodatki = zbudujDodatki({ scena, PRZESZKODY, zaslony, las, kolorTrocin, postawDomek });
   const miska = { ...MISKA, ustawPoziom: dodatki.ustawKarme };
-  return { poidelko, miska, zaslony, toaleta: dodatki.toaleta, kolowrotek: dodatki.kolowrotek, kratka, przesunKopiec, ustawKopiec, cienPrzyRzeczach, postawDomek, dodatki };
+  return { poidelko, miska, zaslony, toaleta: dodatki.toaleta, kolowrotek: dodatki.kolowrotek, kratka, przesunKopiec, ustawKopiec, cienPrzyRzeczach, postawDomek, dodatki, trociny: { sciolka: podsciolka, platki } };
 }
 
 // Drzewa, krzaki, pagórki i chmurki dookoła klatki.

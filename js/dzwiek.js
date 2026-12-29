@@ -1,6 +1,6 @@
 // Dźwięki rysowane w locie (Web Audio, bez plików), lekka wibracja i przycisk wyciszenia.
 // Nowy dźwięk = nowy wpis w DZWIEKI.
-import { adresIkony } from "./ikony.js?v=83";
+import { adresIkony } from "./ikony.js?v=84";
 
 const KLUCZ = "chomik-cisza";
 let ac = null, wyjscie = null, szum = null, cisza = false;
@@ -76,6 +76,7 @@ const DZWIEKI = {
   puf: () => { szelest(500, 2600, 0.35, 0.22); [2093, 2637, 3136, 3951].forEach((f, i) => ton(f, f, 0.45, 0.06, 0.06 + i * 0.05)); },
   dzwonek: () => { const k = los(0.96, 1.05); for (let i = 0; i < 3; i++) { ton(2350 * k, 2340 * k, 0.3, 0.1 / (i + 1), i * 0.07); ton(3890 * k, 3880 * k, 0.18, 0.05 / (i + 1), i * 0.07); } }, // piłeczka
   dzyn: () => { const k = los(0.95, 1.08); ton(2350 * k, 2340 * k, 0.16, 0.035); ton(3890 * k, 3880 * k, 0.1, 0.015); },
+  swiezo: () => [1568, 2093, 3136].forEach((f, i) => ton(f, f * 0.998, 0.9, 0.13 / (i + 1), i * 0.03)), // jedno czyste „dzyń!” po wymianie trocin
   nie: () => { ton(330, 290, 0.14, 0.2, 0, "triangle"); ton(290, 250, 0.18, 0.2, 0.15, "triangle"); },
 };
 
