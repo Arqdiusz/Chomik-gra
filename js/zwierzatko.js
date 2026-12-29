@@ -615,7 +615,7 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
       const u = (i + 1) / n;
       const zakret = 0.05 + spokoj * 0.24 + spi * 0.1 - wychyl * 0.16; // siedząc, owija ogonek na bok
       kat += zakret * smoothstep(u, 0, 0.35) + Math.sin(t * (1.7 + krok * 6) - i * 0.75) * (0.1 + krok * 0.05 + radosc * 0.08) * (1 - spi * 0.85);
-      const ziemia = lerp(y0, 0.5, smoothstep(u, 0, 0.5 - siad * 0.25)) + (1 - spi) * 2.6 * smoothstep(u, 0.62, 1) * (1 - siad * 0.85);
+      const ziemia = lerp(y0, 1.5, smoothstep(u, 0, 0.5 - siad * 0.25)) + (1 - spi) * 2.6 * smoothstep(u, 0.62, 1) * (1 - siad * 0.85);
       const wGore = y0 + Math.sin(u * 2.6) * 2.2 + Math.sin(t * 7 - i * 0.6) * 0.35;
       const y = lerp(ziemia, wGore, Math.max(krok * 0.75, Math.min(1, Math.abs(lot))));
       const dy = clamp((y - koniec.y) / dl, -0.72, 0.72), plasko = Math.sqrt(1 - dy * dy);

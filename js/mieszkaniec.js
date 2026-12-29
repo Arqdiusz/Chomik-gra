@@ -204,7 +204,6 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       zw.grupa.traverse((o) => { kosci ??= o.skeleton?.bones; });
       if (!kosci) return;
       listki = listkiNaKolcach();
-      listki.position.set(0, 10.4, 0.5);
       kosci[1].add(listki); // staw piersi
     }
     zListkami = Math.max(0, zListkami - dt);

@@ -16,7 +16,7 @@ export const PROFILE = {
 export const KOPCE = {
   trociny: { r: 31, h: 20, wedruje: true },
   gniazdko: { r: 27, h: 17, dol: 0xcf9fa8, gora: 0xf3d9d2, glowka: 4 },
-  liscie: { r: 31, h: 19, dol: 0x9c5a2c, gora: 0xc97a35, wedruje: true },
+  liscie: { r: 31, h: 19, dol: 0xb8672e, gora: 0xdb8c3e, wedruje: true },
 };
 
 // płaski kształt wzdłuż osi z: `szer(u)` to połowa szerokości, środek jest zagięty i ciemniejszy jak nerw liścia
@@ -134,7 +134,7 @@ export function przebierz(rodzaj, scena) {
   const o = new T.Object3D(), N = new T.Vector3(), Y = new T.Vector3(0, 1, 0), obrot = new T.Quaternion(), e = new T.Euler();
   // leżące: miejsce w promieniach kopca, żeby jechały razem z nim
   const lezace = ksztalty.map((g) => {
-    const ile = liscie ? 210 : 70, m = siatka(g, ile);
+    const ile = liscie ? 290 : 70, m = siatka(g, ile);
     return [m, Array.from({ length: ile }, () => {
       const a = los(0, 6.28), d = liscie ? (Math.random() < 0.12 ? los(0.95, 1.25) : Math.sqrt(Math.random()) * 0.97) : (Math.random() < 0.2 ? los(1, 1.2) : los(0.35, 1));
       return { x: Math.sin(a) * d, z: (Math.cos(a) * d) / 1.15, d, wyzej: liscie ? los(0.1, 1) : los(0.5, 1.2), q: new T.Quaternion().setFromEuler(e.set(los(-0.5, 0.5), los(0, 6.28), los(-0.5, 0.5))), s: liscie ? los(1.7, 2.7) : los(0.9, 1.5) };
@@ -211,13 +211,14 @@ export function przebierz(rodzaj, scena) {
   };
 }
 
-// Listki, które zostają jeżowi na kolcach po wyjściu z kupki (jednostki zwierzątka, środek = grzbiet nad stawem piersi).
+// Listki, które zostają jeżowi na kolcach po wyjściu z kupki (jednostki zwierzątka, środek = staw piersi).
 export function listkiNaKolcach() {
   const g = new T.Group();
-  [[klon(), 0xe9793a, [1.6, 0.6, -2.6], [0.35, 0.7, -0.3], 3.1], [dab(), 0xf6c750, [-2.6, 0, -5.4], [-0.25, 2.2, 0.45], 2.7], [brzoza(), 0xd9553c, [2.4, -0.4, -7.6], [-0.3, 4.1, -0.5], 2.4]].forEach(([geo, kolor, m, r, s]) => {
+  // kształt, kolor, kąt od środka grzbietu na bok, odległość od osi ciałka, przód/tył, obrót listka, wielkość
+  [[klon(), 0xe9793a, 0.62, 11.3, -1, 0.5, 3.4], [dab(), 0xf6c750, -0.72, 11.3, -3, 2.4, 3.2], [brzoza(), 0xd9553c, 0.95, 10.6, -8.5, 3.6, 2.8], [klon(), 0xf2a43c, -0.3, 11.6, -7.5, 4.2, 2.6]].forEach(([geo, kolor, kat, R, z, obrot, s]) => {
     const l = new T.Mesh(geo, matowy({ color: kolor }));
-    l.position.set(...m);
-    l.rotation.set(...r);
+    l.position.set(Math.sin(kat) * R, Math.cos(kat) * R + 1, z);
+    l.quaternion.setFromEuler(new T.Euler(-0.12, 0, -kat)).multiply(new T.Quaternion().setFromEuler(new T.Euler(0, obrot, 0)));
     l.scale.setScalar(s);
     l.castShadow = true;
     g.add(l);

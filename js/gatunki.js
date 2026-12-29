@@ -233,8 +233,11 @@ const szczurek = {
 // Biała myszka (propozycja, podgląd: ?zwierze=bialaMyszka): ta sama jedna bryła i te same ruchy co chomik,
 // ale smukła, z ostrym noskiem, dużymi okrągłymi uszami i długim różowym ogonkiem, który jest częścią skóry.
 const BIEL = { futro: new T.Color(0xf6f1f0), cien: new T.Color(0xe3dbe4), roz: new T.Color(0xf7a9b1), buzia: new T.Color(0xb04a58), ucho: new T.Color(0xf6ebeb), srodekUcha: new T.Color(0xf9a9b4) };
-const cialkoMyszki = {
-  plik: "myszka",
+// `d` skraca pyszczek maluszkowi, `barwy` nadpisują BIEL, `inne` to wpisy zmieniające kształt młodszych etapów
+const cialkoMyszki = (plik, d = 0, barwy = {}, inne = {}) => {
+  const B = { ...BIEL, ...barwy };
+  return {
+  plik,
   stawyZ: [-4, 2.4, 6],
   zakres: [[-10.8, -0.6, -34.6], [10.8, 24.6, 16.8]],
   tulow: [[[0, 7.2, -4.4], [5.5, 5.5, 6]], [[0, 7.5, 0], [4.7, 5, 5]], [[0, 7.6, 3.6], [4.1, 4.7, 4.4]], [[0, 10.8, 3.2], [3.3, 3.5, 4]]],
@@ -242,10 +245,10 @@ const cialkoMyszki = {
   czaszka: [[0, 14, 6.6], [5, 4.8, 4.8]],
   czub: null,
   policzek: [[2.7, 11.9, 7.6], [2.7, 2.4, 3.5]],
-  pyszczek: [[[0, 12.1, 10.6], [2.5, 2.1, 3]], [[0, 11.7, 12.7], [1.5, 1.3, 1.9]]],
-  zuchwa: { zawias: [0, 11, 8.4], kat: 0.5, bryly: [[[0, 10.35, 11.2], [1.5, 0.95, 1.75]]], jama: [[0, 10.35, 11.2], [1.05, 0.55, 2.3], 0.22], srodek: (z) => 10.35 - (z - 11.2) * 0.22, max: 1.05 },
-  zabki: [0, 10.55, 13.1],
-  poduszeczka: [[0.75, 11.25, 13], [1.1, 0.95, 1.15]],
+  pyszczek: [[[0, 12.1, 10.6 - d * 0.6], [2.5 + d * 0.25, 2.1 + d * 0.2, 3]], [[0, 11.7, 12.7 - d], [1.5 + d * 0.15, 1.3, 1.9]]],
+  zuchwa: { zawias: [0, 11, 8.4], kat: 0.5, bryly: [[[0, 10.35, 11.2 - d], [1.5, 0.95, 1.75]]], jama: [[0, 10.35, 11.2 - d], [1.05, 0.55, 2.3], 0.22], srodek: (z) => 10.35 - (z - 11.2 + d) * 0.22, max: 1.05 },
+  zabki: [0, 10.55, 13.1 - d],
+  poduszeczka: [[0.75, 11.25, 13 - d], [1.1, 0.95, 1.15]],
   bark: [3.5, 7.4, 3.8], lokiec: [3.7, 4.3, 3.6], nadgarstek: [3.2, 1.7, 5], dlon: [3.1, 0.6, 5.7], grubosc: [2.1, 1.4, 0.75],
   biodro: [3.8, 6.2, -5.2], kolano: [4.6, 4, -1.2], kostka: [4.7, 1.5, -5], stopa: [4.8, 0.75, -3.4],
   ogon: [[0, 5.6, -9.2], [0, 5.6, -33.4], 1.15, 0.4],
@@ -253,25 +256,26 @@ const cialkoMyszki = {
   faldy: 0.55, // na białej skórze cień w fałdkach musi być delikatniejszy
   ucho: { srodek: [5.6, 19, 5], r: [3.7, 3.9], obrot: [-0.12, 0.35, -0.55] },
   kolor(c, x, y, z, czesc, glebia, gl) {
-    c.copy(BIEL.futro);
-    if (czesc === "jama") return plynnie(c.copy(BIEL.buzia), BIEL.roz, smoothstep(z, 12.2, 13.1) * 0.6);
+    c.copy(B.futro);
+    if (czesc === "jama") return plynnie(c.copy(B.buzia), B.roz, smoothstep(z, 12.2 - d, 13.1 - d) * 0.6);
     const srodekUcha = smoothstep(-glebia, -0.35, -0.1); // glebia jest znana tylko w uszach
-    if (czesc === "ucho") return plynnie(c.copy(BIEL.ucho), BIEL.srodekUcha, srodekUcha);
-    if (czesc === "ogon") return plynnie(c, BIEL.roz, smoothstep(-z, 9.6, 12));
-    plynnie(c, BIEL.cien, 0.5 * smoothstep(y, 8, 13) * (1 - smoothstep(z, 1, 6)) * (1 - gl)); // chłodniejszy grzbiet
+    if (czesc === "ucho") return plynnie(c.copy(B.ucho), B.srodekUcha, srodekUcha);
+    if (czesc === "ogon") return plynnie(c, B.roz, smoothstep(-z, 9.6, 12));
+    plynnie(c, B.cien, 0.5 * smoothstep(y, 8, 13) * (1 - smoothstep(z, 1, 6)) * (1 - gl)); // chłodniejszy grzbiet
     // różowe łapki przechodzą łagodnie w białe nóżki
     const przyStopie = 1 - smoothstep(Math.hypot(Math.abs(x) - 4.8, (z + 3.4) / 2), 1.5, 2.2);
-    plynnie(c, BIEL.roz, smoothstep(-y, -2.3, -1.3) * (czesc === "ramie" || czesc === "dlon" || czesc === "stopa" ? 1 : przyStopie));
-    plynnie(c, BIEL.roz, 0.3 * plamka((Math.abs(x) - 3.9) / 1.5, (y - 11.8) / 1.2) * smoothstep(z, 7, 9)); // rumiane policzki
+    plynnie(c, B.roz, smoothstep(-y, -2.3, -1.3) * (czesc === "ramie" || czesc === "dlon" || czesc === "stopa" ? 1 : przyStopie));
+    plynnie(c, B.roz, 0.3 * plamka((Math.abs(x) - 3.9) / 1.5, (y - 11.8) / 1.2) * smoothstep(z, 7, 9)); // rumiane policzki
     return c;
   },
+  ...inne };
 };
 const bialaMyszka = {
   nazwy: ["Myszątko", "Mała myszka", "Biała myszka"],
   kopiec: "gniazdko",
   skala: [0.4, 0.5, 0.6],
   glowaSkala: [1.2, 1.08, 1],
-  bryla: cialkoMyszki,
+  bryla: cialkoMyszki("myszka"),
   powieki: 0xf1e6e8,
   polysk: 0xffffff,
   futro: [0xf6f1f0, 0xf6f1f0, 0xf6f1f0],
@@ -299,6 +303,36 @@ const bialaMyszka = {
   krok: 9.4,
   predkosc: [20, 24, 27],
   obrys: [[-3.6, 6.4], [6.6, 6.4]],
+  etapy: [
+    { // myszątko: pękaty, różowawy, wielka główka z krótkim noskiem, małe uszka i krótki ogonek
+      bryla: cialkoMyszki("myszka-0", 1.3, { futro: new T.Color(0xf9e9e6), cien: new T.Color(0xf3d3d3), ucho: new T.Color(0xf8dcdc) }, {
+        tulow: [[[0, 7.2, -3.6], [5.8, 5.6, 5.6]], [[0, 7.4, 0.2], [5.2, 5.2, 4.9]], [[0, 7.6, 3.4], [4.5, 4.8, 4.2]], [[0, 10.8, 3.4], [3.8, 3.6, 4]]],
+        czaszka: [[0, 14, 6.4], [5.4, 5, 5]],
+        policzek: [[2.9, 11.8, 7.4], [3, 2.6, 3.4]],
+        grubosc: [2.15, 1.6, 0.85],
+        ogon: [[0, 5.6, -8.4], [0, 5.6, -22], 1.2, 0.5],
+        ucho: { srodek: [5.2, 18.1, 5], r: [2.35, 2.45], obrot: [-0.12, 0.4, -0.6] },
+      }),
+      glowaSkala: [1.22, 1.08, 1],
+      pyszczekDl: -1.3,
+      powieki: 0xf6dcda,
+      oczy: { kier: [0.72, 0.24, 1], r: 1.45, wglab: 0.45, teczowka: 0x4a2636, obwodka: 0x8a5a68 },
+      wasy: 3.6,
+      krok: 8.2,
+    },
+    { // podrostek: smukła, za duże uszy, rozczochrana grzywka i długi, cienki ogonek
+      bryla: cialkoMyszki("myszka-1", 0.4, {}, {
+        tulow: [[[0, 7.3, -4.4], [4.9, 5, 5.8]], [[0, 7.6, 0], [4.1, 4.5, 5]], [[0, 7.7, 3.6], [3.7, 4.3, 4.3]], [[0, 10.8, 3.2], [3, 3.2, 3.9]]],
+        czub: [[[-0.9, 18, 7.2], [0.3, 20.4, 7.6], 0.85, 0.24], [[0.2, 18, 7.8], [1.9, 19.8, 8.6], 0.85, 0.24], [[-0.9, 18, 6.4], [-1.6, 19.7, 5.8], 0.75, 0.22]],
+        ogon: [[0, 5.6, -9], [0, 5.6, -33.4], 0.95, 0.34],
+        ucho: { srodek: [5.8, 19.5, 5], r: [4.1, 4.4], obrot: [-0.12, 0.35, -0.6] },
+      }),
+      pyszczekDl: -0.4,
+      oczy: { kier: [0.73, 0.28, 1], r: 1.38, wglab: 0.45, teczowka: 0x4a2636, obwodka: 0x8a5a68 },
+      uszy: { kier: [0.9, 0.9, -0.3], r: [4.1, 4.4], pochyl: 0.62, obrot: 0.35, sklad: { ku: [0.42, -0.42, -0.8], roz: [-0.8, -0.6, 0.1], zwez: 0.76 } },
+      krok: 9,
+    },
+  ],
 };
 
 // Miejsce na próby wyglądu chomika, zanim trafią do gry (instrukcja: AGENTS.md). Podgląd obok obecnego: podglad.html, w grze: ?zwierze=proba.
