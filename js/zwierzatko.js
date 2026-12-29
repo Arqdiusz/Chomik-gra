@@ -674,7 +674,7 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
     czujny = 0, ped = 0, gracz = null, smutek = 0, czapka = 0, smak = "groszek", gryzie = je, przebiera = 0, obrotSmaku = 0, galop = 0, ciag = 0, ziewa = 0, boczek = 0, kulka = 0, fikol = 0, trzyma = 0, zawrot = 0, wspin = null, worek = 0, wpycha = 0, nisko = 0, klebek = 0, kolo = 0, wKole = 0, promienKola = 0 }, dt = 0) {
     for (const k of kolce) k.morphTargetInfluences[0] = Math.max(spi * 0.5, nisko * 0.25, smoothstep(-Math.cos(przechyl), -0.4, 0.6)); // w wejściu do domku, we śnie (tu do połowy, bo prześwitywałby kark) i na pleckach kładzie kolce po sobie
     if (klebus) {
-      kulka = Math.max(kulka, Math.min(1, klebek * 2));
+      kulka = Math.max(kulka, Math.min(1, klebek * 1.5));
       klebus.visible = klebek > 0.5;
       if (klebus.visible && !klebus.children.length) zwinSie();
       cialo.visible = !klebus.visible;
@@ -984,7 +984,7 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
   grupa.updateMatrixWorld(true);
   const pyszczek = jezyk.getWorldPosition(v3());
   return {
-    grupa, poza, pyszczek, skala, naKolce: g.kolce ? 3.2 : 0, // o tyle dalej od bieżni kładzie się na pleckach
+    grupa, poza, pyszczek, skala, zwijaSie: !!g.klebek, naKolce: g.kolce ? 3.2 : 0, // o tyle dalej od bieżni kładzie się na pleckach
     wysokosc: 25 * skala, obrys: g.obrys ?? [[-4, 7.5], [11.5, 7.5]],
     // włoski rysowane tylko z bliska: 0 = wcale, 1 = wszystkie warstwy
     puszek(ile) {

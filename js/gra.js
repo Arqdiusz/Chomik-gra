@@ -514,10 +514,11 @@ function glaszcz() {
   nagroda(opieka.poglaszcz(), p.x, pupil.gruntY() + zw.wysokosc, p.z);
 }
 function laskocz() {
-  pupil.laskotki();
+  const co = pupil.laskotki();
   graj("pisk");
   drgnij(30);
   pomoce.zrobione("glaskanie");
+  if (co === "klebek") return; // jeż się wystraszył: serduszka dopiero za głaskanie
   serduszko(1);
   serduszko(2);
 }
