@@ -1,30 +1,33 @@
 // Zabawki na chwilę: kiedy i gdzie się pojawiają, jak długo czekają i jak się ruszają. Modele: js/dodatki/zabawki.js,
 // czary: js/magia.js, a jak chomik się nimi bawi: `TRASY` w js/mieszkaniec.js.
 import * as T from "../vendor/three.min.js";
-import { ZABAWKI, WLOT, WAZKA, MOSTEK, ZJAZD, luk, rynna } from "./dodatki/zabawki.js?v=60";
-import { nowaMagia } from "./magia.js?v=60";
-import { wys, POL, GLEB, PRZESZKODY, KOPIEC } from "./klatka.js?v=60";
+import { ZABAWKI, WLOT, WAZKA, MOSTEK, ZJAZD, PILKA, luk, rynna } from "./dodatki/zabawki.js?v=61";
+import { nowaMagia } from "./magia.js?v=61";
+import { wys, POL, GLEB, PRZESZKODY, KOPIEC } from "./klatka.js?v=61";
+import { znajdzDroge } from "./drogi.js?v=61";
 
 const CZEKA = 45; // po tylu sekundach bez zabawy znika sama
 // ile miejsca od innych rzeczy i czy ma być wolne przejście z obu stron; ciaśniej dopiero wtedy, gdy inaczej się nie da
 const LUZ = [[15, true], [11, true], [8, true], [15], [11], [8], [5, true], [5], [2]];
 const los = (a, b) => a + Math.random() * (b - a);
 
-export function noweZabawki(scena, { przyPufie, przyKoncu, przesunKopiec } = {}) {
+export function noweZabawki(scena, { przyPufie, przyKoncu, przyDzwonku, przesunKopiec } = {}) {
   const magia = nowaMagia(scena), omijane = [], modele = {};
   let model = null, jest = null, faza = "nie ma", czas = 0, widac = 1, ostatnia = null, policzone = false;
   // ruch części: kat i vkat (huśtawka, równoważnia), ugiecie (mostek); ciezar: gdzie na zabawce stoi chomik (null = nikogo)
-  const stan = { kat: 0, vkat: 0, ugiecie: 0, vug: 0, ciezar: null, strona: 1, rozbuja: false, hamuje: false, balans: false, rozsyp: 0 }; // rozsyp: 1 = kopiec rozsypany po zjeździe
+  const stan = { kat: 0, vkat: 0, ugiecie: 0, vug: 0, ciezar: null, strona: 1, rozbuja: false, hamuje: false, balans: false, rozsyp: 0, vx: 0, vz: 0, hop: 0, vhop: 0 }; // rozsyp: 1 = kopiec rozsypany po zjeździe; vx, vz: toczenie piłeczki, hop: podskok
   let kopiec = null, rozsypany = 0; // kopiec: gdzie ma stać, dopóki jest zjeżdżalnia
 
   // u: wzdłuż zabawki, b: w bok; w jednostkach zwierzątka
   const punkt = (m, u, b = 0) => [m.x + (m.ox * u - m.oz * b) * m.k, m.z + (m.oz * u + m.ox * b) * m.k];
   const wolne = ([x, z], r) => Math.abs(x) < POL - r && Math.abs(z) < GLEB - r && PRZESZKODY.every(([a, b, R]) => Math.hypot(x - a, z - b) > R + r);
   const kola = ({ pol, szer }) => { const d = Math.max(0, pol + 3 - szer), n = Math.max(1, Math.ceil(d / 6)); return d < 2 ? [0] : Array.from({ length: n * 2 + 1 }, (_, i) => ((i - n) / n) * d); };
+  // Czy chomik dojdzie do wlotu po stronie s, gdy zabawka już tu stanie?
+  const dojdzie = (m, kto, s) => { const Z = ZABAWKI[m.rodzaj]; return !!znajdzDroge(kto.x, kto.z, ...punkt(m, s * (Z.pol + WLOT)), 10 * m.k, kola(Z).map((u) => [...punkt(m, u), Z.szer * m.k])); };
   // Losowe miejsce z dala od rzeczy, kopca i chomika; przed zabawką i za nią musi być miejsce dla chomika.
   function znajdzMiejsce(rodzaj, kto, k, sama) {
     const Z = ZABAWKI[rodzaj], srodki = kola(Z);
-    for (const [luz, obie] of sama ? LUZ.slice(0, -1) : LUZ) for (let i = 0; i < 500; i++) {
+    for (const [luz, obie] of sama ? LUZ.slice(0, -1) : LUZ) for (let i = 0; i < (luz === 2 ? 4000 : 500); i++) {
       // tunel, mostek i deska raczej bokiem do dziecka, huśtawka bardziej przodem, żeby nogi nie zasłaniały chomika
       const kat = rodzaj === "hustawka" ? los(0.7, 1.25) * (Math.random() < 0.5 ? -1 : 1) : los(-1, 1) * (i < 350 ? 0.75 : 1.57), m = { rodzaj, x: los(-1, 1) * (POL - 18), z: los(-1, 1) * (GLEB - 12), ox: Math.cos(kat), oz: Math.sin(kat), kat: -kat, k };
       const r = Z.szer * k;
@@ -38,6 +41,8 @@ export function noweZabawki(scena, { przyPufie, przyKoncu, przesunKopiec } = {})
       m.zakrety = [-1, 1].map((s, i) => m.wloty[i] && wolne(punkt(m, s * (Z.pol + 27)), 6 * k));
       m.zeskoki = [-1, 1].map((s) => wolne(punkt(m, s * 19, 29), 12 * k));
       if (rodzaj === "tunel" && !m.zeskoki.some(Boolean)) continue;
+      m.wloty = m.wloty.map((w, i) => w && dojdzie(m, kto, i * 2 - 1));
+      if (!m.wloty.some(Boolean)) continue;
       m.luz = luz;
       return m;
     }
@@ -47,14 +52,14 @@ export function noweZabawki(scena, { przyPufie, przyKoncu, przesunKopiec } = {})
   function miejsceZjezdzalni(kto, k) {
     const Z = ZABAWKI.zjezdzalnia, srodki = kola(Z), r = Z.szer * k, rk = 31 * k * 0.72;
     let naj = null;
-    for (const luz of [8, 4, 1]) {
-      for (let i = 0; i < 1500; i++) {
+    for (const [luz, wejscie, skos] of [[8, 12, 0.65], [4, 12, 0.65], [1, 12, 0.9], [2, 10, 1.2], [0, 10, 1.57]]) { // coraz ciaśniej, ale dojście do schodków jest zawsze
+      for (let i = 0; i < (luz ? 1500 : 5000); i++) {
         const tu = i < 200, x = tu ? KOPIEC.x : los(-1, 1) * (POL - rk), z = tu ? KOPIEC.z : los(-1, 1) * (GLEB - rk), daleko = Math.hypot(x - KOPIEC.x, z - KOPIEC.z);
         if (naj && daleko >= naj.daleko) continue;
         if (!wolne([x, z], rk)) continue;
-        const kat = los(-0.65, 0.65) + (Math.random() < 0.5 ? Math.PI : 0), ox = Math.cos(kat), oz = Math.sin(kat);
+        const kat = los(-skos, skos) + (Math.random() < 0.5 ? Math.PI : 0), ox = Math.cos(kat), oz = Math.sin(kat);
         const m = { rodzaj: "zjezdzalnia", x: x - ox * ZJAZD.kopiec * k, z: z - oz * ZJAZD.kopiec * k, ox, oz, kat: -kat, k, luz, daleko, kopiec: { x, z }, wloty: [true, false], zakrety: [], zeskoki: [] };
-        if (srodki.every((u) => { const q = punkt(m, u); return wolne(q, r + luz) && Math.hypot(q[0] - kto.x, q[1] - kto.z) > r + 12 * k; }) && wolne(punkt(m, -Z.pol - WLOT), 10 * k)) naj = m;
+        if (srodki.every((u) => { const q = punkt(m, u); return wolne(q, r + luz) && Math.hypot(q[0] - kto.x, q[1] - kto.z) > r + 12 * k; }) && wolne(punkt(m, -Z.pol - WLOT), wejscie * k) && wolne(punkt(m, -Z.pol - 26), (wejscie - 4) * k) && dojdzie(m, kto, -1)) naj = m; // przed schodkami ma być luźno
       }
       if (naj) return naj;
     }
@@ -99,6 +104,48 @@ export function noweZabawki(scena, { przyPufie, przyKoncu, przesunKopiec } = {})
       stan.ugiecie = Math.max(-0.12, Math.min(0.3, stan.ugiecie + stan.vug * dt));
     },
   };
+  // ── Piłeczka: toczy się, odbija od rzeczy i ścianek, a dzwonek w środku brzęczy ──
+  const OSP = new T.Vector3(), OBROT = new T.Quaternion();
+  let cisza = 0;
+  const zajete = (x, z, r) => { // [kierunek od przeszkody, jak głęboko]: to, w co piłka wbiła się najbardziej
+    let naj = null;
+    const sprawdz = (nx, nz, brak) => { if (brak > (naj?.[2] ?? 0)) naj = [nx, nz, brak]; };
+    sprawdz(-Math.sign(x), 0, Math.abs(x) - POL + r);
+    sprawdz(0, -Math.sign(z), Math.abs(z) - GLEB + r);
+    for (const [a, b, R] of [...PRZESZKODY, [KOPIEC.x, KOPIEC.z, KOPIEC.r * 0.86]]) { const d = Math.hypot(x - a, z - b) || 1; sprawdz((x - a) / d, (z - b) / d, R + r - d); }
+    return naj;
+  };
+  FIZYKA.pilka = (dt) => {
+    if (faza !== "zabawa") return;
+    const r = PILKA.r * jest.k, v0 = Math.hypot(stan.vx, stan.vz), hamuj = stan.hop > 0 ? 1 : Math.max(0, 1 - dt * (0.75 + 5 / Math.max(1, v0)));
+    stan.vx *= hamuj;
+    stan.vz *= hamuj;
+    jest.x += stan.vx * dt;
+    jest.z += stan.vz * dt;
+    const w = zajete(jest.x, jest.z, r + 0.5);
+    if (w) { // odbija się w bok, nigdy do góry; wypychana jest płynnie, bez przeskoku
+      const [nx, nz, brak] = w, n = stan.vx * nx + stan.vz * nz, ile = Math.min(brak, Math.max(30, v0 * 1.5) * dt);
+      jest.x += nx * ile;
+      jest.z += nz * ile;
+      if (n < 0) {
+        stan.vx -= 1.55 * n * nx;
+        stan.vz -= 1.55 * n * nz;
+        if (n < -12) przyDzwonku?.();
+      }
+    }
+    jest.x = Math.max(-POL + r, Math.min(POL - r, jest.x));
+    jest.z = Math.max(-GLEB + r, Math.min(GLEB - r, jest.z));
+    if (stan.hop > 0 || stan.vhop > 0) {
+      stan.vhop -= 150 * dt;
+      stan.hop += stan.vhop * dt;
+      if (stan.hop <= 0) { stan.hop = 0; stan.vhop = 0; } // sianko nie sprężynuje: po podskoku już się tylko toczy
+    }
+    const v = Math.hypot(stan.vx, stan.vz);
+    if ((cisza -= dt) < 0 && v > 14) { cisza = 0.3 + 9 / v; przyDzwonku?.(true); }
+    jest.y = wys(jest.x, jest.z);
+    model.position.set(jest.x, jest.y + stan.hop, jest.z);
+    if (v > 0.01) model.userData.kula.quaternion.premultiply(OBROT.setFromAxisAngle(OSP.set(stan.vz / v, 0, -stan.vx / v), (v * dt) / r));
+  };
   let zegar = 0;
   function rusz(dt) {
     zegar += dt;
@@ -110,7 +157,34 @@ export function noweZabawki(scena, { przyPufie, przyKoncu, przesunKopiec } = {})
     magia, stan, punkt: (u, b) => punkt(jest, u, b),
     get miejsce() { return jest; }, get Z() { return ZABAWKI[jest.rodzaj]; },
     get faza() { return faza; }, get gotowa() { return faza === "czeka" && naMiejscu(); }, get kopiec() { return kopiec; }, get zaprasza() { return faza === "czeka" || faza === "pojawia"; }, get wolna() { return faza === "nie ma"; },
-    zajmij() { faza = "zabawa"; },
+    zajmij() {
+      faza = "zabawa";
+      if (jest.rodzaj === "pilka") zwolnijMiejsce(); // potoczy się, więc nie ma już czego omijać
+    },
+    // Popycha piłeczkę mniej więcej w stronę `kat` (od chomika), tam gdzie ma najwięcej miejsca. Spod ścianki ucieka mu bokiem,
+    // a zupełnie zagrodzona przelatuje mu raz nad główką.
+    kopnij(kat, sila, hop = 0) {
+      const r = PILKA.r * jest.k, droga = (a) => { let d = 0; while (d < 80 && !zajete(jest.x + Math.sin(a) * (d + 4), jest.z + Math.cos(a) * (d + 4), r)) d += 4; return d; };
+      let naj = -1e9, gdzie = kat, wolno = 0;
+      for (const ile of [5, 8]) {
+        for (let i = -ile; i <= ile; i++) {
+          const w = droga(kat + i * 0.26), o = Math.min(w, 60) + los(0, 20) - Math.abs(i) * 4;
+          if (w >= 24 && o > naj) { naj = o; gdzie = kat + i * 0.26; wolno = w; }
+        }
+        if (wolno) break;
+      }
+      if (!wolno) {
+        const inne = Array.from({ length: 16 }, (_, i) => i * 0.3927), dl = inne.map((a) => droga(a) + los(0, 20));
+        gdzie = inne[dl.indexOf(Math.max(...dl))];
+        hop = 80 * Math.sqrt(jest.k);
+        sila = 48;
+      }
+      stan.vx = Math.sin(gdzie) * sila;
+      stan.vz = Math.cos(gdzie) * sila;
+      if (stan.hop === 0) stan.vhop = hop; // w powietrzu nie dostaje drugiego kopa do góry
+      przyDzwonku?.();
+    },
+    wolneDlaPilki: (x, z, r) => !zajete(x, z, r),
     // wysokość wierzchu mostka albo deski w punkcie u; null: tam jest już ziemia
     wierzch(u) {
       if (jest.rodzaj === "zjezdzalnia") return u < -ZJAZD.pol ? null : jest.y + (u > ZJAZD.podest[1] ? rynna(u) : Math.min(ZJAZD.h, 3.5 + 1.07 * (u + ZJAZD.pol - 2))) * jest.k;
@@ -133,7 +207,7 @@ export function noweZabawki(scena, { przyPufie, przyKoncu, przesunKopiec } = {})
       model = modele[rodzaj];
       model.position.set(m.x, m.y, m.z);
       model.rotation.y = m.kat;
-      Object.assign(stan, { kat: 0, vkat: 0, ugiecie: 0, vug: 0, ciezar: null, strona: 1, rozbuja: false, hamuje: false, balans: false, rozsyp: 0 });
+      Object.assign(stan, { kat: 0, vkat: 0, ugiecie: 0, vug: 0, ciezar: null, strona: 1, rozbuja: false, hamuje: false, balans: false, rozsyp: 0, vx: 0, vz: 0, hop: 0, vhop: 0 });
       kopiec = m.kopiec ?? null;
       rozsypany = 0;
       for (const u of kola(ZABAWKI[rodzaj])) { const o = [...punkt(m, u), ZABAWKI[rodzaj].szer * k]; omijane.push(o); PRZESZKODY.push(o); }
@@ -146,6 +220,7 @@ export function noweZabawki(scena, { przyPufie, przyKoncu, przesunKopiec } = {})
       if (faza !== "czeka" && faza !== "zabawa") return;
       faza = "znika";
       stan.ciezar = null;
+      stan.vx = stan.vz = stan.hop = stan.vhop = 0;
       stan.rozbuja = stan.balans = false;
       magia.zacznij("znikaj", opis(), wielkosc, () => {
         przyPufie?.();

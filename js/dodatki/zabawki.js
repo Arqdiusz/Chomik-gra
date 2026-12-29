@@ -1,6 +1,6 @@
 // Modele zabawek, które na chwilę pojawiają się w klatce. Kiedy i gdzie się pojawia: js/zabawki.js.
 import * as T from "../../vendor/three.min.js";
-import { dodaj, mat } from "./pomoc.js?v=60";
+import { dodaj, mat } from "./pomoc.js?v=61";
 
 const KORA = 0x9a6a45, JASNE = 0xf3d09a, LISC = 0x86bf5a;
 
@@ -222,9 +222,9 @@ function hustawka() {
   return g;
 }
 
-// ── Piłeczka: gałązki i sianko splecione w ażurową kulę, w środku złoty dzwonek. Leży w klatce na stałe (js/pilka.js) ──
+// ── Piłeczka: gałązki i sianko splecione w ażurową kulę, w środku złoty dzwonek. Toczy się po klatce ──
 export const PILKA = { r: 9 };
-export function pilka() {
+function pilka() {
   const g = new T.Group(), kula = new T.Group(), { r } = PILKA, pos = [], nor = [], kol = [], idx = [];
   const doloz = (geo, kolor) => { // wszystko trafia do jednej siatki
     const c = new T.Color(kolor), od = pos.length / 3;
@@ -336,6 +336,7 @@ export const ZABAWKI = {
   hustawka: { nazwa: "Huśtawka", zbuduj: hustawka, pol: 22, szer: 18, srodek: 24, wys: 20 },
   rownowaznia: { nazwa: "Równoważnia", zbuduj: rownowaznia, pol: WAZKA.pol, szer: 13, srodek: 8, wys: 6 },
   zjezdzalnia: { nazwa: "Zjeżdżalnia", zbuduj: zjezdzalnia, pol: ZJAZD.pol, szer: 13, srodek: 17, wys: 14 },
+  pilka: { nazwa: "Piłeczka z dzwonkiem", zbuduj: pilka, pol: 12, szer: 10, srodek: 9, wys: 8 },
   mostek: { nazwa: "Giętki mostek", zbuduj: mostek, pol: MOSTEK.pol, szer: 14, srodek: 8, wys: 6 },
 };
 export const WLOT = 16; // tyle przed zabawką chomik staje, zanim na nią wejdzie

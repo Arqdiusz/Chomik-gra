@@ -1,5 +1,4 @@
 // Obrazki zabawek do wyboru pod gwiazdką, robione z modeli w grze (js/dodatki/zabawki.js).
-// Piłeczka, która leży w klatce na stałe, dostaje obrazek do chmurki (mysl-pilka).
 // Uruchomić po zmianie modelu, przy włączonym serwerze: node ikony/zabawki.cjs [adres]
 const { chromium } = require("playwright"), fs = require("fs"), path = require("path");
 const ADRES = process.argv[2] ?? "http://127.0.0.1:8794/";
@@ -7,12 +6,12 @@ const ADRES = process.argv[2] ?? "http://127.0.0.1:8794/";
   const b = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"] }), pg = await b.newPage();
   await pg.goto(ADRES + "manifest.webmanifest");
   const obrazki = await pg.evaluate(async () => {
-    const T = await import("/vendor/three.min.js"), w = Date.now(), { ZABAWKI, pilka } = await import("/js/dodatki/zabawki.js?ikony" + w), { otoczenie } = await import("/js/otoczenie.js?ikony" + w);
+    const T = await import("/vendor/three.min.js"), w = Date.now(), { ZABAWKI } = await import("/js/dodatki/zabawki.js?ikony" + w), { otoczenie } = await import("/js/otoczenie.js?ikony" + w);
     const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), out = {};
     r.setSize(576, 576);
     r.toneMapping = T.NeutralToneMapping;
     r.toneMappingExposure = 1.12;
-    for (const [n, Z] of Object.entries({ ...ZABAWKI, pilka: { zbuduj: pilka } })) {
+    for (const [n, Z] of Object.entries(ZABAWKI)) {
       const s = new T.Scene(), k = new T.PerspectiveCamera(22, 1, 1, 900), g = Z.zbuduj(), sl = new T.DirectionalLight(0xffedd0, 2.7);
       sl.position.set(-60, 90, 70);
       s.add(g, sl, new T.HemisphereLight(0xe9f2ff, 0xffdfc4, 1.25));
@@ -42,6 +41,6 @@ const ADRES = process.argv[2] ?? "http://127.0.0.1:8794/";
     }
     return out;
   });
-  for (const [n, d] of Object.entries(obrazki)) fs.writeFileSync(path.join(__dirname, "ui", n === "pilka" ? "mysl-pilka.webp" : `zabawka-${n}.webp`), Buffer.from(d.split(",")[1], "base64"));
+  for (const [n, d] of Object.entries(obrazki)) fs.writeFileSync(path.join(__dirname, "ui", `zabawka-${n}.webp`), Buffer.from(d.split(",")[1], "base64"));
   await b.close();
 })();

@@ -1,11 +1,12 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=60";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=60";
-import { nowySen } from "./sen.js?v=60";
-import { SMAKOLYKI } from "./smakolyki.js?v=60";
-import { TUNEL, HUSTAWKA, ZJAZD, WLOT } from "./dodatki/zabawki.js?v=60";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=60";
+import { GATUNKI } from "./gatunki.js?v=61";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=61";
+import { nowySen } from "./sen.js?v=61";
+import { SMAKOLYKI } from "./smakolyki.js?v=61";
+import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=61";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=61";
+import { znajdzDroge, prosto } from "./drogi.js?v=61";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -29,7 +30,7 @@ const CZEKA = { kuweta: "smutny", wanienka: "zaglada" }; // tak czeka, gdy nie d
 const KAPIEL = { myje: 3, drapie: 1.9, kreci: 2, plecki: 4.2, turla: 3.6, fikolek: 2.9, wywrotka: 4.4, otrzepuje: 1.2 };
 const WYGLUPY = ["kreci", "plecki", "turla", "fikolek", "wywrotka"];
 
-export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "chomik", etap = 0, opieka, zabawki = null, pilka = null }) {
+export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "chomik", etap = 0, opieka, zabawki = null }) {
   const { poidelko, miska, toaleta, przesunKopiec, kolowrotek } = klatka, sen = nowySen(scena);
   let ostatniChlap = null;
   let zw, stan = "siedzi", czas = 2, poCelu = null, radosc = 0, blisko = false;
@@ -162,11 +163,28 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     if (miejsce) return wyskocz(() => idz(x, z, potem));
     cel.set(x, z);
     poCelu = potem;
+    trasa = null;
     biegnie = false;
     przerwa = 0;
     doPrzerwy = los(1.2, 3.5);
     najblizej = 1e9;
     nowyStan("idzie", 28);
+  }
+  // Planuje drogę do `cel` między rzeczami (js/drogi.js); false, gdy dojść się nie da. Najpierw z zapasem, potem ciaśniej.
+  let trasa = null; // kolejne punkty drogi; bez niej idzie prosto i omija rzeczy po kolei
+  function zaplanujTrase() {
+    for (const r of [12, 10, 8, 6]) if ((trasa = znajdzDroge(p.x, p.z, cel.x, cel.y, r * zw.skala)?.punkty ?? null)) return true;
+    return false;
+  }
+  // Kieruje się na najdalszy punkt trasy, do którego da się dojść prosto. Oddaje odległość do celu, tak jak `omijaj()`.
+  function trasaKu() {
+    let n = 0;
+    for (let i = Math.min(trasa.length - 1, 14); i > 0; i--) if (prosto(p.x, p.z, ...trasa[i], 8 * zw.skala)) { n = i; break; }
+    if (n > 1) trasa.splice(0, n - 1);
+    else if (trasa.length > 1 && Math.hypot(trasa[0][0] - p.x, trasa[0][1] - p.z) < 5) trasa.shift();
+    const [x, z] = trasa[Math.min(1, n)] ?? trasa[0], dl = Math.hypot(x - p.x, z - p.z) || 1;
+    D.set((x - p.x) / dl, (z - p.z) / dl);
+    return Math.hypot(cel.x - p.x, cel.y - p.z);
   }
   function skocz(droga, nowe, potem) {
     if (bieg?.wozi) return void (bieg.potem = () => skocz(droga, nowe, potem)); // koło najpierw musi go odstawić na dół
@@ -225,11 +243,11 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   // ── Własna wola ──
   // Na każdą zabawę ma ochotę 0..1: rośnie z czasem, a po zabawie spada do zera. Sam wybiera to, na co ma największą.
   // Gdy jest zadbany (`zadbany()`), może grzecznie odmówić prośbie i zrobić coś po swojemu (`popros()`).
-  const NABIERA = { kopiec: 100, wanienka: 150, kolowrotek: 110, domek: 200, kuweta: 170, miska: 160, poidelko: 160, pilka: 90 }; // po ilu sekundach znów bardzo chce
-  const CZESTO = { kopiec: 10, wanienka: 10, kolowrotek: 10, domek: 7, kuweta: 8, miska: 6, poidelko: 5, pilka: 10 };
+  const NABIERA = { kopiec: 100, wanienka: 150, kolowrotek: 110, domek: 200, kuweta: 170, miska: 160, poidelko: 160 }; // po ilu sekundach znów bardzo chce
+  const CZESTO = { kopiec: 10, wanienka: 10, kolowrotek: 10, domek: 7, kuweta: 8, miska: 6, poidelko: 5 };
   const ochota = Object.fromEntries(Object.keys(NABIERA).map((k) => [k, los(0.3, 1)]));
   // Po zabawie ma jej na razie dość: sam jej nie powtarza (życzenie autora). W sekundach. Na prośbę powtórzy, patrz `popros()`.
-  const DOSC = { kopiec: 70, wanienka: 100, kolowrotek: 70, domek: 100, kuweta: 70, miska: 90, poidelko: 90, pilka: 70 };
+  const DOSC = { kopiec: 70, wanienka: 100, kolowrotek: 70, domek: 100, kuweta: 70, miska: 90, poidelko: 90 };
   const minelo = Object.fromEntries(Object.keys(DOSC).map((k) => [k, 1e9]));
   const syty = (k) => minelo[k] < DOSC[k];
   const zadbany = () => opieka.stan.karma >= 0.4 && opieka.stan.woda >= 0.4 && !opieka.kuwetaPelna();
@@ -237,13 +255,12 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   let biegnie = false;
   function zrob(co, szansa = 0.2) {
     if (!co) return losujCel();
-    if (co === "pilka") return gonPilke();
     if (co === "poidelko") idzPic(); else idzDo(co);
     if (stan === "idzie" && Math.random() < szansa) { biegnie = true; zw.ugnij(0.8); }
   }
   // To, co było przed chwilą (zabawa albo sprzątanie), pomija.
   function zachcianka(bez) {
-    const l = Object.keys(CZESTO).filter((k) => k !== bez && (k !== "pilka" || pilka) && ochota[k] > 0.15 && !syty(k) && !(k === "miska" && opieka.stan.karma <= 0) && !(k === "poidelko" && opieka.stan.woda <= 0) && !(k === "kuweta" && opieka.kuwetaPelna()) && !(k === "wanienka" && opieka.maloPiasku()));
+    const l = Object.keys(CZESTO).filter((k) => k !== bez && ochota[k] > 0.15 && !syty(k) && !(k === "miska" && opieka.stan.karma <= 0) && !(k === "poidelko" && opieka.stan.woda <= 0) && !(k === "kuweta" && opieka.kuwetaPelna()) && !(k === "wanienka" && opieka.maloPiasku()));
     const wagi = l.map((k) => CZESTO[k] * (0.1 + 1.4 * ochota[k] ** 2));
     let w = Math.random() * wagi.reduce((a, b) => a + b, 0);
     return l[wagi.findIndex((v) => (w -= v) < 0)] ?? l[0] ?? null;
@@ -254,7 +271,6 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   function zajecie() {
     const dokad = skok ? skok.nowe : miejsce;
     if (dokad) return Object.keys(MIEJSCA).find((k) => MIEJSCA[k] === dokad);
-    if (skok?.droga[0].gra) return skok.droga[0].gra;
     if (skok?.droga.at(-1).konczy || (stan === "idzie" && poCelu === "zabawka")) return "zabawka";
     if (stan === "idzie" && poCelu) return poCelu === "pije" ? "poidelko" : poCelu;
     return ZAJECIA[stan] ?? (stan === "niechce" ? "odmawia" : null);
@@ -263,7 +279,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   // (`CHWILE`, w sekundach) i idzie, dokąd go proszono. W drodze zmieni cel najwyżej dwa razy, potem najpierw dochodzi,
   // żeby przy ciągłym klikaniu nie kręcił się w miejscu.
   // Oddaje { idzie }, { zaraz }, { woli }, gdy odmówił, albo null, gdy właśnie to robi.
-  const CHWILE = { kopiec: 2.5, wanienka: 3, kolowrotek: 3, domek: 1.5, kuweta: 2, miska: 2.5, poidelko: 1.5, pilka: 3 };
+  const CHWILE = { kopiec: 2.5, wanienka: 3, kolowrotek: 3, domek: 1.5, kuweta: 2, miska: 2.5, poidelko: 1.5 };
   let prosba = null, prosbaOd = 0, zmiany = 0, odKiedy = 0, trwaStan = null;
   function popros(co) {
     const robi = zajecie(), wDrodze = stan === "idzie" && !skok && robi && robi !== "zabawka";
@@ -321,17 +337,22 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     let od = daleko(-1) < daleko(1) ? -1 : 1;
     if (zDrugiej && wloty.every(Boolean)) od = -zabawki.stan.strona;
     okrazal = !!zDrugiej;
+    szukal = 0;
     zabawki.stan.strona = od; // równoważnia opuszcza deskę po tej stronie
     idz(...wlot(od), "zabawka");
-    if (stan === "idzie") { doPrzerwy = 9; zryw = 1.25; } // pędzi prosto do zabawki
+    if (stan === "idzie") { zaplanujTrase(); doPrzerwy = 9; zryw = 1.25; } // pędzi prosto do zabawki
     return true;
   }
-  // Coś zagrodziło drogę: próbuje z drugiej strony, a gdy i tam się nie da, przeskakuje przeszkodę.
+  // Coś zagrodziło drogę: szuka jej od nowa, potem próbuje z drugiej strony. Gdy dojść się nie da, zabawka znika.
+  // Nigdy nie przeskakuje przeszkód (uwaga autora: wyglądało to nienaturalnie).
+  let szukal = 0;
   function innaDroga() {
     if (!zabawki.zaprasza) { poCelu = null; czas = 0; return; }
-    if (!okrazal) return naZabawke(true);
-    const { x, y: z } = cel, ile = Math.hypot(x - p.x, z - p.z);
-    skocz([{ x, y: wys(x, z), z, gora: 8 * zw.skala + ile * 0.3, postoj: 0.2 }], null, () => { if (zabawki.gotowa) zacznijZabawke(); else zacznijStan("podziwia"); });
+    najblizej = 1e9;
+    if (++szukal < 3 && zaplanujTrase()) return;
+    if (!okrazal) { szukal = 0; return naZabawke(true); }
+    zabawki.znikaj();
+    losujCel();
   }
   // strona, w którą pójdzie, i droga po ziemi do punktu u
   function naStart() {
@@ -457,23 +478,20 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       }, { x, y: wys(x, z), z, gora: 5 * k, postoj: 0.35 }];
     },
   };
-  // Piłeczka leży w klatce na stałe (js/pilka.js): chomik goni ją po całej klatce i popycha noskiem, czasem celuje i rzuca się na nią, a czasem wbiega na nią z rozpędu
+  // Piłeczka: goni ją po całej klatce i popycha noskiem, czasem celuje i rzuca się na nią, a czasem wbiega na nią z rozpędu
   // i robi fikołka. Przy pierwszej zabawie fikołek jest zawsze.
   let fikolkow = 0;
-  function gonPilke() {
-    if (skok) return void (skok.potem = gonPilke);
-    if (miejsce) return wyskocz(gonPilke, true);
-    poCelu = null;
-    ochota.pilka = 0;
-    const k = zw.skala, m = pilka, S = pilka, r = zw.grupa.rotation, R = pilka.r, { smoothstep } = T.MathUtils;
+  TRASY.pilka = () => {
+    const k = zw.skala, m = zabawki.miejsce, S = zabawki.stan, r = zw.grupa.rotation, R = PILKA.r * k, { smoothstep } = T.MathUtils;
     const PCHNIEC = 4 + Math.floor(Math.random() * 3), zFikolkiem = !fikolkow || Math.random() < 0.6;
     let co = "goni", t0 = 0, calosc = 0, pchniec = 0, v = 0, bezPilki = 0, a = null, b = null, nast = 0;
     const przejdz = (n) => { co = n; t0 = 0; };
     const ziemia = () => { p.y = wys(p.x, p.z); };
-    skocz([{ gra: "pilka", postoj: 0.05, jazda: (dt, ku, doKamery) => {
+    return [{ jazda: (dt, ku, doKamery) => {
       t0 += dt;
       calosc += dt;
       bezPilki += dt;
+      zabawki.licz(dt);
       const dx = m.x - p.x, dz = m.z - p.z, d = Math.hypot(dx, dz), styk = R + 15.5 * k, vPilki = Math.hypot(S.vx, S.vz);
       if (co === "goni") {
         const doFikolka = zFikolkiem && pchniec >= PCHNIEC - 1;
@@ -489,13 +507,12 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
         faza += zw.krokZaDroge(krok, poza.galop, poza.krok);
         ku.krok = Math.min(1, krok / Math.max(dt, 0.001) / (zw.predkosc * 0.6));
         const patrzy = Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - r.y), Math.cos(Math.atan2(dx, dz) - r.y)));
-        if (calosc > 26 || (calosc > CHWILE.pilka && (prosba || zabawki?.gotowa))) return true; // ktoś woła albo czeka zabawka
-        if (calosc > 24) przejdz("cieszy");
+        if (calosc > 26) przejdz("cieszy");
         else if (d < styk * 1.12 && patrzy < 0.6 && bezPilki > 0.35) {
           bezPilki = 0;
           // miejsce na lądowanie po drugiej stronie piłki
           const gx = m.x + (dx / d) * (R + 19 * k), gz = m.z + (dz / d) * (R + 19 * k);
-          if (doFikolka && vPilki < 30 && pilka.wolne(gx, gz, 11 * k) && Math.abs(gx) < POL - 22) {
+          if (doFikolka && vPilki < 30 && zabawki.wolneDlaPilki(gx, gz, 11 * k) && Math.abs(gx) < POL - 22) {
             a = p.clone();
             b = { x: gx, z: gz };
             S.vx = S.vz = 0;
@@ -504,12 +521,12 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
           } else if (pchniec >= PCHNIEC + (fikolkow ? 3 : 6) || (!zFikolkiem && pchniec >= PCHNIEC)) przejdz("cieszy");
           else {
             pchniec++;
-            pilka.kopnij(Math.atan2(dx, dz), los(62, 86) * (0.55 + 0.45 * k), los(8, 26));
+            zabawki.kopnij(Math.atan2(dx, dz), los(62, 86) * (0.55 + 0.45 * k), los(8, 26));
             zw.ugnij(0.35);
             nast = Math.random();
             przejdz(nast < 0.4 ? "celuje" : "odprowadza");
           }
-        } else if (bezPilki > 5) { bezPilki = 0; pilka.kopnij(Math.atan2(-m.x, -m.z), 45, 26); } // utknęła w kącie: sama wyskakuje na środek
+        } else if (bezPilki > 5) { bezPilki = 0; zabawki.kopnij(Math.atan2(-m.x, -m.z), 45, 26); } // utknęła w kącie: sama wyskakuje na środek
       } else if (co === "odprowadza" || co === "celuje") { // patrzy, jak się toczy; celując przysiada i kręci kuperkiem
         v = 0;
         obroc(Math.atan2(dx, dz), dt, 7);
@@ -531,7 +548,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
         if (w === 1) {
           fikolkow++;
           zw.ugnij(1);
-          pilka.kopnij(Math.atan2(a.x - b.x, a.z - b.z), 30 * k, 14); // piłka ucieka mu spod łapek do tyłu
+          zabawki.kopnij(Math.atan2(a.x - b.x, a.z - b.z), 30 * k, 14); // piłka ucieka mu spod łapek do tyłu
           for (let i = 0; i < 16; i++) drobinki.sypnij(p.x, p.y + 0.5, p.z, { sila: 9 });
           przejdz("kreci");
         }
@@ -550,8 +567,8 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
         return t0 > 1.8;
       }
       return false;
-    } }], null, () => { minelo.pilka = 0; radosc = 1; nowyStan("siedzi", 1.2); });
-  }
+    } }];
+  };
   // Zjeżdżalnia: po schodkach na górę, macha, zjeżdża na czterech łapkach pyszczkiem naprzód i wpada nim w kopiec, który się rozsypuje.
   // Wierci kuperkiem, siada z trocinami na główce, otrzepuje się i schodzi na bok.
   TRASY.zjezdzalnia = () => {
@@ -1364,8 +1381,9 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     if (!["kapie", "laskotki", "biega"].includes(stan) && poza.przechyl > Math.PI) poza.przechyl -= Math.PI * 2;
     if (stan !== "kapie" && Math.abs(poza.fikol) > Math.PI) poza.fikol -= Math.PI * 2 * Math.sign(poza.fikol);
 
+    if (stan === "idzie" && !poCelu && zabawki?.zaprasza && !blisko) naZabawke(); // spacerował bez celu, a zabawka już czeka
     if (stan === "idzie") {
-      const d = omijaj(p.x, p.z, cel.x, cel.y, 12 * zw.skala);
+      const d = trasa ? trasaKu() : omijaj(p.x, p.z, cel.x, cel.y, 12 * zw.skala);
       // przy wlocie do pnia bywa ciasno: gdy utknie tuż obok, po prostu do niego podchodzi
       if (d < (poCelu === "zabawka" ? (bezPostepu > 0.5 ? 34 : 4) * zw.skala : poCelu === "kolowrotek" ? 7 : poCelu === "kopiec" ? 3 : 0.8)) { // tam może wskoczyć z daleka
         const co = poCelu, m = MIEJSCA[co];
@@ -1394,9 +1412,11 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
         }
         const stoi = przerwa > 0;
         // gdyby coś zagrodziło drogę, po chwili wymyśla sobie co innego
-        if (d < najblizej - 0.5) { najblizej = d; bezPostepu = 0; }
-        else if (!stoi && (bezPostepu += dt) > 2.2 && poCelu === "zabawka") { bezPostepu = 0; return innaDroga(); }
-        else if (!stoi && bezPostepu > 5) { poCelu = null; czas = 0; bezPostepu = 0; }
+        const zostalo = trasa ? d * 0.01 + trasa.length * 4 + Math.hypot(trasa[0][0] - p.x, trasa[0][1] - p.z) : d; // droga dookoła na początku oddala od celu
+        if (zostalo < najblizej - 0.5) { najblizej = zostalo; bezPostepu = 0; }
+        else if (!stoi && (bezPostepu += dt) > 1.2 && !trasa && zaplanujTrase()) { najblizej = 1e9; bezPostepu = 0; } // utknął: szuka drogi dookoła
+        else if (!stoi && bezPostepu > 2.2 && poCelu === "zabawka") { bezPostepu = 0; return innaDroga(); }
+        else if (!stoi && bezPostepu > (trasa ? 1.5 : 5)) { poCelu = null; czas = 0; bezPostepu = 0; }
         const skret = stoi ? 0 : obroc(Math.atan2(D.x, D.y), dt, 7);
         const vKu = stoi ? 0 : Math.min(zw.predkosc * zryw, 5 + d * 2) * Math.max(0.12, Math.cos(Math.min(1.5, skret)));
         const vByla = v;
@@ -1535,10 +1555,6 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     }
     if (!miejsce && !["skacze", "kopiec", "pije"].includes(stan)) odsunCialo();
     if (!["skacze", "kopiec", "kapie", "biega"].includes(stan)) p.y = miejsce ? miejsce.podloga ?? wys(p.x, p.z) : wys(p.x, p.z);
-    // piłeczka ustępuje mu z drogi (w zabawie z nią popycha ją sam)
-    if (pilka && !skok?.droga[0].gra && stan !== "kopiec" && p.y - wys(p.x, p.z) < 5 * zw.skala) {
-      for (const [zO, rO] of zw.obrys) pilka.potrac(p.x + Math.sin(r.y) * zO * zw.skala, p.z + Math.cos(r.y) * zO * zw.skala, rO * zw.skala);
-    }
     // mycie: najpierw buzia, potem futerko na boku
     if (stan === "myje") {
       if (stanBoku === null) stanBoku = { u: 0, s: Math.random() < 0.5 ? -1 : 1 };
@@ -1582,6 +1598,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     get zajety() { return (zajecie() ?? "zabawka") !== "zabawka"; },
     get wKopcu() { return stan === "kopiec" || miejsce === MIEJSCA.kopiec || !!skok?.nurek; },
     get wPniu() { return !!skok && ciasno > 0.3; },
+    get trasa() { return trasa; },
     get nudziSie() { return !skok && !miejsce && !poCelu && ["idzie", "siedzi", "wacha", "myje"].includes(stan) && zadbany(); },
     ruch, ustawEtap, popros, ochota, idzDo, idzPic, idzJesc, nowyStan, losujCel,
     pozycja: p,
