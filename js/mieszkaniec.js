@@ -1,14 +1,14 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=69";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=69";
-import { nowySen } from "./sen.js?v=69";
-import { SMAKOLYKI } from "./smakolyki.js?v=69";
-import { ZIARNA } from "./spizarnia.js?v=69";
-import { NA_ZIARENKO } from "./opieka.js?v=69";
-import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=69";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=69";
-import { znajdzDroge, prosto } from "./drogi.js?v=69";
+import { GATUNKI } from "./gatunki.js?v=70";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=70";
+import { nowySen } from "./sen.js?v=70";
+import { SMAKOLYKI } from "./smakolyki.js?v=70";
+import { ZIARNA } from "./spizarnia.js?v=70";
+import { NA_ZIARENKO } from "./opieka.js?v=70";
+import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=70";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=70";
+import { znajdzDroge, prosto } from "./drogi.js?v=70";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -26,6 +26,7 @@ function skubanie(u) {
   });
   return { je: +(u > 0 && u < 4.5), kes: u < 0.05 || kes < 0.02 ? 0 : kes, gryzie, przebiera: +(u > 0.05 && u < 4.35 && !gryzie), obrot, zuje: +(u > SERIE[0][1] && !gryzie) };
 }
+const NA_WYSYP = 0.28; // tyle trwa wysypanie jednego ziarenka w domku
 const NA_ZIARNO = 1.25, PO_ZIARNIE = 0.6; // chomikowanie: tyle sekund na jedno ziarenko i chwila z pełnymi policzkami na koniec
 const ZABAWY = ["kopiec", "kapie", "siusia", "biega", "spi", "smutny", "zaglada", "cieszy", "laskotki", "smakolyk", "czapka"]; // tego zbliżenie kamery nie przerywa
 const CZEKA = { kuweta: "smutny", wanienka: "zaglada" }; // tak czeka, gdy nie da się wejść
@@ -113,16 +114,21 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     },
   };
   // Chomikowanie: z miski bierze ziarenka do policzków i biegiem zanosi je do domku. Te same miejsca, inne zajęcia.
+  const wPoliczkach = []; // rodzaje ziarenek, w kolejności brania
   let worek = 0, ileZiaren = 0, probyZapasu = 0; // ziarenka w policzkach, ile ma ich wziąć, ile razy ruszał z nimi do domku
   MIEJSCA.zapas = { ...MIEJSCA.miska, stan: "chomikuje", get ile() {
     ileZiaren = Math.min(2 + Math.floor(Math.random() * 4), opieka.ziarenek()); // od 2 do 5
     if (ileZiaren < 2) ileZiaren = 0; // z jednym nie biega (życzenie autora)
-    worek = probyZapasu = 0;
+    worek = probyZapasu = wPoliczkach.length = 0;
     ktorySmak = -1;
     return ileZiaren ? ileZiaren * NA_ZIARNO + PO_ZIARNIE : 0;
   } };
-  MIEJSCA.spizarnia = { stan: "chowa", ile: 1.5, przed: MIEJSCA.domek.przed, powrot: MIEJSCA.domek.powrot, droga: () => [{ ...MIEJSCA.domek.droga()[0], tempo: 0.7, postoj: 0.1 }], get podloga() { return DOMEK.podloga; } };
-  const TUTAJ = { zapas: "miska", miska: "zapas", domek: "spizarnia" }; // to samo miejsce, więc nie musi z niego wychodzić
+  MIEJSCA.spizarnia = { stan: "chowa", get ile() { return worek * NA_WYSYP + 0.7; }, przed: MIEJSCA.domek.przed, 
+    // wbiega prosto, bez kółeczka, chwilę stoi tyłem do nas i wysypuje ziarenka, a potem wycofuje się tyłem (życzenie autora)
+    droga: () => [{ ...MIEJSCA.domek.droga()[0], prosto: true, postoj: 0.1 }],
+    powrot: () => ({ gora: 0, kat: DOMEK.obrot + Math.PI, tylem: true, ile: 1.1, schyla: true }),
+    get podloga() { return DOMEK.podloga; } };
+  const TUTAJ = { zapas: "miska", miska: "zapas" }; // to samo miejsce, więc nie musi z niego wychodzić
   function przestaw(co) {
     if (skok || !miejsce || miejsce !== MIEJSCA[TUTAJ[co]]) return false;
     miejsce = MIEJSCA[co];
@@ -137,7 +143,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   function odloz(ile) {
     ile = Math.min(ile, worek);
     worek -= ile;
-    if (ile) opieka.schowal(ile);
+    while (ile-- > 0) opieka.schowal(wPoliczkach.shift() ?? null);
   }
   const przeszkoda = (m) => PRZESZKODY.find(([x, z]) => x === m.x && z === m.z);
   function przed(m) { // punkt przed miejscem, od strony wejścia albo środka klatki
@@ -260,7 +266,6 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       gl = wys(p.x, p.z) - p.y;
       vGl = 0;
     }
-    if (m === MIEJSCA.spizarnia) odloz(worek);
     if (m === MIEJSCA.zapas && ochota.miska > 0.9 && !syty("miska") && opieka.stan.karma > 0.2) { // głodny najpierw coś przekąsi
       ochota.miska = 0;
       return nowyStan("je", NA_KES);
@@ -317,7 +322,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   // (`CHWILE`, w sekundach) i idzie, dokąd go proszono. W drodze zmieni cel najwyżej dwa razy, potem najpierw dochodzi,
   // żeby przy ciągłym klikaniu nie kręcił się w miejscu.
   // Oddaje { idzie }, { zaraz }, { woli }, gdy odmówił, albo null, gdy właśnie to robi.
-  const CHWILE = { kopiec: 2.5, wanienka: 3, kolowrotek: 3, domek: 1.5, kuweta: 2, miska: 2.5, poidelko: 1.5, zapas: 99, spizarnia: 0.8 };
+  const CHWILE = { kopiec: 2.5, wanienka: 3, kolowrotek: 3, domek: 1.5, kuweta: 2, miska: 2.5, poidelko: 1.5, zapas: 99, spizarnia: 99 };
   let prosba = null, prosbaOd = 0, zmiany = 0, odKiedy = 0, trwaStan = null;
   function popros(co) {
     const robi = zajecie(), wDrodze = stan === "idzie" && !skok && robi && robi !== "zabawka" && robi !== "spizarnia"; // z pełnymi policzkami najpierw biegnie do domku
@@ -971,14 +976,14 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   // Wchodzi cały główką naprzód, w środku drepcze w kółeczko, a potem wystawia pyszczek i rozgląda się, zanim zaśnie.
   function zaplanujKolko(a, c) {
     const wx = DOMEK.wejscie[0], wz = DOMEK.wejscie[1], k = zw.skala, d0 = (a.x - DOMEK.x) * wx + (a.z - DOMEK.z) * wz, d2 = (c.x - DOMEK.x) * wx + (c.z - DOMEK.z) * wz;
-    const wchodzi = Math.max(1, (d0 - 1) / (zw.predkosc * 0.62)), kolko = 2.5, wyglada = 2.3;
-    return { k, wx, wz, d0, d2, bok0: (a.x - DOMEK.x) * wz - (a.z - DOMEK.z) * wx, wchodzi, kolko, wyglada, ile: wchodzi + kolko + wyglada, ziaren: worek, strona: Math.random() < 0.5 ? 1 : -1 };
+    const sr = c.prosto ? 2 + 3 * k : 1; // dokąd wchodzi; z ziarenkami staje bliżej wejścia, żeby pyszczek nie przebił tylnej ściany
+    const wchodzi = Math.max(1, (d0 - sr) / (zw.predkosc * 0.62)), kolko = 2.5, wyglada = 2.3;
+    return { k, wx, wz, d0, d2, bok0: (a.x - DOMEK.x) * wz - (a.z - DOMEK.z) * wx, wchodzi, kolko, wyglada, sr, luz: c.prosto ? 0 : 0.15, ile: c.prosto ? wchodzi : wchodzi + kolko + wyglada, strona: Math.random() < 0.5 ? 1 : -1 };
   }
   function wDomku(s, u, dt, t, ku) {
-    const { smoothstep } = T.MathUtils, N = s.kolko, { k, wx, wz } = N, r = zw.grupa.rotation, w = u * N.ile, px = p.x, pz = p.z, SR = 1; // SR: środek izby przed środkiem domku
+    const { smoothstep } = T.MathUtils, N = s.kolko, { k, wx, wz } = N, r = zw.grupa.rotation, w = u * N.ile, px = p.x, pz = p.z, SR = N.sr;
     const a = Math.min(1, w / N.wchodzi), b = Math.max(0, Math.min(1, (w - N.wchodzi) / N.kolko)), c = w - N.wchodzi - N.kolko;
     let d, bok = 0;
-    if (worek && a === 1 && b > 0.2 + 0.6 * (1 - worek / N.ziaren)) odloz(1); // w głębi domku wysypuje ziarenka z policzków
     if (a < 1) {
       d = N.d0 + (SR - N.d0) * a;
       bok = N.bok0 * (1 - smoothstep(a, 0, 0.45));
@@ -1000,7 +1005,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     const prog = smoothstep(d, DOMEK.prog - 2, DOMEK.prog + 6);
     p.y = DOMEK.podloga * (1 - prog) + wys(p.x, p.z) * prog;
     // w środku jest ciasno: robi się odrobinę mniejszy, żeby nie wystawał przez ścianki
-    zw.grupa.scale.setScalar(zw.skala * (1 - 0.15 * smoothstep(a, 0.6, 1) * (1 - smoothstep(c, 0, 0.7))));
+    zw.grupa.scale.setScalar(zw.skala * (1 - N.luz * smoothstep(a, 0.6, 1) * (1 - smoothstep(c, 0, 0.7))));
     ku.kuli = a < 1 ? +(d < DOMEK.prog + 13 * k + 6) : +(c < 0.55); // schyla się, żeby główka zmieściła się w wejściu
     ku.siega = (ku.kuli * 0.45 + 0.3 * +(d < DOMEK.prog + 13 * k + 6)) * smoothstep(k, 0.45, 0.8);
     if (a < 1 || c > 0) faza += zw.krokZaDroge(Math.hypot(p.x - px, p.z - pz));
@@ -1364,7 +1369,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   // ── Zabawy z graczem i czekanie: co robi w każdym z tych stanów ──
   const { smoothstep } = T.MathUtils;
   const trwa = () => STANY[stan] - czas;
-  const STANY = { smutny: 16, zaglada: 16, cieszy: 1.9, podziwia: 3.2, laskotki: 2.8, smakolyk: 5.6, czapka: 2.6, ziewa: 3.4, niechce: 2.3, chowa: 1.5 };
+  const STANY = { smutny: 16, zaglada: 16, cieszy: 1.9, podziwia: 3.2, laskotki: 2.8, smakolyk: 5.6, czapka: 2.6, ziewa: 3.4, niechce: 2.3 };
   let ostatniaNiespodzianka = null;
   const zacznijStan = (s) => { poCelu = null; nowyStan(s, STANY[s]); };
   function czekaj(dt, ku, doKamery, m, jeszcze) {
@@ -1432,11 +1437,12 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       okruszek(dt, ku, false);
       ku.policzki = smoothstep(u, 1.6, 4.6) * (0.85 + 0.15 * Math.sin(t * 21));
     },
-    // wygląda z domku zadowolony, że zapas jest już schowany
+    // stoi w domku tyłem do nas i wysypuje ziarenka z policzków
     chowa: (dt, ku) => {
-      obroc(DOMEK.obrot, dt);
-      ku.radosc = 1;
-      ku.skret = Math.sin(trwa() * 5) * 0.3;
+      obroc(DOMEK.obrot + Math.PI, dt);
+      ku.kuli = 1;
+      ku.siega = 0.45 * smoothstep(zw.skala, 0.45, 0.8);
+      if (worek && czas < worek * NA_WYSYP + 0.2) odloz(1);
     },
     czapka: (dt, ku, kat) => {
       obroc(kat, dt, 8);
@@ -1572,7 +1578,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       if (c.nurek) s.nurek ??= zaplanujNurka(a, c);
       if (c.kolko) s.kolko ??= zaplanujKolko(a, c);
       if (c.jazda) s.ile = 1e4; // trwa, aż sama się skończy
-      s.ile ??= s.kolko ? s.kolko.ile * (c.tempo ?? 1) : s.nurek ? s.nurek.ile : c.ile ? c.ile : c.brzeg !== undefined ? 0.85 : !c.gora ? 1.5 : 0.36 + Math.hypot(c.x - a.x, c.z - a.z) * 0.007;
+      s.ile ??= s.kolko ? s.kolko.ile * (c.prosto ? 0.55 : 1) : s.nurek ? s.nurek.ile : c.ile ? c.ile : c.brzeg !== undefined ? 0.85 : !c.gora ? 1.5 : 0.36 + Math.hypot(c.x - a.x, c.z - a.z) * 0.007;
       // kat: np. pod daszek wchodzi tyłem; do kołowrotka obraca się już schodząc z obręczy
       const bokiem = przezBrzeg && c.przezRant && s.nowe && s.t * s.ile > s.brzeg.tw + s.brzeg.tc * 0.74;
       const przeciska = c.ciasno && u1(p) ? 1 : c.rant ? 0.5 : 0;
@@ -1682,6 +1688,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       obroc(0.5, dt, 5);
       if (bierze && f > 1.02 && worek <= nr) {
         worek = nr + 1;
+        wPoliczkach.push(smak);
         poza.policzki = 1; // policzek podskakuje
         zw.ugnij(0.35);
         opieka.zjadl(NA_ZIARENKO);

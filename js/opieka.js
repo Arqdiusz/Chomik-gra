@@ -11,7 +11,7 @@ export const NA_ZIARENKO = 0.02, MAX_ZAPASOW = 15; // ile karmy zabiera jedno zi
 const CO_KUPKE = GODZINA / 6, CO_GORKE = GODZINA / 12, CO_PIASEK = GODZINA / 12, CO_OKRUSZKI = GODZINA / 12;
 
 const nowy = (teraz) => ({
-  serca: 0, razem: 0, karma: 0.2, woda: 0.3, kupki: 2, gorki: 2, piasek: 0, sypki: 1, spizarnia: 0, okruszki: [], okruszkiOd: 0,
+  serca: 0, razem: 0, karma: 0.2, woda: 0.3, kupki: 2, gorki: 2, piasek: 0, sypki: 1, spizarnia: [], spizarniaNr: 0, okruszki: [], okruszkiOd: 0,
   zmeczenie: 0, spiDo: 0, bezSnu: false, zapasKupek: 0, gorkaOd: teraz, piasekOd: 0, trocinyOd: teraz - TROCINY_CO + 24 * GODZINA,
   glaski: { dzien: "", ile: 0, od: 0 }, kupione: {}, wybrane: {}, czas: teraz,
 });
@@ -23,7 +23,9 @@ export function nowaOpieka(pamiec = globalThis.localStorage, zegar = Date.now) {
   s.kupki = licz(s.kupki, 0, MAX_KUPEK, 0); // dawniej kupek mogło być więcej
   s.okruszki = Array.isArray(s.okruszki) ? s.okruszki.filter((o) => Array.isArray(o) && o.every(Number.isFinite)).slice(0, 40) : [];
   s.sypki = licz(s.sypki, 0, 1, 1); // ile piasku jest w wanience
-  s.spizarnia = Math.floor(licz(s.spizarnia, 0, MAX_ZAPASOW, 0));
+  // rodzaje ziarenek na kupce w domku; w v1.56–1.59 była to sama ich liczba
+  s.spizarnia = Array.isArray(s.spizarnia) ? s.spizarnia.slice(0, MAX_ZAPASOW) : Array(Math.floor(licz(s.spizarnia, 0, MAX_ZAPASOW, 0))).fill(null);
+  s.spizarniaNr = Math.floor(licz(s.spizarniaNr, 0, MAX_ZAPASOW - 1, 0));
   s.zmeczenie = licz(s.zmeczenie, 0, 1, 0);
   s.spiDo = licz(s.spiDo, 0, zegar() + SEN, 0); // przestawiony zegar nie przedłuży snu
   const zapisz = () => { try { pamiec.setItem(KLUCZ, JSON.stringify(s)); } catch {} };
@@ -92,7 +94,11 @@ export function nowaOpieka(pamiec = globalThis.localStorage, zegar = Date.now) {
     // ── To, co robi sam chomik ──
     zjadl(ile = 0.12) { s.karma = Math.max(0, s.karma - ile); zapisz(); },
     ziarenek: () => Math.floor(s.karma / NA_ZIARENKO + 1e-6), // tyle może jeszcze wziąć w policzki
-    schowal(ile) { s.spizarnia = Math.min(MAX_ZAPASOW, s.spizarnia + ile); zapisz(); },
+    schowal(ziarenko) { // gdy kupka jest pełna, nowe ziarenko zastępuje najstarsze
+      if (s.spizarnia.length < MAX_ZAPASOW) s.spizarnia.push(ziarenko);
+      else { s.spizarnia[s.spizarniaNr] = ziarenko; s.spizarniaNr = (s.spizarniaNr + 1) % MAX_ZAPASOW; }
+      zapisz();
+    },
     wypil(ile) { s.woda = Math.max(0, s.woda - ile); },
     zalatwil() { // zwraca liczbę nowych kupek (czasem tylko siusiu)
       const ile = s.zapasKupek >= 1 && s.kupki < MAX_KUPEK ? 1 : 0; // jedna na jedne odwiedziny
