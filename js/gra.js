@@ -1,26 +1,26 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=56";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=56";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=56";
-import { zbudujDrobinki } from "./drobinki.js?v=56";
-import { KATALOG } from "./dodatki.js?v=56";
-import { nowaOpieka } from "./opieka.js?v=56";
-import { nowySklep } from "./sklep.js?v=56";
-import { wczytajSiatke } from "./zapas.js?v=56";
-import { otoczenie } from "./otoczenie.js?v=56";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=56";
-import { noweEfekty } from "./efekty.js?v=56";
-import { noweMysli } from "./mysli.js?v=56";
-import { SMAKOLYKI } from "./smakolyki.js?v=56";
-import { noweOkruszki } from "./okruszki.js?v=56";
-import { noweZabawki } from "./zabawki.js?v=56";
-import { nowaPilka } from "./pilka.js?v=56";
-import { ZABAWKI } from "./dodatki/zabawki.js?v=56";
-import { ikona } from "./ikony.js?v=56";
-import { pelnyEkran } from "./ekran.js?v=56";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=56";
-import { TROCINY } from "./dodatki/trociny.js?v=56";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=56";
+import { GATUNKI } from "./gatunki.js?v=58";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=58";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=58";
+import { zbudujDrobinki } from "./drobinki.js?v=58";
+import { KATALOG } from "./dodatki.js?v=58";
+import { nowaOpieka } from "./opieka.js?v=58";
+import { nowySklep } from "./sklep.js?v=58";
+import { wczytajSiatke } from "./zapas.js?v=58";
+import { otoczenie } from "./otoczenie.js?v=58";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=58";
+import { noweEfekty } from "./efekty.js?v=58";
+import { noweMysli } from "./mysli.js?v=58";
+import { SMAKOLYKI } from "./smakolyki.js?v=58";
+import { noweOkruszki } from "./okruszki.js?v=58";
+import { noweZabawki } from "./zabawki.js?v=58";
+import { nowaPilka } from "./pilka.js?v=58";
+import { ZABAWKI } from "./dodatki/zabawki.js?v=58";
+import { ikona } from "./ikony.js?v=58";
+import { pelnyEkran } from "./ekran.js?v=58";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=58";
+import { TROCINY } from "./dodatki/trociny.js?v=58";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=58";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -591,7 +591,7 @@ $("#otworz-sklep").onclick = () => {
   }
 };
 przyciskGlosu($("#glos"));
-pelnyEkran();
+pelnyEkran($("#pelny"));
 
 // ── Podpowiedzi: dymki potrzeb i rączka ──
 const brudno = 2; // od tylu kupek kuweta woła o sprzątanie
