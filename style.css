@@ -31,7 +31,7 @@ body:has(#trociny:not([hidden])) #zabawki,body:has(#trociny:not([hidden])) #magi
 /* telefon w pionie: chomik podbiega, przepycha telefon na bok i cieszy się na nim. Całość trwa --o; obrazki: ikony/obroc/zrob.cjs */
 #obroc{--o:8s;display:none;position:fixed;inset:0;z-index:5;overflow:hidden;background:#a4e57a url(ikony/obroc/laka.webp) center 62%/cover}
 #obroc .napis{position:absolute;top:max(9vh,env(safe-area-inset-top) + 16px);left:50%;translate:-50%;display:flex;align-items:center;gap:.45em;padding:8px 26px 9px 18px;border-radius:99px;background:#fff6ec;border:5px solid #ff9db4;box-shadow:0 5px 0 #e97f9a,0 10px 18px #3a4a2a44;color:#c94f72;font-size:clamp(26px,7.6vw,54px);white-space:nowrap;animation:o-napis 2s ease-in-out infinite}
-.scenka{position:absolute;left:50%;bottom:20vh;width:360px;height:300px;margin-left:-180px;scale:min(calc(100vw / 380px),1.7);transform-origin:50% 100%}
+.scenka{position:absolute;left:50%;bottom:max(6vh,env(safe-area-inset-bottom) + 14px);width:360px;height:300px;margin-left:-180px;scale:min(calc(100vw / 380px),1.7);transform-origin:50% 100%}
 /* znaczek: telefon obraca się w stronę strzałek */
 .napis svg{width:2em;height:2em;overflow:visible;fill:none;stroke:#c94f72;stroke-linecap:round;stroke-linejoin:round}
 .strzalki{stroke:#ff8fa9;stroke-width:4.500}
@@ -97,8 +97,11 @@ button{position:fixed;font:inherit;color:inherit;padding:0 16px;min-width:44px;m
 /* przycisk z napisem rysowany w CSS; okrągłe ikony mają własne ranty */
 #dymki button,#stale button,.dymek{border:0;background:none;box-shadow:none;filter:drop-shadow(0 3px 5px #4a6a3a55)}
 button img{width:100%;height:100%;display:block}
-#glos,#otworz-sklep,#wroc{top:max(12px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));width:66px;height:66px;min-height:0;padding:0;border-radius:50%}
+#pelny,#glos,#otworz-sklep,#wroc{top:max(12px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));width:66px;height:66px;min-height:0;padding:0;border-radius:50%}
 #glos{right:calc(max(16px,env(safe-area-inset-right)) + 80px)}
+#pelny{right:calc(max(16px,env(safe-area-inset-right)) + 160px)}
+/* z bliska i w sklepiku zostają tylko najpotrzebniejsze przyciski */
+body.blisko #pelny,body.urzadzanie #pelny{display:none}
 .obraz{border:0;padding:0;background:none;box-shadow:none;filter:drop-shadow(0 3px 5px #4a6a3a44)}
 
 h1{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;translate:-50% 0;margin:0;white-space:nowrap;font-size:20px;background:linear-gradient(#fffefb,#ffeed9);border:3px solid #fff;box-shadow:0 0 0 2px #ffb9c9,0 5px 10px #7a4a5a44;border-radius:20px;padding:3px 16px}

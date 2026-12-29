@@ -56,7 +56,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Każdy czat pracuje na własnej gałęzi i dotyka tylko plików ze swojego zadania.
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 
-## Status (v1.46)
+## Status (v1.47)
 - Kamera w widoku klatki stoi w miejscu (autorowi chodzenie za chomikiem przeszkadzało w sprzątaniu). Kółko i dwa palce przybliżają ku miejscu pod palcami, dwa palce przesuwają kadr. Za chomikiem idzie tylko zbliżenie po dotknięciu chomika.
 - Zbliżenie, łaskotki i głaskanie **nie przerywają** zaczętej czynności ani drogi do niej (`bezczynny()` w `mieszkaniec.js`): są wtedy tylko serduszka i uśmiech.
 - Smakołyk z ręki w zbliżeniu usunięty (życzenie autora).
@@ -97,7 +97,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Światło: ciepłe słońce z boku, słabsze niebo, odbicia z `js/otoczenie.js` i `NeutralToneMapping` (`gra.js`; tła przeliczają swoje światło w `postawTlo`). Miękki cień klatki na trawie i ciemniejsze trociny wokół rzeczy (`klatka.cienPrzyRzeczach()`, wołać po podmianie wyposażenia).
 - Kwiatki i kule drzew rysowane zbiorczo: ok. 260 wywołań i 1,2 mln trójkątów na klatkę obrazu (w zbliżeniu z futerkiem ok. 1,6 mln).
 - Przybliżanie i oddalanie: dwa palce lub kółko myszy; w zbliżeniu chomika też.
-- Pełny ekran włącza się po dotknięciu (iPhone: tylko z ikony na ekranie początkowym).
+- Pełny ekran włącza się po dotknięciu, a w widoku klatki jest też przycisk (lewy z trzech u góry; z bliska i w sklepiku schowany). Po wyłączeniu przyciskiem sam już nie wraca. iPhone: przycisk pokazuje podpowiedź o ekranie początkowym; z ikony przycisku nie ma.
 - Znika cała połowa kratki bliższa kamerze.
 - Najwyżej jeden dymek naraz, najpilniejszy; po czynności 2,5 s przerwy.
 - Dźwięki i wibracja przy akcjach, chrupanie i łykanie chomika, przycisk wyciszenia obok sklepiku.
@@ -119,7 +119,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Chomik sam chodzi, omija przedmioty, węszy, siada słupka, myje pyszczek, pije z poidełka.
 - Kliknięcie w chomika przybliża, ✕ wraca.
 - Kliknięcie w poidełko dolewa wody. Rurka dopasowuje wysokość do etapu wzrostu.
-- W pionie animowana scenka „Obróć telefon!” ze znaczkiem obracanego telefonu przy napisie, o który prosił autor (`#obroc` w `index.html` i `style.css`, sam CSS, pętla 8 s): chomik podbiega, przepycha telefon na bok i cieszy się na nim. Gra pod spodem wtedy odpoczywa (`wPionie` w `gra.js`). Obrazki z gry robi `ikony/obroc/zrob.cjs`; uruchomić po zmianie wyglądu chomika.
+- W pionie animowana scenka „Obróć telefon!” ze znaczkiem obracanego telefonu przy napisie, o który prosił autor (`#obroc` w `index.html` i `style.css`, sam CSS, pętla 8 s): chomik podbiega, przepycha telefon na bok i cieszy się na nim; telefon stoi nisko, na trawniku (życzenie autora). Gra pod spodem wtedy odpoczywa (`wPionie` w `gra.js`). Obrazki z gry robi `ikony/obroc/zrob.cjs`; uruchomić po zmianie wyglądu chomika.
 - Serduszka (tylko gdy coś jest do zrobienia): karma i woda po 2 (gdy poniżej 40%), kupka 1, dosypanie piasku do wanienki 1, górka trocin za klatką 1 (zgarnia się palcem), kupka piasku przed wanienką 1, głaskanie 1 (max 5 dziennie, co minutę), wymiana trocin 10 (co 3 dni). Karma i woda kończą się po 4 h, także przy zamkniętej grze. Chomikowi nic złego się nie dzieje, serduszka nie przepadają.
 - Miska: karmy ubywa, chomik z niej je, kliknięcie dosypuje.
 - Trzy etapy wzrostu zależą od zarobionych serduszek (30 i 120).
