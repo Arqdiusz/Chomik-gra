@@ -6,12 +6,15 @@ export const PROGI = [0, 30, 120]; // od tylu zarobionych serduszek chomik jest 
 const PELNE_NA = 4 * GODZINA; // po takim czasie miska i poidełko są puste
 const CZAS_ZABAWY = 15 * 60; // po tylu sekundach zabawy chomik zasypia (życzenie autora: żeby dziecko nie grało cały czas)
 export const SEN = 12 * 60e3; // tyle śpi (ms), a gra jest zablokowana
+export const MALO = 1 / 3 + 0.001; // od tego poziomu (ostatnia kreseczka) chomik potrzebuje: wskaźnik czerwony
+// Potrzeby chomika to co innego niż to, ile jest w misce i poidełku. Po tylu ms od najedzenia jest całkiem głodny i spragniony.
+const GLOD_PO = 30 * 60e3, PRAGNIENIE_PO = 20 * 60e3;
 export const NISKO = 0.4; // dosypanie i dolanie poniżej tego poziomu daje serduszka
 export const NA_ZIARENKO = 0.02, MAX_ZAPASOW = 15; // ile karmy zabiera jedno ziarenko w policzkach i ile mieści kupka w domku
 const CO_KUPKE = GODZINA / 6, CO_GORKE = GODZINA / 12, CO_PIASEK = GODZINA / 12, CO_OKRUSZKI = GODZINA / 12;
 
 const nowy = (teraz) => ({
-  serca: 0, razem: 0, karma: 0.2, woda: 0.3, kupki: 2, gorki: 2, piasek: 0, sypki: 1, spizarnia: [], spizarniaNr: 0, okruszki: [], okruszkiOd: 0,
+  serca: 0, razem: 0, karma: 0.2, woda: 0.3, jedzenie: 0.3, picie: 0.3, kupki: 2, gorki: 2, piasek: 0, sypki: 1, spizarnia: [], spizarniaNr: 0, okruszki: [], okruszkiOd: 0,
   zmeczenie: 0, spiDo: 0, bezSnu: false, zapasKupek: 0, gorkaOd: teraz, piasekOd: 0, trocinyOd: teraz - TROCINY_CO + 24 * GODZINA,
   glaski: { dzien: "", ile: 0, od: 0 }, kupione: {}, wybrane: {}, czas: teraz,
 });
@@ -22,6 +25,8 @@ export function nowaOpieka(pamiec = globalThis.localStorage, zegar = Date.now) {
   try { Object.assign(s, JSON.parse(pamiec.getItem(KLUCZ)) ?? {}); } catch {}
   s.kupki = licz(s.kupki, 0, MAX_KUPEK, 0); // dawniej kupek mogło być więcej
   s.okruszki = Array.isArray(s.okruszki) ? s.okruszki.filter((o) => Array.isArray(o) && o.every(Number.isFinite)).slice(0, 40) : [];
+  s.jedzenie = licz(s.jedzenie, 0, 1, 1);
+  s.picie = licz(s.picie, 0, 1, 1);
   s.sypki = licz(s.sypki, 0, 1, 1); // ile piasku jest w wanience
   // rodzaje ziarenek na kupce w domku; w v1.56–1.59 była to sama ich liczba
   s.spizarnia = Array.isArray(s.spizarnia) ? s.spizarnia.slice(0, MAX_ZAPASOW) : Array(Math.floor(licz(s.spizarnia, 0, MAX_ZAPASOW, 0))).fill(null);
@@ -38,6 +43,8 @@ export function nowaOpieka(pamiec = globalThis.localStorage, zegar = Date.now) {
     if (dt > 45e3 && !s.spiDo) s.zmeczenie = Math.max(0, s.zmeczenie - dt / SEN); // bez gry też odpoczywa
     s.karma = licz(s.karma - dt / PELNE_NA, 0, 1, 0);
     s.woda = licz(s.woda - dt / PELNE_NA, 0, 1, 0);
+    s.jedzenie = licz(s.jedzenie - dt / GLOD_PO, 0, 1, 0);
+    s.picie = licz(s.picie - dt / PRAGNIENIE_PO, 0, 1, 0);
     s.zapasKupek = licz(s.zapasKupek + dt / CO_KUPKE, 0, 3, 0);
     if (dt > GODZINA / 2) { // dłuższa nieobecność: trochę się nabrudziło
       resztaKupek += dt / GODZINA;
@@ -91,6 +98,11 @@ export function nowaOpieka(pamiec = globalThis.localStorage, zegar = Date.now) {
     dosypPiasek() { const bylo = s.sypki; s.sypki = 1; return dodaj(bylo < NISKO ? 1 : 0); },
     kuwetaPelna: () => s.kupki >= MAX_KUPEK,
     maloPiasku: () => s.sypki < 0.2,
+    // ── Potrzeby chomika: zaspokaja je tylko, gdy dziecko go zawoła (sam z siebie zjada i wypija bez tego) ──
+    glodny: () => s.jedzenie <= MALO,
+    spragniony: () => s.picie <= MALO,
+    najedz() { s.jedzenie = 1; zapisz(); },
+    napij() { s.picie = 1; zapisz(); },
     // ── To, co robi sam chomik ──
     zjadl(ile = 0.12) { s.karma = Math.max(0, s.karma - ile); zapisz(); },
     ziarenek: () => Math.floor(s.karma / NA_ZIARENKO + 1e-6), // tyle może jeszcze wziąć w policzki
@@ -134,7 +146,7 @@ export function nowaOpieka(pamiec = globalThis.localStorage, zegar = Date.now) {
     snu: () => Math.max(0, s.spiDo - zegar()), // ile ms snu zostało
     // po śnie wszystko czeka na opiekę, więc łatwo zebrać serduszka
     obudz() {
-      Object.assign(s, { spiDo: 0, zmeczenie: 0, karma: 0, woda: 0, kupki: MAX_KUPEK, gorki: MAX_GOREK - 1, sypki: 0, piasek: 1 });
+      Object.assign(s, { spiDo: 0, zmeczenie: 0, karma: 0, woda: 0, jedzenie: 0, picie: 0, kupki: MAX_KUPEK, gorki: MAX_GOREK - 1, sypki: 0, piasek: 1 });
       zapisz();
     },
     // ── Sklepik ──

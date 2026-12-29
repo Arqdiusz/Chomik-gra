@@ -1,6 +1,6 @@
 // Zmęczenie i sen (życzenie autora): po dłuższej zabawie chomik zasypia w domku, a gra odpoczywa.
 // Ten plik prowadzi ekran snu i pobudki; czasy i zapis są w opieka.js.
-import { SEN } from "./opieka.js?v=71";
+import { SEN } from "./opieka.js?v=72";
 
 const CISZA_PO = 90e3; // tyle po ostatnim dotknięciu czas zabawy przestaje się liczyć
 

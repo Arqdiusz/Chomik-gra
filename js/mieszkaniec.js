@@ -1,14 +1,14 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI } from "./gatunki.js?v=71";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=71";
-import { nowySen } from "./sen.js?v=71";
-import { SMAKOLYKI } from "./smakolyki.js?v=71";
-import { ZIARNA } from "./spizarnia.js?v=71";
-import { NA_ZIARENKO } from "./opieka.js?v=71";
-import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=71";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=71";
-import { znajdzDroge, prosto } from "./drogi.js?v=71";
+import { GATUNKI } from "./gatunki.js?v=72";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=72";
+import { nowySen } from "./sen.js?v=72";
+import { SMAKOLYKI } from "./smakolyki.js?v=72";
+import { ZIARNA } from "./spizarnia.js?v=72";
+import { NA_ZIARENKO } from "./opieka.js?v=72";
+import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=72";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=72";
+import { znajdzDroge, prosto } from "./drogi.js?v=72";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -342,7 +342,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     prosba = null;
     zmiany = wDrodze ? zmiany + 1 : 0;
     // odmawia rzadko: gdy dopiero co to robił albo ma kaprys, i nigdy dwa razy pod rząd
-    if (++prosby > 4 && !wDrodze && zadbany() && odmowilOd > 40 && ((minelo[co] < 25 && co !== "zapas") || Math.random() < 0.05)) {
+    if (++prosby > 4 && !wDrodze && zadbany() && !opieka.glodny() && !opieka.spragniony() && odmowilOd > 40 && ((minelo[co] < 25 && co !== "zapas") || Math.random() < 0.05)) {
       odmowil = co;
       odmowilOd = 0;
       const wola = zachcianka(co);
