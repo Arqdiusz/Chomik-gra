@@ -469,6 +469,13 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
   }
   pomaluj(masc);
 
+  // Złożone uszko (`uszy.sklad`): `ku` = dokąd wskazuje czubek, `roz` = dokąd patrzy różowy środek; lewe jest odbiciem prawego.
+  const zlozone = g.uszy.sklad && [-1, 1].map((s) => {
+    const w = ([x, y, z]) => v3(s * x, y, z).normalize(), y = w(g.uszy.sklad.ku), z = w(g.uszy.sklad.roz);
+    z.addScaledVector(y, -z.dot(y)).normalize();
+    return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(v3().crossVectors(y, z), y, z));
+  });
+
   // ── Ruch ──
   const dlugoscKroku = (krok, galop) => g.krok * lerp(0.75, 1.05, krok) * (1 + SUS * galop); // wolniej = krótsze kroczki
   const spr = { ugiecie: sprezyna(320, 15), skretT: sprezyna(70, 13), glX: sprezyna(110, 15), glY: sprezyna(110, 15), glZ: sprezyna(70, 13), ucho: sprezyna(220, 11), ogon: sprezyna(30, 6) };
@@ -869,13 +876,13 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
       const { kier, drga } = zy.ucho(i), s = i ? 1 : -1;
       // nasłuchując stawia uszy, w biegu i we śnie kładzie je po sobie
       u.rotation.x = -0.1 + klap + drga * 0.3 - wech * 0.1 + czujny * 0.16 - krok * 0.22 - galop * 0.2 - ziewa * 0.22 - spi * 0.3 - smutek * 0.7;
-      u.rotation.x -= plasko * 1.1; // kładzie uszka płasko na karku
+      if (!zlozone) u.rotation.x -= plasko * 1.1; // kładzie uszka płasko na karku
       u.rotation.y = s * ((g.uszy.obrot ?? 0.35) + kier - czujny * 0.2);
       u.rotation.z = -s * (g.uszy.pochyl - czujny * 0.14 + spi * 0.18);
-      if (g.uszy.sklad) { // duże uszy: przy wejściu do domku, we śnie i na pleckach w kołowrotku zwijają się i kładą do tyłu
-        const [x, y, z, sk] = g.uszy.sklad, zloz = Math.max(plasko, wKole * (1 - cos(przechyl)) * 0.5);
-        u.rotation.set(lerp(u.rotation.x, x, zloz), lerp(u.rotation.y, s * y, zloz), lerp(u.rotation.z, -s * z, zloz));
-        u.scale.set(lerp(1, sk, zloz), lerp(1, 0.9, zloz), 1);
+      if (zlozone) { // składane uszy: kładą się na boki i do tyłu, różowym w dół, futerkiem na zewnątrz (życzenie autora)
+        const zloz = Math.max(plasko, wKole * (1 - cos(przechyl)) * 0.5), sk = g.uszy.sklad.zwez ?? 1;
+        u.quaternion.slerp(zlozone[i], zloz);
+        u.scale.set(lerp(1, sk, zloz), lerp(1, sk, zloz), 1);
       }
     });
     wasy.forEach(([w, z, s], i) => (w.rotation.z = z + s * (zy.was * (0.09 + (i % 3) * 0.02) + zy.niuch * 0.06)));
