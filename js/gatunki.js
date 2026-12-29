@@ -269,16 +269,16 @@ const kosmykiJeza = (F) => ({
   kolec: (x, y, z, los) => ({ dl: F.dl * (2.7 + los() * 0.8), szer: 0.52, wstan: 0.26 + los() * 0.1, kier: [x * 0.05, -0.35 + (los() - 0.5) * 0.3, -1], barwa: JEZ.krem, ciemna: KOLCE.ciemnaKremu, jasna: JEZ.jasny }),
 });
 // Zwinięty w kłębek, wzór: zdjęcia od autora. Kolce drobniejsze i bardziej nastroszone niż na grzbiecie, z jasnymi czubkami.
-const klebekJeza = (F, r = 8.8) => ({
+const klebekJeza = (F, r = 8.8, skala = 0.98) => ({
   r, okno: { gora: 0.06, a: 0.98, b: 0.7 },
-  glowa: { poz: [0, 1.3, 3.1], skala: 0.98, pochyl: 0.1 },
+  glowa: { poz: [0, 1.3, 3.1], skala, pochyl: 0.1 },
   kolce: [
     {
       odstep: 0.82,
       pas: (a, x, y, z) => Math.min(a - 0.02 + 0.07 * smoothstep(y, 4, 6), Math.hypot(Math.abs(x) - 5.1, y - 5.8, z - 3.7) - 1.9 * F.ucho), // miejsce na uszy
       kolec(x, y, z, los) {
         const barwa = F.dol.clone().lerp(F.gora, smoothstep(y, -8, 6)).multiplyScalar(0.88 + los() * 0.24);
-        return { dl: F.dl * (2.5 + los() * 0.6), szer: F.szer * 0.42, wstan: 0.72 + los() * 0.3, kier: [x * 0.03 + (los() - 0.5) * 0.7, y * 0.03 + (los() - 0.5) * 0.7, -1], barwa, ciemna: F.ciemna, jasna: F.czubek, czubek: 0.85 };
+        return { dl: Math.max(0.88, F.dl) * (2.5 + los() * 0.6), szer: F.szer * 0.42, wstan: 0.72 + los() * 0.3, kier: [x * 0.03 + (los() - 0.5) * 0.7, y * 0.03 + (los() - 0.5) * 0.7, -1], barwa, ciemna: F.ciemna, jasna: F.czubek, czubek: 0.85 };
       },
     },
     { odstep: 0.62, pas: (a, x, y) => (y < 4.5 ? 0.07 - Math.abs(a + 0.02) : -1), kolec: (x, y, z, los) => ({ ...kosmykiJeza(F).kolec(x, y, z, los), dl: Math.min(1, F.dl) * (1.5 + los() * 0.5), szer: 0.36, wstan: 0.45 + los() * 0.2, kier: [x * 0.12, y * 0.12, -0.6] }) },
@@ -366,7 +366,7 @@ const jez = {
         ucho: { srodek: [5.2, 17.5, 5.9], r: [1.75, 1.85], obrot: [-0.1, 0.5, -0.5] },
       }),
       kolce: [kolceJeza(FAZY_KOLCOW[0]), kosmykiJeza(FAZY_KOLCOW[0])],
-      klebek: klebekJeza(FAZY_KOLCOW[0], 8.1),
+      klebek: klebekJeza(FAZY_KOLCOW[0], 8.5, 0.93),
       pyszczekDl: 0.5,
       powieki: 0xf8e2bd,
       oczy: { kier: [0.6, 0.16, 1], r: 1.62, wglab: 0.5, teczowka: 0x6a3a1e, obwodka: 0x4a2c1c },
