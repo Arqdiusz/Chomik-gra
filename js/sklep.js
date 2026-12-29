@@ -1,17 +1,18 @@
 // Sklepik za serduszka jako tryb urządzania: nad rzeczami w klatce pojawiają się dymki,
 // po dotknięciu widać warianty z cenami. Jeszcze niekupiony wariant można najpierw przymierzyć.
-import { skala } from "./skala.js?v=78";
+import { skala } from "./skala.js?v=79";
 import * as T from "../vendor/three.min.js";
-import { ikona, adresIkony } from "./ikony.js?v=78";
-import { graj, drgnij } from "./dzwiek.js?v=78";
+import { ikona, adresIkony } from "./ikony.js?v=79";
+import { graj, drgnij } from "./dzwiek.js?v=79";
 
 const $ = (s) => document.querySelector(s);
 // ceny kolejnych wariantów (pierwszy jest darmowy), dalsze kosztują tyle co ostatni
 const CENY = { trociny: [15, 20, 25], miski: [15, 20, 25], kuwety: [30, 40, 50], wanienki: [30, 40, 50], kolowrotki: [30, 40, 50], domki: [60, 80, 100], tla: [60, 80, 100] };
+const CENY_ZABAWEK = [30, 40];
 const IKONY = { domki: "domek", trociny: "trociny", miski: "miska", kolowrotki: "kolowrotek", kuwety: "kuweta", wanienki: "wanienka", tla: "tlo" };
 const DYMKI = { domki: [-68, 36, -34], miski: [-6, 17, 43], kolowrotki: [62, 42, -41], kuwety: [-74, 12, 34], wanienki: [60, 20, 28] };
 
-export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
+export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez, wystawa }) {
   const dymki = $("#dymki"), stale = $("#stale"), wybor = $("#wybor"), guzik = $("#otworz-sklep");
   const miniatury = new Map(), przyciski = {};
   let wlaczony = false, ktora = null, podglad = null;
@@ -27,14 +28,20 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
     const k = opieka.wybrane(kat, klucze(kat)[0]);
     return Object.hasOwn(katalog[kat].warianty, k) ? k : klucze(kat)[0];
   };
-  const cenaZa = (kat, i) => (i ? CENY[kat][Math.min(i, CENY[kat].length) - 1] : 0);
-  const ustaw = (kat, k) => { dodatki.ustawDodatek(kat, k); odswiez(); };
+  const ceny = (kat) => (katalog[kat].zabawka ? CENY_ZABAWEK : CENY[kat]);
+  const cenaZa = (kat, i) => (i ? ceny(kat)[Math.min(i, ceny(kat).length) - 1] : 0);
+  // zabawek nie ma na stałe w klatce: pokazuje się tylko ta, którą właśnie się ogląda
+  const ustaw = (kat, k) => {
+    if (katalog[kat].zabawka) { if (kat === ktora) wystawa(katalog[kat].zabawka, k); }
+    else dodatki.ustawDodatek(kat, k);
+    odswiez();
+  };
 
   // Pasek wyboru: ✕ i strzałki stoją w miejscu, przewija się tylko lista rzeczy (palcem albo strzałką).
   const zamknij = el("button", "", "zamknij obraz"), lista = el("div", "", "lista");
   zamknij.append(ikona("zamknij"));
   zamknij.setAttribute("aria-label", "Zamknij");
-  zamknij.onclick = () => { graj("klik"); otworz(null); };
+  zamknij.onclick = () => { graj("klik"); otworz(katalog[ktora]?.zabawka ? "zabawki" : null); }; // z wzorów zabawki wraca się do listy zabawek
   const [wstecz, dalej] = [-1, 1].map((str) => {
     const b = el("button", "", "strzalka " + (str < 0 ? "wstecz" : "dalej"));
     b.setAttribute("aria-label", str < 0 ? "Poprzednie" : "Następne");
@@ -55,17 +62,19 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
   lista.addEventListener("scroll", strzalki, { passive: true });
   addEventListener("resize", () => { if (ktora) strzalki(); });
 
-  for (const kat in katalog) {
+  const zabawkowe = Object.keys(katalog).filter((kat) => katalog[kat].zabawka);
+  for (const kat of [...Object.keys(katalog).filter((kat) => !katalog[kat].zabawka), "zabawki"]) {
     const b = el("button");
-    b.append(ikona(IKONY[kat]));
-    b.setAttribute("aria-label", katalog[kat].nazwa);
-    b.onclick = () => { graj("klik"); otworz(ktora === kat ? null : kat); };
+    b.append(ikona(IKONY[kat] ?? "zabawka-pilka"));
+    b.setAttribute("aria-label", katalog[kat]?.nazwa ?? "Zabawki");
+    b.onclick = () => { graj("klik"); otworz(ktora === kat || (kat === "zabawki" && katalog[ktora]?.zabawka) ? null : kat); };
     (DYMKI[kat] ? dymki : stale).append(b);
     przyciski[kat] = b;
   }
 
   // obrazek rzeczy rysowany z jej modelu, żeby dziecko nie musiało czytać
   function zdjecia(kat) {
+    if (kat === "zabawki") return zabawkowe.forEach(zdjecia);
     const brak = Object.entries(katalog[kat].warianty).filter(([k, w]) => (w.zbuduj || w.widok) && !miniatury.has(kat + k));
     if (!brak.length) return;
     const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -97,12 +106,28 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
   function odloz() {
     if (podglad) ustaw(ktora, zapisany(ktora));
     podglad = null;
+    if (katalog[ktora]?.zabawka) wystawa(null);
+  }
+  // pierwszy poziom zabawek: która zabawka, z obrazkiem wybranego wzoru
+  function rysujZabawki() {
+    kup.hidden = true;
+    lista.replaceChildren(...zabawkowe.map((kat) => {
+      const b = el("button"), img = el("img"), w = Object.keys(katalog[kat].warianty);
+      img.src = miniatury.get(kat + zapisany(kat));
+      img.alt = "";
+      b.append(img, el("span", katalog[kat].nazwa.replace(" z dzwonkiem", "")), el("strong", `${w.filter((k) => opieka.ma(kat, k, w[0])).length}/${w.length}`));
+      b.onclick = () => { graj("klik"); otworz(kat); };
+      return b;
+    }));
+    strzalki();
   }
   function rysuj() {
-    for (const kat in przyciski) przyciski[kat].classList.toggle("teraz", kat === ktora);
+    for (const kat in przyciski) przyciski[kat].classList.toggle("teraz", kat === ktora || (kat === "zabawki" && !!katalog[ktora]?.zabawka));
     wybor.hidden = !ktora;
+    dymki.hidden = !wlaczony || ktora === "zabawki" || !!katalog[ktora]?.zabawka; // nie zasłaniają oglądanej zabawki
     if (!ktora) return;
     zdjecia(ktora);
+    if (ktora === "zabawki") return rysujZabawki();
     const wybrany = zapisany(ktora);
     pokazKup();
     lista.replaceChildren(...klucze(ktora).map((k, i) => {
@@ -173,12 +198,14 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
     odloz();
     const nowa = kat !== ktora;
     ktora = kat;
+    if (katalog[kat]?.zabawka) wystawa(katalog[kat].zabawka, zapisany(kat));
     rysuj();
     if (nowa && kat) { lista.scrollLeft = 0; lista.querySelector(".wybrana")?.scrollIntoView({ block: "nearest", inline: "nearest" }); strzalki(); }
   }
   function przelacz() {
     otworz(null);
     wlaczony = !wlaczony;
+    if (!wlaczony) wystawa(null);
     dymki.hidden = stale.hidden = !wlaczony;
     document.body.classList.toggle("urzadzanie", wlaczony);
     guzik.firstElementChild.src = adresIkony(wlaczony ? "gotowe" : "koszyk");
@@ -204,7 +231,7 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez }) {
     // przy starcie ustawia to, co dziecko wybrało ostatnio
     przywroc() {
       const adres = new URLSearchParams(location.search);
-      for (const kat in katalog) if (!adres.has(kat)) ustaw(kat, zapisany(kat));
+      for (const kat in katalog) if (!adres.has(kat) && !katalog[kat].zabawka) ustaw(kat, zapisany(kat));
     },
   };
 }

@@ -1,10 +1,10 @@
 // Zabawki na chwilę: kiedy i gdzie się pojawiają, jak długo czekają i jak się ruszają. Modele: js/dodatki/zabawki.js,
 // czary: js/magia.js, a jak chomik się nimi bawi: `TRASY` w js/mieszkaniec.js.
 import * as T from "../vendor/three.min.js";
-import { ZABAWKI, WLOT, WAZKA, MOSTEK, ZJAZD, PILKA, luk, rynna } from "./dodatki/zabawki.js?v=78";
-import { nowaMagia } from "./magia.js?v=78";
-import { wys, POL, GLEB, PRZESZKODY, KOPIEC } from "./klatka.js?v=78";
-import { znajdzDroge } from "./drogi.js?v=78";
+import { ZABAWKI, WLOT, WAZKA, MOSTEK, ZJAZD, PILKA, luk, rynna } from "./dodatki/zabawki.js?v=79";
+import { nowaMagia } from "./magia.js?v=79";
+import { wys, POL, GLEB, PRZESZKODY, KOPIEC } from "./klatka.js?v=79";
+import { znajdzDroge } from "./drogi.js?v=79";
 
 let wybrana = false; // zabawkę wybrało dziecko, a nie pojawiła się sama
 const CZEKA = 45; // po tylu sekundach bez zabawy znika sama
@@ -12,7 +12,7 @@ const CZEKA = 45; // po tylu sekundach bez zabawy znika sama
 const LUZ = [[15, true], [11, true], [8, true], [15], [11], [8], [5, true], [5], [2]];
 const los = (a, b) => a + Math.random() * (b - a);
 
-export function noweZabawki(scena, { przyPufie, przyKoncu, przyDzwonku, przesunKopiec } = {}) {
+export function noweZabawki(scena, { przyPufie, przyKoncu, przyDzwonku, przesunKopiec, wersja = () => undefined } = {}) {
   const magia = nowaMagia(scena), omijane = [], modele = {};
   let model = null, jest = null, faza = "nie ma", czas = 0, widac = 1, ostatnia = null, policzone = false;
   // ruch części: kat i vkat (huśtawka, równoważnia), ugiecie (mostek); ciezar: gdzie na zabawce stoi chomik (null = nikogo)
@@ -153,11 +153,78 @@ export function noweZabawki(scena, { przyPufie, przyKoncu, przyDzwonku, przesunK
   let zegar = 0;
   function rusz(dt) {
     zegar += dt;
+    if (faza === "wystawa") return model.userData.ustaw?.(stan);
     for (let i = 0; i < 2; i++) FIZYKA[jest.rodzaj]?.(dt / 2, zegar);
     model.userData.ustaw?.(stan);
   }
 
+  // Model w wybranym (albo podanym) wzorze; każdy buduje się raz.
+  function wez(rodzaj, w = wersja(rodzaj)) {
+    const klucz = `${rodzaj}:${w ?? ""}`;
+    if (!modele[klucz]) scena.add((modele[klucz] = ZABAWKI[rodzaj].zbuduj(w)));
+    if (model && model !== modele[klucz]) model.visible = false;
+    return (model = modele[klucz]);
+  }
+  function zajmijMiejsce(m) {
+    for (const u of kola(ZABAWKI[m.rodzaj])) { const o = [...punkt(m, u), ZABAWKI[m.rodzaj].szer * m.k, true]; omijane.push(o); // `true`: nie przyciemnia trocin, bo zaraz zniknie
+      PRZESZKODY.push(o); }
+  }
+  // ── Wystawa w sklepiku: zabawka stoi z przodu klatki, żeby było widać przymierzany wzór ──
+  let chce = null; // [rodzaj, wzór, chomik, skala]: czeka, aż zniknie to, co właśnie stoi
+  function miejsceNaWystawe(rodzaj, k, kto) {
+    const Z = ZABAWKI[rodzaj], srodki = kola(Z), r = Z.szer * k, kat = rodzaj === "hustawka" ? 0.95 : rodzaj === "tunel" ? -0.4 : -0.3;
+    const m = { rodzaj, x: 0, z: 16, ox: Math.cos(kat), oz: -Math.sin(kat), kat, k };
+    let naj = 1e9, dobre = null;
+    for (const luz of [6, 2, -3]) {
+      for (let x = -70; x <= 70; x += 5) for (let z = -20; z <= 36; z += 4) {
+        const t = { ...m, x, z }, d = Math.hypot(x, (z - 18) * 1.6);
+        if (d < naj && srodki.every((u) => { const q = punkt(t, u); return wolne(q, r + luz) && Math.hypot(q[0] - KOPIEC.x, q[1] - KOPIEC.z) > KOPIEC.r * 0.8 + r + luz && Math.hypot(q[0] - kto.x, q[1] - kto.z) > r + 8 * k; })) { naj = d; dobre = t; }
+      }
+      if (dobre) return dobre;
+    }
+    return m;
+  }
+  function wystaw() {
+    const [rodzaj, w, kto, k] = chce;
+    chce = null;
+    jest = miejsceNaWystawe(rodzaj, k, kto);
+    jest.y = wys(jest.x, jest.z);
+    Object.assign(stan, { kat: rodzaj === "hustawka" ? 0.12 : rodzaj === "rownowaznia" ? WAZKA.kat : 0, vkat: 0, ugiecie: 0, vug: 0, ciezar: null, rozbuja: false, balans: false, rozsyp: 0, vx: 0, vz: 0, hop: 0, vhop: 0 });
+    wez(rodzaj, w);
+    model.position.set(jest.x, jest.y, jest.z);
+    model.rotation.y = jest.kat;
+    kopiec = null;
+    zajmijMiejsce(jest);
+    faza = "wystawa";
+    wielkosc(1);
+    model.visible = true;
+    model.userData.ustaw?.(stan);
+    przyPufie?.();
+  }
+  function schowaj() {
+    chce = null;
+    if (faza !== "wystawa") return;
+    zwolnijMiejsce();
+    faza = "nie ma";
+    model.visible = false;
+  }
+
   return {
+    // pokazuje `rodzaj` we wzorze `w`; zabawka, którą chomik właśnie się bawi, najpierw dokończy
+    pokaz(rodzaj, w, kto, k) {
+      if (!rodzaj) return schowaj();
+      if (faza === "wystawa" && jest.rodzaj === rodzaj) { // tylko podmiana wzoru, w tym samym miejscu
+        wez(rodzaj, w);
+        model.position.set(jest.x, jest.y, jest.z);
+        model.rotation.y = jest.kat;
+        wielkosc(1);
+        model.visible = true;
+        return model.userData.ustaw?.(stan);
+      }
+      schowaj();
+      chce = [rodzaj, w, kto, k];
+    },
+    get naWystawie() { return faza === "wystawa" ? { x: jest.x, y: jest.y, z: jest.z, Z: ZABAWKI[jest.rodzaj], k: jest.k } : null; },
     magia, stan, punkt: (u, b) => punkt(jest, u, b),
     get miejsce() { return jest; }, get Z() { return ZABAWKI[jest.rodzaj]; },
     get faza() { return faza; }, get wybrana() { return wybrana; }, get gotowa() { return faza === "czeka" && naMiejscu(); }, get kopiec() { return kopiec; }, get zaprasza() { return faza === "czeka" || faza === "pojawia"; }, get wolna() { return faza === "nie ma"; },
@@ -209,14 +276,13 @@ export function noweZabawki(scena, { przyPufie, przyKoncu, przyDzwonku, przesunK
       ostatnia = rodzaj;
       jest = m;
       jest.y = wys(m.x, m.z);
-      if (!modele[rodzaj]) scena.add((modele[rodzaj] = ZABAWKI[rodzaj].zbuduj()));
-      model = modele[rodzaj];
+      wez(rodzaj);
       model.position.set(m.x, m.y, m.z);
       model.rotation.y = m.kat;
       Object.assign(stan, { kat: 0, vkat: 0, ugiecie: 0, vug: 0, ciezar: null, strona: 1, rozbuja: false, hamuje: false, balans: false, rozsyp: 0, vx: 0, vz: 0, hop: 0, vhop: 0 });
       kopiec = m.kopiec ?? null;
       rozsypany = 0;
-      for (const u of kola(ZABAWKI[rodzaj])) { const o = [...punkt(m, u), ZABAWKI[rodzaj].szer * k]; omijane.push(o); PRZESZKODY.push(o); }
+      zajmijMiejsce(m);
       faza = "pojawia";
       wielkosc(0);
       magia.zacznij("pojaw", opis(), wielkosc, przyPufie, () => { faza = "czeka"; czas = CZEKA; });
@@ -236,16 +302,18 @@ export function noweZabawki(scena, { przyPufie, przyKoncu, przyDzwonku, przesunK
     // zajety: chomik kończy co innego, więc zabawka na niego czeka; zBliska: kamera jest przy chomiku; kora robi się wtedy trochę przezroczysta, gdy on jest w środku
     ruch(dt, zBliska, wSrodku, zajety, wKopcu) {
       magia.ruch(dt);
+      if (chce && faza === "czeka") this.znikaj();
+      if (chce && faza === "nie ma") wystaw();
       if (faza !== "nie ma" && !policzone) rusz(dt);
       policzone = false;
       if (kopiec && !wKopcu) ruszKopiec(dt); // gdy chomik w nim siedzi, sam tam podjeżdża
       if (faza === "czeka" && !zajety && (czas -= dt) < 0) this.znikaj();
-      if (!modele.tunel?.visible) return;
+      if (jest?.rodzaj !== "tunel" || !model.visible) return;
       const ku = zBliska && wSrodku ? 0.4 : 1;
       if (Math.abs(ku - widac) < 0.005) return;
       widac += (ku - widac) * Math.min(1, dt * 7);
       if (Math.abs(ku - widac) < 0.01) widac = ku;
-      modele.tunel.traverse((o) => {
+      model.traverse((o) => {
         if (!o.isMesh) return;
         const szklane = widac < 1;
         if (o.material.transparent !== szklane) { o.material.transparent = szklane; o.material.needsUpdate = true; }

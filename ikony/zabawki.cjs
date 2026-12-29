@@ -11,8 +11,8 @@ const ADRES = process.argv[2] ?? "http://127.0.0.1:8794/";
     r.setSize(576, 576);
     r.toneMapping = T.NeutralToneMapping;
     r.toneMappingExposure = 1.12;
-    for (const [n, Z] of Object.entries(ZABAWKI)) {
-      const s = new T.Scene(), k = new T.PerspectiveCamera(22, 1, 1, 900), g = Z.zbuduj(), sl = new T.DirectionalLight(0xffedd0, 2.7);
+    for (const [n, Z, w, nazwa] of Object.entries(ZABAWKI).flatMap(([n, Z]) => Object.keys(Z.wersje).map((w, i) => [n, Z, w, i ? `${n}-${w}` : n]))) {
+      const s = new T.Scene(), k = new T.PerspectiveCamera(22, 1, 1, 900), g = Z.zbuduj(w), sl = new T.DirectionalLight(0xffedd0, 2.7);
       sl.position.set(-60, 90, 70);
       s.add(g, sl, new T.HemisphereLight(0xe9f2ff, 0xffdfc4, 1.25));
       s.environment = otoczenie(r);
@@ -37,7 +37,7 @@ const ADRES = process.argv[2] ?? "http://127.0.0.1:8794/";
       m.width = m.height = 192;
       m.getContext("2d").imageSmoothingQuality = "high";
       m.getContext("2d").drawImage(z, x0, y0, x1 - x0, y1 - y0, 96 - ((x1 - x0) * sk) / 2, 96 - ((y1 - y0) * sk) / 2, (x1 - x0) * sk, (y1 - y0) * sk);
-      out[n] = m.toDataURL("image/webp", 0.92);
+      out[nazwa] = m.toDataURL("image/webp", 0.92);
     }
     return out;
   });

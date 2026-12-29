@@ -1,10 +1,10 @@
 // Sceneria: łąka z drzewami i krzakami, kolorowa kuweta, trociny z kopcem,
 // domek (domki.js) i poidełko. Resztę ustawia dodatki.js.
 import * as T from "../vendor/three.min.js";
-import { DOMKI } from "./domki.js?v=78";
-import { zbudujDodatki, KUWETA, MISKA } from "./dodatki.js?v=78";
-import { wiele } from "./dodatki/pomoc.js?v=78";
-import { TROCINY } from "./dodatki/trociny.js?v=78";
+import { DOMKI } from "./domki.js?v=79";
+import { zbudujDodatki, KUWETA, MISKA } from "./dodatki.js?v=79";
+import { wiele } from "./dodatki/pomoc.js?v=79";
+import { TROCINY } from "./dodatki/trociny.js?v=79";
 
 export const POL = 96, GLEB = 56; // połowa szerokości i głębokości wybiegu
 export const POIDLO = { x: POL - 1, z: 4 };
@@ -12,7 +12,7 @@ export const PRZESZKODY = [ // x, z, promień
   [-68, -34, 19], [62, -41, 16], [-6, 43, 10], [-74, 34, 15], [60, 28, 17],
 ];
 export const KOPIEC = { x: -4, z: -26, r: 20, h: 13 }; // górka trocin; wędruje, gdy zwierzątko jest w środku, i rośnie razem z nim
-export { KUWETA, WANIENKA, KOLO, DOMEK } from "./dodatki.js?v=78";
+export { KUWETA, WANIENKA, KOLO, DOMEK } from "./dodatki.js?v=79";
 export const BARWY_TROCIN = { ...TROCINY.naturalne[1] }; // kolory aktualnie wsypanych trocin
 // wysokość trocin w danym miejscu
 export function wys(x, z) {
@@ -220,7 +220,7 @@ export function zbudujKlatke(scena) {
     for (let i = 0; i < pp.count; i++) {
       const x = pp.getX(i), z = pp.getZ(i);
       let c = 1 - 0.24 * (1 - smoothstep(Math.min(X - 3 - Math.abs(x), Z - 3 - Math.abs(z)), 0, 11));
-      for (const [a, b, r] of PRZESZKODY) c *= 1 - 0.34 * (1 - smoothstep(Math.hypot(x - a, z - b), r * 0.72, r * 0.95 + 5));
+      for (const [a, b, r, zabawka] of PRZESZKODY) if (!zabawka) c *= 1 - 0.34 * (1 - smoothstep(Math.hypot(x - a, z - b), r * 0.72, r * 0.95 + 5));
       cien[i] = c;
       uloz(i);
     }
