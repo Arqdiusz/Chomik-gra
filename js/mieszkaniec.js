@@ -45,7 +45,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   let szukaZiarenka = false, szuk = null; // druga zabawa przy kopcu: szukanie ziarenka główką
   const kamera = new T.Vector3(0, 100, 200);
   const cel = new T.Vector2(), D = new T.Vector2(), p = new T.Vector3(0, 0, 8), bokS = new T.Vector3();
-  const poza = { siad: 0, krok: 0, mycie: 0, wech: 0, pije: 0, radosc: 0, kuli: 0, macha: 0, otrzep: 0, lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: 0, siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0, galop: 0, ciag: 0, ziewa: 0, boczek: 0, kulka: 0, fikol: 0, trzyma: 0, zawrot: 0, gryzie: 0, przebiera: 0, worek: 0, wpycha: 0, nisko: 0 };
+  const poza = { siad: 0, krok: 0, mycie: 0, wech: 0, pije: 0, radosc: 0, kuli: 0, macha: 0, otrzep: 0, lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: 0, siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0, galop: 0, ciag: 0, ziewa: 0, boczek: 0, kulka: 0, fikol: 0, trzyma: 0, zawrot: 0, gryzie: 0, przebiera: 0, worek: 0, wpycha: 0, nisko: 0, kolo: 0, wKole: 0 };
   let smak = "slonecznik", ktorySmak = -1, obrotSmaku = 0;
   // przy skubaniu z pyszczka lecą okruszki i łupinki
   function okruszek(dt, ku, zostaje) {
@@ -1580,6 +1580,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     const ku = {
       siad: +["siedzi", "myje", "pije", "je", "chomikuje"].includes(stan), krok: 0, mycie: +(stan === "myje"), wech: +(stan === "wacha"), pije: +(stan === "pije"),
       radosc: +(radosc > 0), kuli: 0, macha: 0, otrzep: +(stan === "otrzep"), lot: 0, przechyl: 0, wygiecie: 0, skret: 0, drapie: 0, zwin: 0, spi: +(stan === "spi"), siega: 0, je: 0, kes: 0, policzki: 0, czujny: 0, ped: 0, smutek: 0, czapka: 0, galop: 0, ciag: 0, ziewa: 0, boczek: 0, kulka: 0, fikol: 0, trzyma: 0, zawrot: 0, gryzie: 0, przebiera: 0, wpycha: 0, nisko: +(stan === "spi"),
+      kolo: +(miejsce === MIEJSCA.kolowrotek || skok?.nowe === MIEJSCA.kolowrotek), wKole: +(stan === "biega"), // długi ogonek myszki idzie wtedy w górę
       worek: Math.sqrt(worek / 5), // policzki pełne ziarenek, aż do spiżarni
     };
     wspin = null;
@@ -1809,7 +1810,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       zw.grupa.scale.set(1 - 0.08 * ciasno, 1 - 0.07 * ciasno, 1 + 0.05 * ciasno).multiplyScalar(zw.skala);
     }
     zw.grupa.position.copy(p);
-    zw.poza({ ...poza, faza, zakret, t, gracz, wspin, smak, obrotSmaku }, dt);
+    zw.poza({ ...poza, faza, zakret, t, gracz, wspin, smak, obrotSmaku, promienKola: KOLO.pochyl ? 0 : KOLO.promien / zw.skala }, dt);
     if (naprowadz) {
       p.add(naprowadz(zw.srodek(new T.Vector3())));
       zw.grupa.position.copy(p);
