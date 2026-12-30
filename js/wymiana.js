@@ -1,8 +1,8 @@
 // Wymiana trocin: przyjazny „smrodek” nad klatką, a po dotknięciu przycisku magiczny wir i świeże trociny jak konfetti.
 // Zasady (kiedy trociny są stare, ile serduszek) są w js/opieka.js. Zawijasy to jedno polecenie rysowania, płatki drugie.
 import * as T from "../vendor/three.min.js";
-import { wys, BARWY_TROCIN, POL, GLEB } from "./klatka.js?v=85";
-import { ISKRA, KROPKA, GWIAZDKA } from "./magia.js?v=85";
+import { wys, BARWY_TROCIN, POL, GLEB } from "./klatka.js?v=86";
+import { ISKRA, KROPKA, GWIAZDKA } from "./magia.js?v=86";
 
 const { smoothstep, lerp, clamp } = T.MathUtils, los = (a, b) => a + Math.random() * (b - a);
 const STARE = new T.Color(0xcfc79a), SWIEZE = new T.Color(0xffffff); // stare trociny są tylko lekko przygaszone
@@ -60,7 +60,7 @@ export function nowaWymiana(scena, { magia, trociny }) {
 
   function rozrzuc(swieze) {
     opis.forEach((d, i) => {
-      Object.assign(d, { x: los(-1, 1) * (POL - 5), z: los(-1, 1) * (GLEB - 5), po: los(0, swieze ? 1 : 0.45), y: los(58, 72), v: los(46, 62), f: los(0, 6.28), s: los(0.9, 1.5) });
+      Object.assign(d, { x: los(-1, 1) * (POL - 5), z: los(-1, 1) * (GLEB - 5), po: los(0, swieze ? 1 : 0.8), y: los(58, 72), v: los(46, 62), f: los(0, 6.28), s: los(0.9, 1.5), ox: los(0, 6.28), oy: los(0, 6.28), oz: los(0, 6.28), vx: los(-7, 7), vz: los(-5, 5) });
       const k = BARWY_TROCIN.platki;
       barwa.set(k[i % k.length]);
       lataja.setColorAt(i, swieze ? barwa : barwa.multiply(STARE));
@@ -71,7 +71,7 @@ export function nowaWymiana(scena, { magia, trociny }) {
     opis.forEach((d, i) => {
       let s = d.s;
       if (t < PUF) { // stare: wirują coraz ciaśniej i wyżej
-        const w = clamp((t - d.po) / (PUF - 0.45), 0, 1), kat = w * w * 9, q = 1 - 0.85 * smoothstep(w, 0.1, 1), c = Math.cos(kat) * q, n = Math.sin(kat) * q;
+        const w = clamp((t - d.po) / (PUF - 0.8), 0, 1), kat = w * w * 9, q = 1 - 0.85 * smoothstep(w, 0.1, 1), c = Math.cos(kat) * q, n = Math.sin(kat) * q;
         o.position.set(d.x * c - d.z * n, wys(d.x, d.z) + 0.5 + 46 * w * w + Math.sin(d.f + t * 5) * 2 * w, d.x * n + d.z * c);
         s *= smoothstep(t, d.po, d.po + 0.15) * (1 - smoothstep(w, 0.85, 1));
       } else { // świeże: opadają, kołysząc się jak konfetti
@@ -79,7 +79,7 @@ export function nowaWymiana(scena, { magia, trociny }) {
         o.position.set(d.x + Math.sin(d.f + w * 6) * 2.5, Math.max(y, dno + 0.2), d.z + Math.cos(d.f + w * 5) * 1.5);
         s *= w < 0 ? 0 : smoothstep(w, 0, 0.12) * (1 - smoothstep(dno - y, 0, 14));
       }
-      o.rotation.set(d.f + t * 6, d.f, t * 4);
+      o.rotation.set(d.ox + t * d.vx, d.oy, d.oz + t * d.vz); // każdy płatek koziołkuje po swojemu, inaczej wygląda to, jakby leciały w jedną stronę
       o.scale.set(s * 1.7, s * 0.35, s * 0.9);
       o.updateMatrix();
       lataja.setMatrixAt(i, o.matrix);
