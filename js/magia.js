@@ -152,6 +152,7 @@ export function nowaMagia(scena) {
 
   return {
     get trwa() { return !!czar; },
+    puf, // sam obłoczek, bez kręgu i gwiazdki: { srodek, os, pol, wys, k }
     pusc, // pojedyncza drobinka (używa jej też js/wymiana.js)
     // miejsce = { srodek, os (kierunek długiej osi), pol (połowa długości), k (skala), naZiemi (wysokość trocin) }
     // `zmiana(0..1)` podaje wielkość zabawki, `chwila()` woła się przy „puf!”

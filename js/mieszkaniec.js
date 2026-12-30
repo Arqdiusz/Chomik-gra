@@ -1,15 +1,15 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI, malowanie } from "./gatunki.js?v=86";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=86";
-import { nowySen } from "./sen.js?v=86";
-import { SMAKOLYKI } from "./smakolyki.js?v=86";
-import { ZIARNA } from "./spizarnia.js?v=86";
-import { NA_ZIARENKO } from "./opieka.js?v=86";
-import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=86";
-import { KOPCE, listkiNaKolcach } from "./kopce.js?v=86";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=86";
-import { znajdzDroge, prosto } from "./drogi.js?v=86";
+import { GATUNKI, malowanie } from "./gatunki.js?v=87";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=87";
+import { nowySen } from "./sen.js?v=87";
+import { SMAKOLYKI } from "./smakolyki.js?v=87";
+import { ZIARNA } from "./spizarnia.js?v=87";
+import { NA_ZIARENKO } from "./opieka.js?v=87";
+import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=87";
+import { KOPCE, listkiNaKolcach } from "./kopce.js?v=87";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=87";
+import { znajdzDroge, prosto } from "./drogi.js?v=87";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -1468,6 +1468,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
   // ── Zabawy z graczem i czekanie: co robi w każdym z tych stanów ──
   const { smoothstep } = T.MathUtils;
   const trwa = () => STANY[stan] - czas;
+  let wKulce = false, zwrot = null, podskok = 0, naPuf = null; // kłębek jeża: czy już jest kulką i trwająca zmiana postaci
   const STANY = { smutny: 16, zaglada: 16, cieszy: 1.9, podziwia: 3.2, laskotki: 2.8, smakolyk: 5.6, czapka: 2.6, ziewa: 3.4, niechce: 2.3, klebek: 5.5, ogonek: 5.4 };
   let szturch = 0, szturchy = 0, oswojony = false; // kulka jeża: jak mocno się kołysze i czy dziecko ją pogłaskało
   let pogon = null; // myszka goni ogonek: { s: w którą stronę, x, z: środek kółka, od: kąt na początku }
@@ -1532,10 +1533,25 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     klebek: (dt, ku, kat, t) => {
       const u = trwa(), strach = 1 - smoothstep(u, 0.9, 1.6);
       obroc(kat, dt, u < 0.3 ? 14 : 3);
-      ku.klebek = czas > 1.5 ? 1 : czas > 0.4 ? 0.15 : 0;
+      // Zmiana postaci (życzenie autora: „puf!”): przysiad, podskok, a na szczycie obłoczek zasłania podmianę.
+      if (u < dt * 1.5) { wKulce = false; zwrot = null; }
+      const chceKulki = czas > 1.5;
+      if (chceKulki !== wKulce && !zwrot) zwrot = { t: 0, na: chceKulki };
+      ku.klebek = wKulce ? 1 : czas > 0.4 ? 0.15 : 0;
+      if (zwrot) {
+        const z = (zwrot.t += dt);
+        ku.kuli = +(z < 0.2);
+        podskok = 7 * zw.skala * Math.sin(Math.PI * smoothstep(z, 0.16, 0.58));
+        if (z > 0.34 && wKulce !== zwrot.na) {
+          wKulce = zwrot.na;
+          poza.klebek = ku.klebek = wKulce ? 0.6 : 0.15;
+          naPuf?.(wKulce);
+        }
+        if (z > 0.58) { zwrot = null; zw.ugnij(1); }
+      }
       szturch *= Math.exp(-dt * 1.7);
-      poza.fikol = ku.fikol = ku.klebek === 1 ? Math.sin(t * 7.5) * 0.45 * szturch + Math.sin(t * 46) * 0.02 * strach : 0;
-      ku.wech = ku.czujny = +(ku.klebek === 0.15);
+      poza.fikol = ku.fikol = wKulce ? Math.sin(t * 7.5) * 0.45 * szturch + Math.sin(t * 46) * 0.02 * strach : 0;
+      ku.wech = ku.czujny = +(!wKulce && !zwrot && !chceKulki);
       if (oswojony && czas < 1.5) radosc = 1;
     },
     // Myszka zauważa swój ogonek, goni go w kółko, a potem siada i kręci jej się w główce.
@@ -1846,6 +1862,8 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
     }
     if (!miejsce && !["skacze", "kopiec", "szuka", "pije"].includes(stan)) odsunCialo();
     if (!["skacze", "kopiec", "szuka", "kapie", "biega"].includes(stan)) p.y = miejsce ? miejsce.podloga ?? wys(p.x, p.z) : wys(p.x, p.z);
+    p.y += podskok; // jeż przy zmianie w kulkę i z powrotem
+    podskok = 0;
     // mycie: najpierw buzia, potem futerko na boku
     if (stan === "myje") {
       if (stanBoku === null) stanBoku = { u: 0, s: Math.random() < 0.5 ? -1 : 1 };
@@ -2018,6 +2036,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       } else wyskocz(() => zacznijStan("czapka"), true);
       return co;
     },
+    set naPuf(f) { naPuf = f; }, // f(czy zwinął się w kulkę): obłoczek i dźwięk robi gra.js
     // Stuknięcie z bliska. Jeża straszy: zwija się w kulkę (oddaje "klebek"), a stukany znowu kołysze się i siedzi w niej dłużej.
     laskotki() {
       if (zw.zwijaSie && stan === "klebek") {

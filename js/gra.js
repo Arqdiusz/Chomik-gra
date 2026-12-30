@@ -1,33 +1,33 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI, UMASZCZENIA, malowanie } from "./gatunki.js?v=86";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=86";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=86";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=86";
-import { zbudujDrobinki } from "./drobinki.js?v=86";
-import { KATALOG } from "./dodatki.js?v=86";
-import { nowaOpieka, NISKO, MALO, ZWIERZETA } from "./opieka.js?v=86";
-import { nowySklep } from "./sklep.js?v=86";
-import { wczytajSiatke } from "./zapas.js?v=86";
-import { otoczenie } from "./otoczenie.js?v=86";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=86";
-import { noweEfekty } from "./efekty.js?v=86";
-import { noweMysli } from "./mysli.js?v=86";
-import { nowaSpizarnia } from "./spizarnia.js?v=86";
-import { SMAKOLYKI } from "./smakolyki.js?v=86";
-import { noweOkruszki } from "./okruszki.js?v=86";
-import { noweZabawki } from "./zabawki.js?v=86";
-import { ZABAWKI } from "./dodatki/zabawki.js?v=86";
-import { adresIkony } from "./ikony.js?v=86";
-import { ikona } from "./ikony.js?v=86";
-import "./skala.js?v=86";
-import { ZWIERZAKI, noweWybieranie } from "./wybieranie.js?v=86";
-import { nowaMagia } from "./magia.js?v=86";
-import { nowaWymiana } from "./wymiana.js?v=86";
-import { noweSpanie } from "./spanie.js?v=86";
-import { pelnyEkran } from "./ekran.js?v=86";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=86";
-import { TROCINY } from "./dodatki/trociny.js?v=86";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=86";
+import { GATUNKI, UMASZCZENIA, malowanie } from "./gatunki.js?v=87";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=87";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=87";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=87";
+import { zbudujDrobinki } from "./drobinki.js?v=87";
+import { KATALOG } from "./dodatki.js?v=87";
+import { nowaOpieka, NISKO, MALO, ZWIERZETA } from "./opieka.js?v=87";
+import { nowySklep } from "./sklep.js?v=87";
+import { wczytajSiatke } from "./zapas.js?v=87";
+import { otoczenie } from "./otoczenie.js?v=87";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=87";
+import { noweEfekty } from "./efekty.js?v=87";
+import { noweMysli } from "./mysli.js?v=87";
+import { nowaSpizarnia } from "./spizarnia.js?v=87";
+import { SMAKOLYKI } from "./smakolyki.js?v=87";
+import { noweOkruszki } from "./okruszki.js?v=87";
+import { noweZabawki } from "./zabawki.js?v=87";
+import { ZABAWKI } from "./dodatki/zabawki.js?v=87";
+import { adresIkony } from "./ikony.js?v=87";
+import { ikona } from "./ikony.js?v=87";
+import "./skala.js?v=87";
+import { ZWIERZAKI, noweWybieranie } from "./wybieranie.js?v=87";
+import { nowaMagia } from "./magia.js?v=87";
+import { nowaWymiana } from "./wymiana.js?v=87";
+import { noweSpanie } from "./spanie.js?v=87";
+import { pelnyEkran } from "./ekran.js?v=87";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=87";
+import { TROCINY } from "./dodatki/trociny.js?v=87";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=87";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -107,6 +107,13 @@ async function zamien(kto) {
   zamiana.gdzie = () => srodek.set(p.x, pupil.gruntY() + pupil.zw.wysokosc * 0.42, p.z);
   magia.zacznij("znikaj", { srodek: zamiana.gdzie(), os: new T.Vector3(1, 0, 0), pol: 10 * zw.skala, wys: 11 * zw.skala, k: zw.skala, naZiemi: wys(p.x, p.z) }, () => {}, podmien, () => {});
 }
+// jeż zwija się w kulkę i rozwija w małym obłoczku (życzenie autora)
+pupil.naPuf = (kulka) => {
+  const { zw, pozycja: p } = pupil, k = zw.skala, kat = zw.grupa.rotation.y, przod = kulka ? 1 : 6; // rozwinięty jest dłuższy, więc obłoczek zasłania też pyszczek
+  magia.puf({ srodek: new T.Vector3(p.x + Math.sin(kat) * przod * k, p.y + 8 * k, p.z + Math.cos(kat) * przod * k), os: new T.Vector3(1, 0, 0), pol: 9 * k, wys: 9 * k, k: 0.75 * k });
+  graj("puf");
+  if (kulka) drgnij(30);
+};
 function podmien() {
   if (!zamiana || zamiana.po) return;
   const { kto } = zamiana, sprawa = opieka.sprawa(kto);

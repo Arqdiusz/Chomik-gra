@@ -1,7 +1,7 @@
 // Chmurka z myślą nad zwierzątkiem: pokazuje obrazkiem, na co ma teraz ochotę, gdy nie robi tego, o co je proszono.
 import * as T from "../vendor/three.min.js";
-import { KOPIEC } from "./klatka.js?v=86";
-import { adresIkony } from "./ikony.js?v=86";
+import { KOPIEC } from "./klatka.js?v=87";
+import { adresIkony } from "./ikony.js?v=87";
 
 const OBRAZKI = { gniazdko: "gniazdko", liscie: "liscie", kopiec: "trociny", wanienka: "wanienka", kolowrotek: "kolowrotek", domek: "domek", kuweta: "kuweta", miska: "karma", zapas: "karma", poidelko: "woda" };
 const ILE = 3.4, KULKI = [[0.33, 0.45, 0.21], [0.68, 0.45, 0.21], [0.5, 0.3, 0.23], [0.5, 0.58, 0.22], [0.34, 0.31, 0.15], [0.68, 0.31, 0.15]];
