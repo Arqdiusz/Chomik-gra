@@ -65,7 +65,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Po wypchnięciu na `main` sprawdź, czy publikacja strony („pages build and deployment”) przeszła dla **tego** commita; 2026-12-29 raz nie ruszyła.
 
 ## Status (v1.74)
-- Magiczna wymiana trocin (v1.74, gałąź `magia-trocin`, **czeka na zgodę autora**): gdy trociny są stare (co 3 dni), ściółka lekko szarzeje, unoszą się bladozielone zawijasy, zwierzątko marszczy nosek (`poza({krzywi})`, `swiat.smrodek`) i pulsuje duży przycisk z miotełką i gwiazdką. Po dotknięciu wir, „puf!”, świeże płatki jak konfetti, „dzyń!”, serduszka i nurek do kopca (`swiezeTrociny()` w `mieszkaniec.js`; jedyny wyjątek od „porządki nie wołają”). Kopiec chomika znika ze starymi trocinami i usypuje się ze świeżych (życzenie autora; `KOPIEC.znika`, `ulozKopiec(k)`), a chomik najpierw z niego wychodzi (`zejdzZKopca()`); gniazdko i liście zostają. Działa u całej trójki. Podgląd: `?smrodek` (bez serduszek, gdy trociny nie są naprawdę stare).
+- Magiczna wymiana trocin (v1.74, w grze za zgodą autora): gdy trociny są stare (co 3 dni), ściółka lekko szarzeje, unoszą się bladozielone zawijasy, zwierzątko marszczy nosek (`poza({krzywi})`, `swiat.smrodek`) i pulsuje duży przycisk z miotełką i gwiazdką. Po dotknięciu wir, „puf!”, świeże płatki jak konfetti, „dzyń!”, serduszka i nurek do kopca (`swiezeTrociny()` w `mieszkaniec.js`; jedyny wyjątek od „porządki nie wołają”). Kopiec chomika znika ze starymi trocinami i usypuje się ze świeżych (życzenie autora; `KOPIEC.znika`, `ulozKopiec(k)`), a chomik najpierw z niego wychodzi (`zejdzZKopca()`); gniazdko i liście zostają. Działa u całej trójki. Podgląd: `?smrodek` (bez serduszek, gdy trociny nie są naprawdę stare).
 - v1.73 (w grze za zgodą autora): ikona „Zabawki” od autora (`ikony/ui/zabawki.webp`) oraz, na jego życzenie, belka i kółka potrzeb, pełny ekran i dźwięk o połowę mniejsze (33 px, pole dotyku większe); sklepik zostaje duży. To wyjątek od „interfejs zawsze duży”.
 - Wybieranie zwierzątek (v1.71, w grze za zgodą autora): chomik, myszka i jeż, naraz jedno w tej samej klatce.
   - Portret pod licznikiem serduszek rozwija portrety dwóch pozostałych; dotknięty wchodzi z „puf!” w miejsce obecnego (`zamien()`, `podmien()`, `ruchZamiany()` w `gra.js`; `pupil.zamien()` w `mieszkaniec.js` przerywa każde zajęcie). Można zmieniać w każdej chwili poza snem i sklepikiem.
@@ -163,7 +163,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Chomik nie przenika przez rzeczy: `odsunCialo()` odsuwa biodra i głowę od `PRZESZKODY` i kratki, `srodek()` sadza go w naczyniu. Nowe naczynie wymaga wpisów `r`, `sciana`, `h`, `podloga`, ewentualnie `srodek` (przesunięcie środka) i `wejscie`; sprawdź je z dorosłym chomikiem (najdłuższy, ok. 32).
 
 ## Do zrobienia
-- Wymiana trocin: po zgodzie autora połączyć `magia-trocin` z `main`; sprawdzić na telefonie płynność i dźwięk „dzyń!”.
+- Wymiana trocin: sprawdzić na telefonie płynność i dźwięk „dzyń!”.
 - Wzory zabawek: po uwagach autora dostroić ceny i wygląd; sprawdzić na telefonie.
 - Potrzeby: po uwagach autora dostroić tempo głodu i pragnienia (`GLOD_PO`, `PRAGNIENIE_PO`).
 - Chomikowanie: po uwagach autora dostroić próg dosypywania (`NISKO`), tempo (`NA_ZIARNO`) i wielkość policzków (`worek` w `zwierzatko.js`). Pomysł: chomik podjada z zapasów, gdy miska jest pusta.
