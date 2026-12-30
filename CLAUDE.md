@@ -64,7 +64,8 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 - Po wypchnięciu na `main` sprawdź, czy publikacja strony („pages build and deployment”) przeszła dla **tego** commita; 2026-12-29 raz nie ruszyła.
 
-## Status (v1.75)
+## Status (v1.75 w grze; v1.76 na gałęzi `kamera-i-statusy`, czeka na zgodę autora)
+- v1.76: kółka i belka potrzeb większe (50 px, ok. 75% pierwotnych; ekran i dźwięk bez zmian). Zębatka u góry to opcje gry: kamera „Śledzi zwierzątko” albo „Swobodna” (domyślna, jak dotąd), wybór w `localStorage` „chomik-kamera”. Śledzenie działa tylko w widoku klatki (`sledzi()` w `gra.js`); przy kółkach potrzeb (5 s) i wymianie trocin widać całą klatkę, a dymek rzeczy spoza kadru staje przy krawędzi. Test w chmurze 844×390, nie na telefonie.
 - Jeż zwija się w kulkę i rozwija przez „puf!” (v1.75, w grze za zgodą autora; płynne zginanie mu się nie podobało): przysiad, podskok, na szczycie obłoczek zasłania podmianę (`zwrot`, `wKulce` w stanie `klebek`, `pupil.naPuf` w `gra.js`, `magia.puf()`).
 - Magiczna wymiana trocin (v1.74, w grze za zgodą autora): gdy trociny są stare (co 3 dni), ściółka lekko szarzeje, unoszą się bladozielone zawijasy, zwierzątko marszczy nosek (`poza({krzywi})`, `swiat.smrodek`) i pulsuje duży przycisk z miotełką i gwiazdką. Po dotknięciu wir, „puf!”, świeże płatki jak konfetti, „dzyń!”, serduszka i nurek do kopca (`swiezeTrociny()` w `mieszkaniec.js`; jedyny wyjątek od „porządki nie wołają”). Kopiec chomika znika ze starymi trocinami i usypuje się ze świeżych (życzenie autora; `KOPIEC.znika`, `ulozKopiec(k)`), a chomik najpierw z niego wychodzi (`zejdzZKopca()`); gniazdko i liście zostają. Działa u całej trójki. Podgląd: `?smrodek` (bez serduszek, gdy trociny nie są naprawdę stare).
 - v1.73 (w grze za zgodą autora): ikona „Zabawki” od autora (`ikony/ui/zabawki.webp`) oraz, na jego życzenie, belka i kółka potrzeb, pełny ekran i dźwięk o połowę mniejsze (33 px, pole dotyku większe); sklepik zostaje duży. To wyjątek od „interfejs zawsze duży”.
@@ -89,7 +90,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Zapasy w domku: kupka do 15 ziarenek widoczna przez wejście (`js/spizarnia.js`), zapamiętana w `opieka.stan.spizarnia` jako lista rodzajów: leżą dokładnie te ziarenka, które wpychał do buzi. Do pełnej kupki nowe wchodzą w miejsce najstarszych.
 - Zmęczenie i sen (życzenie autora, żeby dziecko nie grało bez końca): czwarte kółko 🌙 w panelu pokazuje siły. Po 15 min zabawy (`CZAS_ZABAWY`; liczy się tylko, gdy ktoś dotykał ekranu w ostatnie 90 s) chomik zasypia w domku na 12 min (`SEN` w `opieka.js`). Gra jest zablokowana ekranem nocy z pyszczkiem z bliska, paskiem od księżyca do słońca i minutami; odświeżenie strony snu nie przerywa. Po śnie „Dzień dobry!” i przycisk „Bawimy się!”, a wszystkie potrzeby są na zero (łatwe serduszka). Przerwa w grze też przywraca siły. Kod: `js/spanie.js`, `#spanie`, `zasnij()`/`wstan()` w `mieszkaniec.js`, `uSpiacego()` w `gra.js`.
 - Furtka dla autora: 5 szybkich stuknięć w słońce na ekranie snu budzi chomika i wyłącza sen na tym urządzeniu (`stan.bezSnu`, znaczek ∞ na kółku 🌙). 5 stuknięć w to kółko włącza sen z powrotem (tędy nie da się go wyłączyć). Przytrzymanie autorowi nie działało na komputerze. Nie pokazywać tego w grze.
-- Kamera w widoku klatki stoi w miejscu (autorowi chodzenie za chomikiem przeszkadzało w sprzątaniu). Kółko i dwa palce przybliżają ku miejscu pod palcami, dwa palce przesuwają kadr. Za chomikiem idzie tylko zbliżenie po dotknięciu chomika.
+- Kamera w widoku klatki domyślnie stoi w miejscu (autorowi chodzenie za chomikiem przeszkadzało w sprzątaniu). Kółko i dwa palce przybliżają ku miejscu pod palcami, dwa palce przesuwają kadr. Za chomikiem idzie tylko zbliżenie po dotknięciu chomika.
 - Zbliżenie, łaskotki i głaskanie **nie przerywają** zaczętej czynności ani drogi do niej (`bezczynny()` w `mieszkaniec.js`): są wtedy tylko serduszka i uśmiech.
 - Smakołyk z ręki w zbliżeniu usunięty (życzenie autora).
 - Sklepik: dotknięcie wariantu tylko przymierza, kupuje duży zielony przycisk z prawej (`.kup`; szary „Jeszcze ❤ N”). Widok zależy od kategorii: tło z daleka i płasko, trociny, kuwety i wanienki z lotu ptaka (`PIONY_SKLEPU` w `gra.js`). Dymek wybieranej rzeczy się chowa.
@@ -164,6 +165,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Chomik nie przenika przez rzeczy: `odsunCialo()` odsuwa biodra i głowę od `PRZESZKODY` i kratki, `srodek()` sadza go w naczyniu. Nowe naczynie wymaga wpisów `r`, `sciana`, `h`, `podloga`, ewentualnie `srodek` (przesunięcie środka) i `wejscie`; sprawdź je z dorosłym chomikiem (najdłuższy, ok. 32).
 
 ## Do zrobienia
+- Kamera śledząca (v1.76): po zgodzie autora na `main`; po teście na telefonie dostroić przybliżenie (`SLEDZ_BLIZEJ`).
 - Jeż: sprawdzić na telefonie tempo „puf!” przy kulce.
 - Wymiana trocin: sprawdzić na telefonie płynność i dźwięk „dzyń!”.
 - Wzory zabawek: po uwagach autora dostroić ceny i wygląd; sprawdzić na telefonie.
