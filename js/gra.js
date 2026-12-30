@@ -1,33 +1,33 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI, UMASZCZENIA, malowanie } from "./gatunki.js?v=88";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=88";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=88";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=88";
-import { zbudujDrobinki } from "./drobinki.js?v=88";
-import { KATALOG } from "./dodatki.js?v=88";
-import { nowaOpieka, NISKO, MALO, ZWIERZETA } from "./opieka.js?v=88";
-import { nowySklep } from "./sklep.js?v=88";
-import { wczytajSiatke } from "./zapas.js?v=88";
-import { otoczenie } from "./otoczenie.js?v=88";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=88";
-import { noweEfekty } from "./efekty.js?v=88";
-import { noweMysli } from "./mysli.js?v=88";
-import { nowaSpizarnia } from "./spizarnia.js?v=88";
-import { SMAKOLYKI } from "./smakolyki.js?v=88";
-import { noweOkruszki } from "./okruszki.js?v=88";
-import { noweZabawki } from "./zabawki.js?v=88";
-import { ZABAWKI } from "./dodatki/zabawki.js?v=88";
-import { adresIkony } from "./ikony.js?v=88";
-import { ikona } from "./ikony.js?v=88";
-import "./skala.js?v=88";
-import { ZWIERZAKI, noweWybieranie } from "./wybieranie.js?v=88";
-import { nowaMagia } from "./magia.js?v=88";
-import { nowaWymiana } from "./wymiana.js?v=88";
-import { noweSpanie } from "./spanie.js?v=88";
-import { pelnyEkran } from "./ekran.js?v=88";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=88";
-import { TROCINY } from "./dodatki/trociny.js?v=88";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=88";
+import { GATUNKI, UMASZCZENIA, malowanie } from "./gatunki.js?v=89";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=89";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=89";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=89";
+import { zbudujDrobinki } from "./drobinki.js?v=89";
+import { KATALOG } from "./dodatki.js?v=89";
+import { nowaOpieka, NISKO, MALO, ZWIERZETA } from "./opieka.js?v=89";
+import { nowySklep } from "./sklep.js?v=89";
+import { wczytajSiatke } from "./zapas.js?v=89";
+import { otoczenie } from "./otoczenie.js?v=89";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=89";
+import { noweEfekty } from "./efekty.js?v=89";
+import { noweMysli } from "./mysli.js?v=89";
+import { nowaSpizarnia } from "./spizarnia.js?v=89";
+import { SMAKOLYKI } from "./smakolyki.js?v=89";
+import { noweOkruszki } from "./okruszki.js?v=89";
+import { noweZabawki } from "./zabawki.js?v=89";
+import { ZABAWKI } from "./dodatki/zabawki.js?v=89";
+import { adresIkony } from "./ikony.js?v=89";
+import { ikona } from "./ikony.js?v=89";
+import "./skala.js?v=89";
+import { ZWIERZAKI, noweWybieranie } from "./wybieranie.js?v=89";
+import { nowaMagia } from "./magia.js?v=89";
+import { nowaWymiana } from "./wymiana.js?v=89";
+import { noweSpanie } from "./spanie.js?v=89";
+import { pelnyEkran } from "./ekran.js?v=89";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=89";
+import { TROCINY } from "./dodatki/trociny.js?v=89";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=89";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -90,6 +90,7 @@ const stareTrociny = () => !wymiana.trwa && (podgladSmrodku || opieka.trocinyGot
 // opieka zostaje przy dotychczasowym, a gość siedzi do oglądania, aż dziecko go adoptuje albo zwinie portrety.
 let zamiana = null, wybieranie = null, sprzatnijZabawke = false; // zamiana: { kto, t, po: już jest nowe }
 let widac = gatunek, chce = gatunek, gosc = false; // kto jest w klatce, kto ma w niej być i czy to tylko odwiedziny
+let dopieroAdoptowane = null; // po adopcji wraca od razu zwykły widok (życzenie autora)
 let pokazowka = 0, poPokazowce = null; // ile sekund jeszcze oglądamy z bliska wybrane zwierzątko i co potem wskaże rączka
 async function zamien(kto) {
   if (spanie.faza || sklep.wlaczony || szkic) return;
@@ -129,7 +130,8 @@ function podmien() {
     if (!opieka.zamien(kto)) return; // gość albo powrót po odwiedzinach
     gatunek = kto;
     etap = etapZ(kto);
-    pokazowka = 3.2;
+    pokazowka = kto === dopieroAdoptowane ? 0 : 3.2;
+    dopieroAdoptowane = null;
   });
   if (!gosc) ustawEtap(etap);
   okruszki.odNowa();
@@ -164,14 +166,14 @@ function ruchZamiany(dt) {
 // Adoptowany gość zostaje: dostaje własny stan klatki, bez drugiego „puf!”.
 function zostaje(kto) {
   chce = kto;
-  if (!gosc || widac !== kto) return void zamien(kto);
+  if (!gosc || widac !== kto) { dopieroAdoptowane = kto; return void zamien(kto); } // jeszcze się wczytuje
   gosc = false;
   opieka.zamien(kto);
   gatunek = kto;
   ustawEtap(etap = etapZ(kto));
   okruszki.odNowa();
   piasekWidac = opieka.stan.sypki;
-  pokazowka = 3.2;
+  pokazowka = 0;
   for (let i = 0; i < 4; i++) serduszko(i);
   const { zw, pozycja: p } = pupil;
   iskry(p.x, pupil.gruntY() + zw.wysokosc * 0.7, p.z + 6, 6, 4 * zw.skala, "gwiazdka");
@@ -746,7 +748,7 @@ function pierwszyWzor(n) { return Object.keys(ZABAWKI[n].wersje)[0]; }
 function wzorZabawki(n) { const w = opieka.wybrane(`z-${n}`, pierwszyWzor(n)); return Object.hasOwn(ZABAWKI[n].wersje, w) ? w : pierwszyWzor(n); }
 const KATALOG_ZABAWEK = Object.fromEntries(Object.entries(ZABAWKI).map(([n, Z]) => [`z-${n}`, {
   nazwa: Z.nazwa, zabawka: n,
-  warianty: Object.fromEntries(Object.entries(Z.wersje).map(([k, nazwa]) => [k, { nazwa, zbuduj: () => Z.zbuduj(k) }])),
+  warianty: Object.fromEntries(Object.entries(Z.wersje).map(([k, nazwa]) => [k, { nazwa }])),
 }]));
 // gwiazdka rozwija obrazki zabawek; dotknięta zabawka się pojawia
 let zwin = 0;
@@ -914,6 +916,8 @@ wybieranie = noweWybieranie({
   naRozwin: () => { pomoce.zrobione("zwierzeta"); wybor(false); },
 });
 if (szkic) $("#zwierzeta").remove();
+// pozostałe zwierzątka wczytują się po cichu chwilę po starcie, żeby wybranie czy adopcja nie czekały na sieć
+else setTimeout(async () => { for (const g of ZWIERZETA) await wczytajSiatke(plikSiatki(etapZ(g), g)); }, 2500);
 const pomoce = nowePodpowiedzi({
   kamera,
   cele: [

@@ -77,7 +77,7 @@ body:has(#trociny:not([hidden])) #zabawki,body:has(#trociny:not([hidden])) #magi
 .ekranik img{position:absolute;left:50%;top:50%;width:212px;height:98px;margin:-49px 0 0 -106px;object-fit:cover;rotate:-90deg;animation:o-ekran var(--o) infinite}
 .pada i{position:absolute;top:4px;left:50%;width:22px;height:4px;margin-left:-11px;border-radius:4px;background:#c94f72}
 .cien{left:26px;right:26px;bottom:-9px;height:22px;border-radius:50%;background:radial-gradient(closest-side,#2f6b2a66,#2f6b2a00);animation:o-cien var(--o) infinite}
-.chomik{left:0;bottom:-13px;width:150px;height:150px;animation:o-idzie var(--o) linear infinite}
+#obroc .chomik{left:0;bottom:-13px;width:150px;height:150px;animation:o-idzie var(--o) linear infinite}
 .skok{position:absolute;inset:0;animation:o-skok var(--o) infinite}
 .skok>div{inset:0;overflow:hidden;opacity:0}
 .skok img{position:absolute;left:0;top:0;width:800%;height:300%;animation:o-klatki .56s steps(8) infinite}

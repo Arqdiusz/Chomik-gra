@@ -1,9 +1,9 @@
 // Sklepik za serduszka jako tryb urządzania: nad rzeczami w klatce pojawiają się dymki,
 // po dotknięciu widać warianty z cenami. Jeszcze niekupiony wariant można najpierw przymierzyć.
-import { skala } from "./skala.js?v=88";
+import { skala } from "./skala.js?v=89";
 import * as T from "../vendor/three.min.js";
-import { ikona, adresIkony } from "./ikony.js?v=88";
-import { graj, drgnij } from "./dzwiek.js?v=88";
+import { ikona, adresIkony } from "./ikony.js?v=89";
+import { graj, drgnij } from "./dzwiek.js?v=89";
 
 const $ = (s) => document.querySelector(s);
 // ceny kolejnych wariantów (pierwszy jest darmowy), dalsze kosztują tyle co ostatni
@@ -78,37 +78,40 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez, wystawa }
     przyciski[kat] = b;
   }
 
-  // obrazek rzeczy rysowany z jej modelu, żeby dziecko nie musiało czytać
+  // Obrazki rzeczy są gotowe w ikony/ui/ (zabawki: ikony/zabawki.cjs, reszta: ikony/sklepik.cjs): rysowane z modeli
+  // przy otwieraniu zatrzymywały sklepik na parę sekund. Na miejscu rysują się już tylko umaszczenia.
   function zdjecia(kat) {
     if (kat === "zabawki") return zabawkowe.forEach(zdjecia);
-    const brak = Object.entries(katalog[kat].warianty).filter(([k, w]) => (w.zbuduj || w.widok) && !miniatury.has(kat + k));
-    if (!brak.length) return;
-    const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-    r.setSize(152, 120, false);
-    for (const [k, w] of brak) {
-      if (w.widok) {
+    const zab = katalog[kat].zabawka;
+    const brak = Object.entries(katalog[kat].warianty).filter(([k]) => !miniatury.has(kat + k));
+    let r = null;
+    brak.forEach(([k, w]) => {
+      if (zab) miniatury.set(kat + k, adresIkony(klucze(kat)[0] === k ? `zabawka-${zab}` : `zabawka-${zab}-${k}`));
+      else if (kat !== "umaszczenia" && (w.zbuduj || w.widok)) miniatury.set(kat + k, adresIkony(`sklep-${kat}-${k}`));
+      else if (w.widok) {
+        if (!r) {
+          r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+          r.setSize(152, 120, false);
+        }
         const { s, kam, po } = w.widok();
         r.render(s, kam);
         miniatury.set(kat + k, r.domElement.toDataURL());
         po?.();
-        continue;
       }
-      const s = new T.Scene(), kam = new T.PerspectiveCamera(30, 152 / 120, 1, 2000), model = w.zbuduj();
-      s.add(new T.HemisphereLight(0xffffff, 0xffe4d0, 2.3), model);
-      const slonce = new T.DirectionalLight(0xfff1dc, 1.7);
-      slonce.position.set(-35, 90, 70);
-      s.add(slonce);
-      const kula = new T.Box3().setFromObject(model).getBoundingSphere(new T.Sphere());
-      kam.position.set(0.45, 0.5, 1).normalize().multiplyScalar(kula.radius * 3.4).add(kula.center);
-      kam.lookAt(kula.center);
-      r.render(s, kam);
-      miniatury.set(kat + k, r.domElement.toDataURL());
-      model.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } });
-    }
-    r.dispose();
-    r.forceContextLoss();
+    });
+    r?.dispose();
+    r?.forceContextLoss();
   }
-
+  // po otwarciu sklepiku obrazki ściągają się zawczasu
+  const wczytaneZawczasu = [];
+  function zawczasu() {
+    if (wczytaneZawczasu.length) return;
+    for (const kat in katalog) {
+      if (kat === "umaszczenia") continue;
+      zdjecia(kat);
+      for (const k of klucze(kat)) if (miniatury.has(kat + k)) wczytaneZawczasu.push(Object.assign(new Image(), { src: miniatury.get(kat + k) }));
+    }
+  }
   function portrety() {
     for (const kat in przyciski) if (kat !== "zabawki" && !IKONY[kat]) {
       zdjecia(kat);
@@ -221,7 +224,8 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez, wystawa }
   function przelacz() {
     otworz(null);
     wlaczony = !wlaczony;
-    if (!wlaczony) wystawa(null);
+    if (wlaczony) zawczasu();
+    else wystawa(null);
     dymki.hidden = stale.hidden = !wlaczony;
     document.body.classList.toggle("urzadzanie", wlaczony);
     guzik.firstElementChild.src = adresIkony(wlaczony ? "gotowe" : "koszyk");

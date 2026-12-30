@@ -1,6 +1,6 @@
 // Szukanie drogi po klatce: siatka co 4 jednostki, omija `PRZESZKODY` i ścianki. Zwierzątko planuje nią dojście
 // do zabawki, a js/zabawki.js sprawdza, czy do nowej zabawki da się w ogóle dojść.
-import { POL, GLEB, PRZESZKODY } from "./klatka.js?v=88";
+import { POL, GLEB, PRZESZKODY } from "./klatka.js?v=89";
 
 const KROK = 4, NX = Math.floor((POL * 2) / KROK) + 1, NZ = Math.floor((GLEB * 2) / KROK) + 1;
 const SASIEDZI = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
