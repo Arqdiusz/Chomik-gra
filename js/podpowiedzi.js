@@ -1,8 +1,8 @@
 // Podpowiedzi bez czytania: dymki nad rzeczami, które czegoś potrzebują, i rączka pokazująca, co dotknąć.
 // Rączka pojawia się tylko przy czynności, której dziecko jeszcze nie zrobiło (albo na prośbę, `wskaz`).
-import { skala } from "./skala.js?v=87";
+import { skala } from "./skala.js?v=88";
 import * as T from "../vendor/three.min.js";
-import { ikona } from "./ikony.js?v=87";
+import { ikona } from "./ikony.js?v=88";
 
 const KLUCZ = "chomik-poznane";
 
@@ -26,13 +26,13 @@ export function nowePodpowiedzi({ kamera, cele }) {
     c.guzik.onclick = c.zrob;
     document.body.append(c.guzik);
   }
-  function naEkranie(m) {
+  function naEkranie(m, przyKrawedzi) {
     if (m instanceof Element) {
       const r = m.getBoundingClientRect();
       return r.width ? [r.x + r.width / 2, r.y + r.height / 2] : null;
     }
     v.set(...m).project(kamera);
-    if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) return null;
+    if (v.z > 1 || (!przyKrawedzi && (Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05))) return null;
     return [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight];
   }
   const ogranicz = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -50,7 +50,7 @@ export function nowePodpowiedzi({ kamera, cele }) {
       dokad = performance.now() + 4000;
     },
     // co klatkę; `tryb`: "klatka", "blisko" albo "sklep"
-    ruch(tryb) {
+    ruch(tryb, przyKrawedzi) {
       const teraz = performance.now();
       if (wskazany && teraz > dokad) wskazany = null;
       // zawsze najwyżej jeden dymek: wskazany kółkiem albo najpilniejszy
@@ -59,7 +59,7 @@ export function nowePodpowiedzi({ kamera, cele }) {
       for (const c of cele) {
         const tu = (c.tryb ?? "klatka") === tryb, warto = tu && c.gdy();
         const chce = tu && (wskazany ? wskazany === c.id : warto && !poznane[c.id] && (c.guzik ? c === pilny : !pilny && teraz > przerwa));
-        let poz = warto || (chce && !palec) ? naEkranie(c.miejsce()) : null;
+        let poz = warto || (chce && !palec) ? naEkranie(c.miejsce(), przyKrawedzi && c.guzik) : null;
         if (c.guzik) {
           c.guzik.hidden = !(c === pilny && warto && poz);
           if (!c.guzik.hidden) {

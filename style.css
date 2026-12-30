@@ -36,7 +36,7 @@ body.urzadzanie #glos{display:none}
 #zwierzeta .adoptuj strong{font-size:23px}
 #zwierzeta .adoptuj img{width:28px;height:28px}
 #zwierzeta .portrety .brak{background:linear-gradient(#d9d3d6,#b9b0b4);box-shadow:inset 0 -5px 0 #8a7f8488,0 0 0 3px #968a90;text-shadow:0 1px 2px #5a5054;animation:none}
-body.oglada :is(#potrzeby,#magia,#zabawki,#trociny,#otworz-sklep,#pelny,#glos){visibility:hidden}
+body.oglada :is(#opcje,#kamera-opcje,#potrzeby,#magia,#zabawki,#trociny,#otworz-sklep,#pelny,#glos){visibility:hidden}
 .blisko #zwierzeta,.urzadzanie #zwierzeta{display:none}
 body:not(.oglada):has(#zwierzeta .portrety:not([hidden])) :is(#raczka,.dymek){visibility:hidden}
 /* gwiazdka: wyczarowuje zabawkę na chwilę */
@@ -136,9 +136,17 @@ button img{width:100%;height:100%;display:block}
 /* ekran i dźwięk o połowę mniejsze (życzenie autora), sklepik zostaje duży; palec ma większe pole niż obrazek */
 #pelny,#glos{width:33px;height:33px;min-width:0;min-height:0;top:calc(max(12px,env(safe-area-inset-top)) + 16px)}
 #pelny::after,#glos::after,#potrzeby button::after{content:"";position:absolute;inset:-7px}
-#potrzeby button::after{inset:-6px -2px}
+#potrzeby button::after{inset:-4px -3px}
+#opcje{position:fixed;right:calc(max(16px,env(safe-area-inset-right)) + 174px);top:calc(max(12px,env(safe-area-inset-top)) + 16px);width:33px;height:33px;min-width:0;min-height:0;padding:0;border-radius:50%}
+#opcje::after{content:"";position:absolute;inset:-7px}
+#kamera-opcje{position:fixed;right:max(16px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 76px);z-index:3;display:flex;flex-direction:column;align-items:stretch;gap:12px;padding:10px 14px 14px;border:3px solid #fff;border-radius:26px;background:#fff3e6f5;box-shadow:0 0 0 2px #ffb9c9,0 6px 16px #7a4a5a55}
+#kamera-opcje b{text-align:center;font-size:19px}
+#kamera-opcje button{position:static;display:flex;align-items:center;gap:10px;height:56px;padding:0 18px 0 12px;font-size:18px;white-space:nowrap}
+#kamera-opcje button[aria-pressed=true]{background:linear-gradient(#f4ffee,#d6f5c8);box-shadow:inset 0 -4px 0 #9fd68a88,0 0 0 3px #5fb760}
+#kamera-opcje svg{width:36px;height:36px;fill:none;stroke:#c94f72;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+#kamera-opcje .srodek{fill:#c94f72;stroke:none}
 /* z bliska i w sklepiku zostają tylko najpotrzebniejsze przyciski */
-body.blisko #pelny,body.urzadzanie #pelny{display:none}
+body.blisko :is(#pelny,#opcje,#kamera-opcje),body.urzadzanie :is(#pelny,#opcje,#kamera-opcje){display:none}
 .obraz{border:0;padding:0;background:none;box-shadow:none;filter:drop-shadow(0 3px 5px #4a6a3a44)}
 
 h1{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;translate:-50% 0;margin:0;white-space:nowrap;font-size:20px;background:linear-gradient(#fffefb,#ffeed9);border:3px solid #fff;box-shadow:0 0 0 2px #ffb9c9,0 5px 10px #7a4a5a44;border-radius:20px;padding:3px 16px}
@@ -155,13 +163,13 @@ body:not(.blisko) #nazwa{display:none}
 #trociny img{width:66px;height:66px;object-fit:contain}
 #trociny .gw{position:absolute;width:36px;height:36px;top:-5px;right:-3px;animation:migocze 1.3s ease-in-out infinite}
 @keyframes swiezo{50%{scale:1.1;box-shadow:inset 0 0 0 5px #fdf3df,inset 0 0 0 6px #a9d693,0 0 0 8px #ffe48a88,0 0 20px 8px #ffd95e}}
-#potrzeby{position:fixed;left:0;bottom:0;display:flex;gap:5px;padding:4px 7px max(4px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));border-radius:0 15px 0 0;border:solid #fff;border-width:3px 3px 0 0;background:linear-gradient(#f4fdeeee,#d9f3d8ee);box-shadow:0 0 14px #3f7a4a44}
-#potrzeby button{position:relative;width:33px;height:33px;min-width:0;min-height:0;padding:0;border:0;border-radius:50%;background:none;box-shadow:none}
+#potrzeby{position:fixed;left:0;bottom:0;display:flex;gap:7px;padding:6px 10px max(6px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left));border-radius:0 23px 0 0;border:solid #fff;border-width:3px 3px 0 0;background:linear-gradient(#f4fdeeee,#d9f3d8ee);box-shadow:0 0 14px #3f7a4a44}
+#potrzeby button{position:relative;width:50px;height:50px;min-width:0;min-height:0;padding:0;border:0;border-radius:50%;background:none;box-shadow:none}
 #potrzeby svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke-width:6;stroke-linecap:round}
 #potrzeby .tor{stroke:var(--tor)}
 #potrzeby .przerwa{stroke:#e4f6df;stroke-width:8;stroke-linecap:butt;stroke-dasharray:0 31.65 2.53 31.65 2.53 100}
 #potrzeby .stan{stroke:var(--luk);transition:stroke-dasharray .4s}
-#potrzeby span{position:absolute;left:.5px;bottom:.5px;width:28px;height:28px;filter:drop-shadow(0 2px 4px #4a6a3a44)}
+#potrzeby span{position:absolute;left:.75px;bottom:.75px;width:42px;height:42px;filter:drop-shadow(0 2px 4px #4a6a3a44)}
 #karma{--tor:#ffd9bd;--luk:#ff8a3d}
 
 #woda{--tor:#cbe8fb;--luk:#3d9fe8}
@@ -217,10 +225,10 @@ body:not(.blisko) #nazwa{display:none}
 @keyframes kolko{0%,40%{scale:.3;opacity:0}46%{scale:.5;opacity:1}90%,100%{scale:1.5;opacity:0}}
 
 /* ── Wielkość interfejsu: rośnie z ekranem (js/skala.js) ── */
-#nazwa,#wroc,#serca,#zwierzeta,#otworz-sklep,#pelny,#glos,#potrzeby,#magia,#zabawki,#trociny,#stale,#wybor,#instalacja,#raczka,.dymek,#dymki button,#tworca,#spanie .tytul,#spanie .dol,#spanie button{zoom:var(--s,1)}
+#nazwa,#wroc,#serca,#zwierzeta,#otworz-sklep,#pelny,#glos,#opcje,#kamera-opcje,#potrzeby,#magia,#zabawki,#trociny,#stale,#wybor,#instalacja,#raczka,.dymek,#dymki button,#tworca,#spanie .tytul,#spanie .dol,#spanie button{zoom:var(--s,1)}
 
 /* ── Sen chomika: noc, przez którą widać tylko śpiący pyszczek ── */
-body.spi :is(#nazwa,#wroc,#serca,#zwierzeta,#otworz-sklep,#pelny,#glos,#potrzeby,#zabawki,#magia,#trociny,#dymki,#stale,#wybor,#raczka,.dymek,#instalacja){visibility:hidden!important}
+body.spi :is(#nazwa,#wroc,#serca,#zwierzeta,#otworz-sklep,#pelny,#glos,#opcje,#kamera-opcje,#potrzeby,#zabawki,#magia,#trociny,#dymki,#stale,#wybor,#raczka,.dymek,#instalacja){visibility:hidden!important}
 #spanie{position:fixed;inset:0;z-index:4;color:#fff6e0;text-align:center;touch-action:none;background:radial-gradient(ellipse 46% 56% at 50% 50%,#2a2f7a14,#232766a6 70%,#141640e6);animation:sciemnia .9s ease-in both}
 #spanie.zmierzch{background:#141640;animation:sciemnia .85s ease-in both}
 #spanie.sen{animation:swita 1s ease-out}
@@ -257,5 +265,5 @@ body.spi :is(#nazwa,#wroc,#serca,#zwierzeta,#otworz-sklep,#pelny,#glos,#potrzeby
 /* furtka twórcy (spanie.js) */
 .droga em{position:relative}
 .droga em::after{content:"";position:absolute;inset:-12px;border-radius:50%}
-#sen.tworca::after{content:"∞";position:absolute;inset:auto;left:9px;bottom:-5px;width:14px;height:14px;border-radius:50%;background:#ffd968;border:1px solid #fff;color:#7a4a5a;font-size:11px;line-height:13px;text-align:center}
+#sen.tworca::after{content:"∞";position:absolute;inset:auto;left:13px;bottom:-6px;width:20px;height:20px;border-radius:50%;background:#ffd968;border:2px solid #fff;color:#7a4a5a;font-size:15px;line-height:18px;text-align:center}
 #tworca{position:fixed;left:50%;top:40%;translate:-50%;z-index:6;white-space:nowrap;padding:10px 18px;border-radius:99px;background:#fff6ec;border:3px solid #ff9db4;color:#c94f72;pointer-events:none}

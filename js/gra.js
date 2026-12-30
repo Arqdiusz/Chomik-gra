@@ -1,33 +1,33 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI, UMASZCZENIA, malowanie } from "./gatunki.js?v=87";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=87";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=87";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=87";
-import { zbudujDrobinki } from "./drobinki.js?v=87";
-import { KATALOG } from "./dodatki.js?v=87";
-import { nowaOpieka, NISKO, MALO, ZWIERZETA } from "./opieka.js?v=87";
-import { nowySklep } from "./sklep.js?v=87";
-import { wczytajSiatke } from "./zapas.js?v=87";
-import { otoczenie } from "./otoczenie.js?v=87";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=87";
-import { noweEfekty } from "./efekty.js?v=87";
-import { noweMysli } from "./mysli.js?v=87";
-import { nowaSpizarnia } from "./spizarnia.js?v=87";
-import { SMAKOLYKI } from "./smakolyki.js?v=87";
-import { noweOkruszki } from "./okruszki.js?v=87";
-import { noweZabawki } from "./zabawki.js?v=87";
-import { ZABAWKI } from "./dodatki/zabawki.js?v=87";
-import { adresIkony } from "./ikony.js?v=87";
-import { ikona } from "./ikony.js?v=87";
-import "./skala.js?v=87";
-import { ZWIERZAKI, noweWybieranie } from "./wybieranie.js?v=87";
-import { nowaMagia } from "./magia.js?v=87";
-import { nowaWymiana } from "./wymiana.js?v=87";
-import { noweSpanie } from "./spanie.js?v=87";
-import { pelnyEkran } from "./ekran.js?v=87";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=87";
-import { TROCINY } from "./dodatki/trociny.js?v=87";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=87";
+import { GATUNKI, UMASZCZENIA, malowanie } from "./gatunki.js?v=88";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=88";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=88";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=88";
+import { zbudujDrobinki } from "./drobinki.js?v=88";
+import { KATALOG } from "./dodatki.js?v=88";
+import { nowaOpieka, NISKO, MALO, ZWIERZETA } from "./opieka.js?v=88";
+import { nowySklep } from "./sklep.js?v=88";
+import { wczytajSiatke } from "./zapas.js?v=88";
+import { otoczenie } from "./otoczenie.js?v=88";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=88";
+import { noweEfekty } from "./efekty.js?v=88";
+import { noweMysli } from "./mysli.js?v=88";
+import { nowaSpizarnia } from "./spizarnia.js?v=88";
+import { SMAKOLYKI } from "./smakolyki.js?v=88";
+import { noweOkruszki } from "./okruszki.js?v=88";
+import { noweZabawki } from "./zabawki.js?v=88";
+import { ZABAWKI } from "./dodatki/zabawki.js?v=88";
+import { adresIkony } from "./ikony.js?v=88";
+import { ikona } from "./ikony.js?v=88";
+import "./skala.js?v=88";
+import { ZWIERZAKI, noweWybieranie } from "./wybieranie.js?v=88";
+import { nowaMagia } from "./magia.js?v=88";
+import { nowaWymiana } from "./wymiana.js?v=88";
+import { noweSpanie } from "./spanie.js?v=88";
+import { pelnyEkran } from "./ekran.js?v=88";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=88";
+import { TROCINY } from "./dodatki/trociny.js?v=88";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=88";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -605,7 +605,7 @@ function ogranicz() {
 function przyblizaj(ile, x, y) {
   if (sklep.wlaczony || swiat.pozuje) return;
   if (swiat.blisko) return void (zoomBlisko = Math.max(0.6, Math.min(2.2, zoomBlisko / ile)));
-  const nowy = Math.max(0.42, Math.min(1.35, zoom / ile)), pod = wKlatce(x, y);
+  const nowy = Math.max(0.42, Math.min(1.35, zoom / ile)), pod = sledzi() ? null : wKlatce(x, y);
   if (pod) { // w obie strony tak samo, inaczej palce ruszane na zmianę ściągałyby kadr
     const udzial = 1 - nowy / zoom;
     przesuniecie.x += (pod.x - przesuniecie.x) * udzial;
@@ -615,7 +615,7 @@ function przyblizaj(ile, x, y) {
   ogranicz();
 }
 function przesun(skad, dokad) {
-  if (swiat.blisko || sklep.wlaczony) return;
+  if (swiat.blisko || sklep.wlaczony || sledzi()) return;
   const a = wKlatce(skad.x, skad.y), b = wKlatce(dokad.x, dokad.y);
   if (!a || !b) return;
   przesuniecie.x += a.x - b.x;
@@ -775,6 +775,27 @@ $("#magia").onclick = () => {
   wybor($("#zabawki").hidden);
 };
 canvas.addEventListener("pointerdown", (e) => { if (e === zaczepione) return; wybor(false); wybieranie.zwin(); });
+function opcje(tak) {
+  $("#kamera-opcje").hidden = !tak;
+  $("#opcje").setAttribute("aria-expanded", tak);
+  for (const b of document.querySelectorAll("#kamera-opcje button")) b.setAttribute("aria-pressed", (b.dataset.kamera === "sledzenie") === sledzenie);
+}
+$("#opcje").onclick = () => {
+  graj("klik");
+  wybor(false);
+  wybieranie.zwin();
+  opcje($("#kamera-opcje").hidden);
+};
+for (const b of document.querySelectorAll("#kamera-opcje button")) b.onclick = () => {
+  sledzenie = b.dataset.kamera === "sledzenie";
+  try { localStorage.setItem("chomik-kamera", b.dataset.kamera); } catch {}
+  zoom = 1;
+  przesuniecie.set(0, 0, 0);
+  calaKlatka = 0;
+  graj("klik");
+  opcje(false);
+};
+addEventListener("pointerdown", (e) => { if (!e.target.closest("#opcje,#kamera-opcje")) opcje(false); }, { capture: true });
 $("#wroc").onclick = () => przybliz(false);
 $("#trociny").onclick = () => {
   if (!stareTrociny() || zabawki.kopiec) return;
@@ -926,6 +947,7 @@ for (const [guzik, cel] of [["#karma", "karma"], ["#woda", "woda"], ["#czysto", 
   $(guzik).onclick = () => {
     if (swiat.blisko) przybliz(false);
     zoom = 1; // cała klatka, żeby było widać, co pokazuje rączka
+    calaKlatka = performance.now() + 5000;
     graj("klik");
     if (cel === "karma" && opieka.glodny() && opieka.stan.karma >= NISKO) doPotrzeby("miska");
     else if (cel === "woda" && opieka.spragniony() && opieka.stan.woda >= NISKO) doPotrzeby("poidelko");
@@ -942,6 +964,11 @@ let zBoku = 0, obrotKu = 0, pionKu = PION, dalKu = 0, obrotK = 0, pion = PION, d
 let zoom = 1, zoomBlisko = 1; // mnożniki odległości: poniżej 1 to bliżej
 const patrz = new T.Vector3(), celPatrzenia = new T.Vector3(), przesuniecie = new T.Vector3();
 let uniesienie = 0, wBok = 0;
+// Opcje gry, kamera (życzenie autora): swobodna stoi tam, gdzie się ją ustawi (domyślnie cała klatka), albo idzie za zwierzątkiem.
+let sledzenie = false, calaKlatka = 0; // do kiedy (ms) przy śledzeniu widać całą klatkę, bo rączka coś w niej pokazuje
+try { sledzenie = localStorage.getItem("chomik-kamera") === "sledzenie"; } catch {}
+const SLEDZ_BLIZEJ = 0.62; // ułamek odległości, z której widać całą klatkę
+const sledzi = () => sledzenie && !swiat.blisko && !sklep?.wlaczony && !wymiana.trwa && performance.now() > calaKlatka;
 function rozmiar() {
   renderer.setSize(innerWidth, innerHeight, false);
   kamera.aspect = innerWidth / innerHeight;
@@ -978,6 +1005,11 @@ function ujecie() {
     // przy oddaleniu kamera nie wjeżdża w drzewa
     dalKu = Math.min(320, (Math.max((POL + 9) / (pol * kamera.aspect), 36 / pol) + GLEB) * (sklep?.wlaczony ? (tlo ? 1.5 : PIONY_SKLEPU[sklep.kategoria] ? 1.25 : sklep.wysokoscPaska ? 1.08 : 1) : zoom));
     if (zab) dalKu = (Math.max((zab.Z.pol * 1.15) / kamera.aspect, zab.Z.srodek * 1.9) * zab.k) / pol + 45;
+    else if (sledzi()) { // środek kadru nie dochodzi do samych ścianek, żeby nie patrzeć głównie poza klatkę
+      const p = pupil.wozi ? KOLO : pupil.pozycja, h = pupil.zw.wysokosc;
+      celPatrzenia.set(Math.max(30 - POL, Math.min(POL - 30, p.x)), (pupil.wozi ? KOLO.bieg.y : pupil.gruntY()) + h * 0.4, Math.max(20 - GLEB, Math.min(GLEB - 20, p.z)));
+      dalKu *= SLEDZ_BLIZEJ;
+    }
   }
 }
 const uJedzenia = () => pupil.stan === "je" || pupil.stan === "chomikuje";
@@ -1093,7 +1125,7 @@ renderer.setAnimationLoop((ms) => {
   ruchMysli(dt);
   renderer.render(scena, kamera);
   sklep.ruch();
-  pomoce.ruch(sklep.wlaczony ? "sklep" : gosc || pokazowka > 0 ? "ogladanie" : swiat.blisko ? "blisko" : "klatka");
+  pomoce.ruch(sklep.wlaczony ? "sklep" : gosc || pokazowka > 0 ? "ogladanie" : swiat.blisko ? "blisko" : "klatka", sledzi());
   // chrupanie i łykanie słychać, gdy chomik je albo pije
   if ((pupil.chrupie || pupil.stan === "pije") && t > nastepnyKes) {
     graj(pupil.stan === "pije" ? "lyk" : "chrup");
@@ -1104,6 +1136,6 @@ renderer.setAnimationLoop((ms) => {
 // do testów
 // krok bez rysowania i samo rysowanie: testy przewijają nimi czas
 const krok = (dt, t) => { zachowanie(dt, t); ustawKamere(dt); kratka.ruch(dt, kamera.position); efektyZachowan(t); spizarnia.ruch(dt); efekty.ruch(dt, kamera); ruchMysli(dt); };
-const rysuj = () => { odslon(0.2); renderer.render(scena, kamera); sklep.ruch(); pomoce.ruch(sklep.wlaczony ? "sklep" : gosc || pokazowka > 0 ? "ogladanie" : swiat.blisko ? "blisko" : "klatka"); };
+const rysuj = () => { odslon(0.2); renderer.render(scena, kamera); sklep.ruch(); pomoce.ruch(sklep.wlaczony ? "sklep" : gosc || pokazowka > 0 ? "ogladanie" : swiat.blisko ? "blisko" : "klatka", sledzi()); };
 for (let e = etap + 1; e < 3; e++) wczytajSiatke(plikSiatki(e)); // następne etapy w tle, żeby wzrost nie zacinał gry
 window.CH = { wymiana, zamien, wybieranie, get zamiana() { return zamiana; }, get widok() { return { widac, chce, gosc, pokazowka }; }, spanie, zabawki, wyczaruj, okruszki, popros, mysli, kam: kamera, krok, rysuj, renderer, opieka, odswiez, sklep, gorki, pupil, klatka, KOPIEC, toaleta, przybliz, zachowanie, ustawEtap, obroc: (o, p = pionKu) => { obrotKu = o; pionKu = p; }, get kamera() { return { obrot: obrotKu, pion: pionKu, blisko: swiat.blisko, zoom, zoomBlisko, dal }; } };

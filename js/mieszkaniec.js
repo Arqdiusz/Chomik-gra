@@ -1,15 +1,15 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI, malowanie } from "./gatunki.js?v=87";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=87";
-import { nowySen } from "./sen.js?v=87";
-import { SMAKOLYKI } from "./smakolyki.js?v=87";
-import { ZIARNA } from "./spizarnia.js?v=87";
-import { NA_ZIARENKO } from "./opieka.js?v=87";
-import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=87";
-import { KOPCE, listkiNaKolcach } from "./kopce.js?v=87";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=87";
-import { znajdzDroge, prosto } from "./drogi.js?v=87";
+import { GATUNKI, malowanie } from "./gatunki.js?v=88";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=88";
+import { nowySen } from "./sen.js?v=88";
+import { SMAKOLYKI } from "./smakolyki.js?v=88";
+import { ZIARNA } from "./spizarnia.js?v=88";
+import { NA_ZIARENKO } from "./opieka.js?v=88";
+import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=88";
+import { KOPCE, listkiNaKolcach } from "./kopce.js?v=88";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=88";
+import { znajdzDroge, prosto } from "./drogi.js?v=88";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));

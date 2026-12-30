@@ -1,8 +1,8 @@
 // Wymiana trocin: przyjazny „smrodek” nad klatką, a po dotknięciu przycisku magiczny wir i świeże trociny jak konfetti.
 // Zasady (kiedy trociny są stare, ile serduszek) są w js/opieka.js. Zawijasy to jedno polecenie rysowania, płatki drugie.
 import * as T from "../vendor/three.min.js";
-import { wys, BARWY_TROCIN, POL, GLEB } from "./klatka.js?v=87";
-import { ISKRA, KROPKA, GWIAZDKA } from "./magia.js?v=87";
+import { wys, BARWY_TROCIN, POL, GLEB } from "./klatka.js?v=88";
+import { ISKRA, KROPKA, GWIAZDKA } from "./magia.js?v=88";
 
 const { smoothstep, lerp, clamp } = T.MathUtils, los = (a, b) => a + Math.random() * (b - a);
 const STARE = new T.Color(0xcfc79a), SWIEZE = new T.Color(0xffffff); // stare trociny są tylko lekko przygaszone

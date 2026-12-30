@@ -10,8 +10,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="ikony/ikona-180.png">
 <link rel="icon" href="ikony/ikona-192.png">
-<title>Chomik v1.75</title>
-<link rel="stylesheet" href="style.css?v=87">
+<title>Chomik v1.76</title>
+<link rel="stylesheet" href="style.css?v=88">
 </head>
 <body>
 <canvas id="scena"></canvas>
@@ -22,6 +22,8 @@
 <button id="otworz-sklep" class="obraz" aria-label="Sklepik"><img src="ikony/ui/koszyk.webp" alt=""></button>
 <button id="pelny" class="obraz" hidden aria-label="Pełny ekran"><img src="ikony/ui/pelny.svg" alt=""></button>
 <button id="glos" class="obraz"><img src="ikony/ui/dzwiek.webp" alt=""></button>
+<button id="opcje" class="obraz" aria-label="Opcje gry" aria-expanded="false"><img src="ikony/ui/opcje.svg" alt=""></button>
+<div id="kamera-opcje" role="group" aria-label="Kamera" hidden><b>Kamera</b><button type="button" data-kamera="sledzenie"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="15"/><circle class="srodek" cx="24" cy="24" r="6"/><path d="M24 3v9M24 36v9M3 24h9M36 24h9"/></svg>Śledzi zwierzątko</button><button type="button" data-kamera="swobodna"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5v38M5 24h38M18 11l6-6 6 6M18 37l6 6 6-6M11 18l-6 6 6 6M37 18l6 6-6 6"/></svg>Swobodna</button></div>
 <div id="potrzeby"><button id="karma" aria-label="Głód zwierzątka"><svg viewBox="0 0 64 64" aria-hidden="true"></svg><span><img src="ikony/ui/karma.webp" alt=""></span></button><button id="woda" aria-label="Pragnienie zwierzątka"><svg viewBox="0 0 64 64" aria-hidden="true"></svg><span><img src="ikony/ui/woda.webp" alt=""></span></button><button id="czysto" aria-label="Czysta kuweta"><svg viewBox="0 0 64 64" aria-hidden="true"></svg><span><img src="ikony/ui/czysto.webp" alt=""></span></button><button id="sen" aria-label="Siły zwierzątka"><svg viewBox="0 0 64 64" aria-hidden="true"></svg><span><img src="ikony/ui/sen.svg" alt=""></span></button></div>
 <div id="zabawki" hidden></div>
 <button id="magia" aria-label="Wybierz zabawkę" hidden><img src="ikony/ui/gwiazdka.webp" alt=""></button>
@@ -46,6 +48,6 @@
 <img class="pyl" src="ikony/ui/iskierka.webp" alt="" loading="lazy">
 </div>
 </div>
-<script type="module" src="js/gra.js?v=87"></script>
+<script type="module" src="js/gra.js?v=88"></script>
 </body>
 </html>
