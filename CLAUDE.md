@@ -65,8 +65,8 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Przed połączeniem z `main`: pobierz najnowszy `main`, przetestuj, dopiero wtedy połącz i podbij wersję.
 - Po wypchnięciu na `main` sprawdź, czy publikacja strony („pages build and deployment”) przeszła dla **tego** commita; 2026-12-29 raz nie ruszyła.
 
-## Status (v1.78 w grze, v1.79 czeka na gałęzi `kamera-sklepik-kopce`)
-- v1.79 (uwagi autora; na `main` dopiero po jego zgodzie): najdalsze oddalenie kamery 1,12 zamiast 1,35 (`ODDALENIE` w `gra.js`); ze sklepiku wychodzi się przyciskiem ✕. Gniazdko myszki i liście jeża są większe (promień +26% i +19%), a gniazdko wędruje po klatce jak kopiec chomika: buja się, kłębek toczy się obok, listki w drodze szeleszczą (`KOPIEC.szelest`). Pod zjeżdżalnią kopiec maleje do dawnej wielkości (`zjazd` w `KOPCE`), żeby nie zasypał rynny. Test w chmurze 844×390, nie na telefonie.
+## Status (v1.79 w grze)
+- v1.79 (w grze za zgodą autora): najdalsze oddalenie kamery 1,12 zamiast 1,35 (`ODDALENIE` w `gra.js`); ze sklepiku wychodzi się przyciskiem ✕. Gniazdko myszki wędruje po klatce jak kopiec chomika: buja się, kłębek toczy się obok, listki w drodze szeleszczą (`KOPIEC.szelest`). Rozmiar gniazdka i liści bez zmian: powiększone (o ok. 20–25%) autor obejrzał i odrzucił jako za duże. Test w chmurze 844×390, nie na telefonie.
 - v1.78 (w grze za zgodą autora): sztuczki zwierzątek. Wspólne: macha łapką (delikatnie, łapka przy ciałku; wysokie wymachy autor odrzucił), tańczy, „a kuku”, kicha, skacze, fikołek, turla się; własne: chomik nadyma policzki jak balonik, myszka robi piruet, jeż toczy się w kulce po klatce. Same z siebie w wolnej chwili, nie częściej niż co 12 s (`CO_SZTUCZKE`; w teście mniej więcej co 50 s), i po dotknięciu; cztery ostatnie się nie powtarzają, a co trzecie dotknięcie to dawne łaskotki, ogonek albo kulka. Sztuczki z ruchem tylko tam, gdzie jest miejsce (`tor`).
   - Dotknięcie w widoku klatki: jedno = sztuczka od razu, dwa szybkie (`DWA` = 420 ms) = zbliżenie (pomysł autora). Rączka raz pokazuje podwójne stuknięcie (cel `dwa`). W drodze zwierzątko zatrzymuje się na jedną sztuczkę i idzie dalej, potem tylko podskakuje; zajęte zabawą tylko się uśmiecha. Sprawdzone w chmurze, nie na telefonie, dźwięków nikt nie odsłuchał.
 - v1.77 (w grze za zgodą autora): po adopcji od razu wraca zwykły widok klatki (bez 3,2 s zbliżenia; przy zwykłej zamianie zostało). Sklepik i zabawki pokazują gotowe obrazki (`ikony/ui/sklep-*.webp`, `zabawka-*.webp`) zamiast rysować je przy otwieraniu: w chmurze z ok. 1–3 s do kilku ms. Siatki pozostałych zwierzątek wczytują się 2,5 s po starcie. Portret chomika nie jest już obsunięty (styl `.chomik` z ekranu „obróć telefon” zawężony do `#obroc`). Test w chmurze 844×390, nie na telefonie.
@@ -170,7 +170,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Chomik nie przenika przez rzeczy: `odsunCialo()` odsuwa biodra i głowę od `PRZESZKODY` i kratki, `srodek()` sadza go w naczyniu. Nowe naczynie wymaga wpisów `r`, `sciana`, `h`, `podloga`, ewentualnie `srodek` (przesunięcie środka) i `wejscie`; sprawdź je z dorosłym chomikiem (najdłuższy, ok. 32).
 
 ## Do zrobienia
-- v1.79: po zgodzie autora wgrać na `main`; na telefonie ocenić oddalenie kamery (`ODDALENIE`) i wielkość gniazdka i liści (`KOPCE`).
+- v1.79: na telefonie ocenić oddalenie kamery (`ODDALENIE`) i ruch gniazdka.
 - Sztuczki (v1.78): na telefonie dostroić tempo podwójnego dotknięcia (`DWA`), częstość (`CO_SZTUCZKE`) i dźwięki.
 - Kamera śledząca (v1.76): po teście na telefonie dostroić przybliżenie (`SLEDZ_BLIZEJ`).
 - Jeż: sprawdzić na telefonie tempo „puf!” przy kulce.

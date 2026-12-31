@@ -13,11 +13,11 @@ export const PROFILE = {
   gniazdko: (d) => (1 - d ** 3.2) * (1 - 0.42 * (1 - smoothstep(d, 0.1, 0.62))),
 };
 // r, h: wielkość w jednostkach zwierzątka; glowka: jak głęboko siedzi, gdy wystawia pyszczek; dol, gora: barwy spodu;
-// kolysze: buja się w drodze; zjazd: wielkość pod zjeżdżalnią (większy zasypałby rynnę)
+// kolysze: buja się w drodze
 export const KOPCE = {
   trociny: { r: 31, h: 20 },
-  gniazdko: { r: 34, h: 21, dol: 0xcf9fa8, gora: 0xf3d9d2, glowka: 4, kolysze: true, zjazd: { r: 27, h: 17 } },
-  liscie: { r: 37, h: 23, dol: 0xb8672e, gora: 0xdb8c3e, zjazd: { r: 31, h: 19 } },
+  gniazdko: { r: 27, h: 17, dol: 0xcf9fa8, gora: 0xf3d9d2, glowka: 4, kolysze: true },
+  liscie: { r: 31, h: 19, dol: 0xb8672e, gora: 0xdb8c3e },
 };
 
 // płaski kształt wzdłuż osi z: `szer(u)` to połowa szerokości, środek jest zagięty i ciemniejszy jak nerw liścia

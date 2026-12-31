@@ -19,7 +19,7 @@ export function noweZabawki(scena, { przyPufie, przyKoncu, przyDzwonku, przesunK
   let model = null, jest = null, faza = "nie ma", czas = 0, widac = 1, ostatnia = null, policzone = false;
   // ruch części: kat i vkat (huśtawka, równoważnia), ugiecie (mostek); ciezar: gdzie na zabawce stoi chomik (null = nikogo)
   const stan = { kat: 0, vkat: 0, ugiecie: 0, vug: 0, ciezar: null, strona: 1, rozbuja: false, hamuje: false, balans: false, rozsyp: 0, vx: 0, vz: 0, hop: 0, vhop: 0 }; // rozsyp: 1 = kopiec rozsypany po zjeździe; vx, vz: toczenie piłeczki, hop: podskok
-  let kopiec = null, rozsypany = 0, mniejszy = 0; // kopiec: gdzie ma stać, dopóki jest zjeżdżalnia; mniejszy: 1 = zmalał do wielkości `zjazd`
+  let kopiec = null, rozsypany = 0; // kopiec: gdzie ma stać, dopóki jest zjeżdżalnia
 
   // u: wzdłuż zabawki, b: w bok; w jednostkach zwierzątka
   const punkt = (m, u, b = 0) => [m.x + (m.ox * u - m.oz * b) * m.k, m.z + (m.oz * u + m.ox * b) * m.k];
@@ -72,12 +72,10 @@ export function noweZabawki(scena, { przyPufie, przyKoncu, przyDzwonku, przesunK
   // Kopiec podjeżdża pod zjeżdżalnię, rozsypuje się po zjeździe, a gdy ona znika, usypuje się z powrotem.
   function ruszKopiec(dt) {
     const dx = kopiec.x - KOPIEC.x, dz = kopiec.z - KOPIEC.z, d = Math.hypot(dx, dz), krok = Math.min(d, (14 + d * 1.6) * dt), ku = faza === "znika" ? 0 : stan.rozsyp;
-    const G = gorka(), Z = G.zjazd ?? G, kuM = faza === "znika" ? 0 : 1;
-    if (d === 0 && Math.abs(ku - rozsypany) < 0.002 && Math.abs(kuM - mniejszy) < 0.002) return;
-    mniejszy += (kuM - mniejszy) * Math.min(1, dt * 5);
+    if (d === 0 && Math.abs(ku - rozsypany) < 0.002) return;
     rozsypany += (ku - rozsypany) * Math.min(1, dt * (ku ? 9 : 3));
     const w = d ? krok / d : 0, k = jest.k, jedzie = Math.min(1, d / 12);
-    przesunKopiec(KOPIEC.x + dx * w, KOPIEC.z + dz * w, KOPIEC.h + ((G.h + (Z.h - G.h) * mniejszy) * k * (1 - 0.5 * rozsypany) * (1 - 0.35 * jedzie) - KOPIEC.h) * Math.min(1, dt * 14), (G.r + (Z.r - G.r) * mniejszy) * k * (1 + 0.14 * rozsypany));
+    przesunKopiec(KOPIEC.x + dx * w, KOPIEC.z + dz * w, KOPIEC.h + (gorka().h * k * (1 - 0.5 * rozsypany) * (1 - 0.35 * jedzie) - KOPIEC.h) * Math.min(1, dt * 14), gorka().r * k * (1 + 0.14 * rozsypany));
   }
   const zwolnijMiejsce = () => { for (const o of omijane.splice(0)) PRZESZKODY.splice(PRZESZKODY.indexOf(o), 1); };
   const opis = () => { const Z = ZABAWKI[jest.rodzaj]; return { srodek: new T.Vector3(jest.x, jest.y + Z.srodek * jest.k, jest.z), os: new T.Vector3(jest.ox, 0, jest.oz), pol: Z.pol * jest.k, wys: Z.wys * jest.k, k: jest.k, naZiemi: jest.y }; };
@@ -285,7 +283,7 @@ export function noweZabawki(scena, { przyPufie, przyKoncu, przyDzwonku, przesunK
       model.rotation.y = m.kat;
       Object.assign(stan, { kat: 0, vkat: 0, ugiecie: 0, vug: 0, ciezar: null, strona: 1, rozbuja: false, hamuje: false, balans: false, rozsyp: 0, vx: 0, vz: 0, hop: 0, vhop: 0 });
       kopiec = m.kopiec ?? null;
-      rozsypany = mniejszy = 0;
+      rozsypany = 0;
       zajmijMiejsce(m);
       faza = "pojawia";
       wielkosc(0);
@@ -301,7 +299,7 @@ export function noweZabawki(scena, { przyPufie, przyKoncu, przyDzwonku, przesunK
       magia.zacznij("znikaj", opis(), wielkosc, () => {
         przyPufie?.();
         zwolnijMiejsce();
-      }, () => { if (kopiec && (rozsypany || mniejszy)) przesunKopiec(KOPIEC.x, KOPIEC.z, gorka().h * jest.k, gorka().r * jest.k); kopiec = null; faza = "nie ma"; model.visible = false; przyKoncu?.(); });
+      }, () => { if (kopiec && rozsypany) przesunKopiec(KOPIEC.x, KOPIEC.z, gorka().h * jest.k, gorka().r * jest.k); kopiec = null; faza = "nie ma"; model.visible = false; przyKoncu?.(); });
     },
     // zajety: chomik kończy co innego, więc zabawka na niego czeka; zBliska: kamera jest przy chomiku; kora robi się wtedy trochę przezroczysta, gdy on jest w środku
     ruch(dt, zBliska, wSrodku, zajety, wKopcu) {

@@ -970,12 +970,11 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       vGl += ((glKu - gl) * 130 - vGl * 14) * (dt / 2);
       gl += vGl * (dt / 2);
     }
-    const gorka = (podZjazd && KOPCE[KOPIEC.rodzaj].zjazd) || KOPCE[KOPIEC.rodzaj];
-    const h = gorka.h * s + (k.faza === "jedzie" ? Math.sin(t * 14) * 0.5 * Math.min(1, k.v / 8) : -1);
+    const h = wysKopca() + (k.faza === "jedzie" ? Math.sin(t * 14) * 0.5 * Math.min(1, k.v / 8) : -1);
     const jedzie = k.faza === "jedzie" ? Math.min(1, k.v / 8) : 0, kolysze = KOPCE[KOPIEC.rodzaj].kolysze ? jedzie : 0;
     KOPIEC.szelest = jedzie;
     KOPIEC.buja = (KOPIEC.buja ?? 0) * Math.exp(-dt * 3) + kolysze * Math.cos(t * 11) * dt * 1.1;
-    przesunKopiec(p.x, p.z, KOPIEC.h + (h * (1 + kolysze * 0.07 * Math.sin(t * 17)) - KOPIEC.h) * Math.min(1, dt * 6), KOPIEC.r + (gorka.r * s - KOPIEC.r) * Math.min(1, dt * 6));
+    przesunKopiec(p.x, p.z, KOPIEC.h + (h * (1 + kolysze * 0.07 * Math.sin(t * 17)) - KOPIEC.h) * Math.min(1, dt * 6));
     p.y = wys(p.x, p.z) - gl;
   }
 
