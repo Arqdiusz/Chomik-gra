@@ -1,33 +1,33 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI, UMASZCZENIA, malowanie } from "./gatunki.js?v=89";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=89";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=89";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=89";
-import { zbudujDrobinki } from "./drobinki.js?v=89";
-import { KATALOG } from "./dodatki.js?v=89";
-import { nowaOpieka, NISKO, MALO, ZWIERZETA } from "./opieka.js?v=89";
-import { nowySklep } from "./sklep.js?v=89";
-import { wczytajSiatke } from "./zapas.js?v=89";
-import { otoczenie } from "./otoczenie.js?v=89";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=89";
-import { noweEfekty } from "./efekty.js?v=89";
-import { noweMysli } from "./mysli.js?v=89";
-import { nowaSpizarnia } from "./spizarnia.js?v=89";
-import { SMAKOLYKI } from "./smakolyki.js?v=89";
-import { noweOkruszki } from "./okruszki.js?v=89";
-import { noweZabawki } from "./zabawki.js?v=89";
-import { ZABAWKI } from "./dodatki/zabawki.js?v=89";
-import { adresIkony } from "./ikony.js?v=89";
-import { ikona } from "./ikony.js?v=89";
-import "./skala.js?v=89";
-import { ZWIERZAKI, noweWybieranie } from "./wybieranie.js?v=89";
-import { nowaMagia } from "./magia.js?v=89";
-import { nowaWymiana } from "./wymiana.js?v=89";
-import { noweSpanie } from "./spanie.js?v=89";
-import { pelnyEkran } from "./ekran.js?v=89";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=89";
-import { TROCINY } from "./dodatki/trociny.js?v=89";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=89";
+import { GATUNKI, UMASZCZENIA, malowanie } from "./gatunki.js?v=90";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=90";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=90";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=90";
+import { zbudujDrobinki } from "./drobinki.js?v=90";
+import { KATALOG } from "./dodatki.js?v=90";
+import { nowaOpieka, NISKO, MALO, ZWIERZETA } from "./opieka.js?v=90";
+import { nowySklep } from "./sklep.js?v=90";
+import { wczytajSiatke } from "./zapas.js?v=90";
+import { otoczenie } from "./otoczenie.js?v=90";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=90";
+import { noweEfekty } from "./efekty.js?v=90";
+import { noweMysli } from "./mysli.js?v=90";
+import { nowaSpizarnia } from "./spizarnia.js?v=90";
+import { SMAKOLYKI } from "./smakolyki.js?v=90";
+import { noweOkruszki } from "./okruszki.js?v=90";
+import { noweZabawki } from "./zabawki.js?v=90";
+import { ZABAWKI } from "./dodatki/zabawki.js?v=90";
+import { adresIkony } from "./ikony.js?v=90";
+import { ikona } from "./ikony.js?v=90";
+import { skala } from "./skala.js?v=90";
+import { ZWIERZAKI, noweWybieranie } from "./wybieranie.js?v=90";
+import { nowaMagia } from "./magia.js?v=90";
+import { nowaWymiana } from "./wymiana.js?v=90";
+import { noweSpanie } from "./spanie.js?v=90";
+import { pelnyEkran } from "./ekran.js?v=90";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=90";
+import { TROCINY } from "./dodatki/trociny.js?v=90";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=90";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -109,11 +109,21 @@ async function zamien(kto) {
   magia.zacznij("znikaj", { srodek: zamiana.gdzie(), os: new T.Vector3(1, 0, 0), pol: 10 * zw.skala, wys: 11 * zw.skala, k: zw.skala, naZiemi: wys(p.x, p.z) }, () => {}, podmien, () => {});
 }
 // jeż zwija się w kulkę i rozwija w małym obłoczku (życzenie autora)
-pupil.naPuf = (kulka) => {
+pupil.naPuf = pupil.puf = (kulka) => {
   const { zw, pozycja: p } = pupil, k = zw.skala, kat = zw.grupa.rotation.y, przod = kulka ? 1 : 6; // rozwinięty jest dłuższy, więc obłoczek zasłania też pyszczek
   magia.puf({ srodek: new T.Vector3(p.x + Math.sin(kat) * przod * k, p.y + 8 * k, p.z + Math.cos(kat) * przod * k), os: new T.Vector3(1, 0, 0), pol: 9 * k, wys: 9 * k, k: 0.75 * k });
   graj("puf");
   if (kulka) drgnij(30);
+};
+// sztuczki (js/sztuczki.js) mówią, co się właśnie dzieje, a tu dostają dźwięk i obrazki
+pupil.naZdarzenie = (co) => {
+  const { zw, pozycja: p } = pupil, k = zw.skala, y = pupil.gruntY() + zw.wysokosc, kat = zw.grupa.rotation.y;
+  if (co === "puf1" || co === "puf2") return pupil.puf(co === "puf1");
+  graj(co);
+  if (co === "kuku" || co === "bec" || co === "pyk" || co === "apsik") drgnij(25);
+  if (co === "kuku") iskry(p.x, y, p.z, 5, 5 * k);
+  if (co === "pyk") iskry(p.x, y * 0.8, p.z + 6, 6, 5 * k, "gwiazdka");
+  if (co === "apsik") efekty.pusc("piasek", p.x + Math.sin(kat) * 13 * k, y * 0.55, p.z + Math.cos(kat) * 13 * k, { s: 9 * k, vx: Math.sin(kat) * 20, vz: Math.cos(kat) * 20, vy: 1, ile: 0.7, kolysz: 0, rosnie: 0.8 });
 };
 function podmien() {
   if (!zamiana || zamiana.po) return;
@@ -200,7 +210,7 @@ function zachowanie(dt, t) {
     pupil.ziewnij();
   }
   document.body.classList.toggle("oglada", !szkic && (gosc || pokazowka > 0 || !opieka.adoptowane(chce))); // nic nie zasłania oglądanego zwierzątka
-  if (pozuje && !["siedzi", "myje", "ziewa", "laskotki", "klebek", "ogonek"].includes(pupil.stan)) pupil.pozuj(); // nigdzie nie odchodzi, póki go oglądamy
+  if (pozuje && !["siedzi", "myje", "ziewa", "laskotki", "klebek", "ogonek", "sztuczka"].includes(pupil.stan)) pupil.pozuj(); // nigdzie nie odchodzi, póki go oglądamy
   const czuc = stareTrociny() && !sklep?.wlaczony && !spanie?.faza;
   swiat.smrodek = czuc && !pozuje;
   pupil.ruch(dt, t, swiat);
@@ -520,7 +530,7 @@ function przybliz(tak) {
   pionKu = tak ? PION_BLISKO : PION;
   pupil.zatrzymaj(tak ? 4 : 1.5);
   graj(tak ? "pisk" : "klik");
-  if (tak) pomoce.zrobione("chomik");
+  if (tak) { pomoce.zrobione("chomik"); pomoce.zrobione("dwa"); }
   $("#wroc").hidden = !tak;
   $("#otworz-sklep").hidden = tak;
   odswiez();
@@ -647,11 +657,14 @@ function glaszcz() {
   serduszko(1 + Math.floor(Math.random() * 2));
   nagroda(opieka.poglaszcz(), p.x, pupil.gruntY() + zw.wysokosc, p.z);
 }
+// Dotknięte zwierzątko od razu coś pokazuje: za każdym razem co innego, a co trzeci raz to, co robiło dotąd (łaskotki, ogonek, kulka jeża).
 function laskocz() {
-  const co = pupil.laskotki();
+  const swoje = swiat.pozuje || pupil.stan === "klebek" || Math.random() < 0.35;
+  const co = (swoje && pupil.laskotki()) || (swiat.pozuje ? null : pupil.zaczepiony());
   graj("pisk");
   drgnij(30);
-  if (!gosc) pomoce.zrobione("glaskanie");
+  if (swiat.blisko) pomoce.zrobione("glaskanie");
+  else if (!gosc) pomoce.zrobione("chomik");
   if (co === "klebek") return; // jeż się wystraszył: serduszka dopiero za głaskanie
   serduszko(1);
   serduszko(2);
@@ -720,6 +733,14 @@ function zawolaj(gdzie) {
   graj("klik");
   popros(gdzie);
 }
+const DWA = 420; // tyle ms na drugie stuknięcie
+let stukniecie = null;
+function drugie(e) {
+  const s = stukniecie;
+  if (!s || e.timeStamp - s.t > DWA || Math.hypot(e.clientX - s.x, e.clientY - s.y) > 60 * skala()) return false;
+  stukniecie = null;
+  return true;
+}
 function dotkniecie(e) {
   if (sklep.wlaczony) return; // przy urządzaniu klatki dotknięcia nie karmią ani nie wołają
   celuj(e);
@@ -732,9 +753,12 @@ function dotkniecie(e) {
     return;
   }
   if (naChomiku(e)) {
-    if (!blisko) return przybliz(true);
+    // jedno dotknięcie to sztuczka, dwa szybkie przybliżają (pomysł autora)
+    if (!blisko && drugie(e)) return przybliz(true);
+    if (!blisko) stukniecie = { t: e.timeStamp, x: e.clientX, y: e.clientY };
     laskocz();
-  } else if (blisko) return;
+  } else if (!blisko && drugie(e)) przybliz(true); // zwierzątko zdążyło odskoczyć spod palca
+  else if (blisko) return;
   else if (trafiony(POIDLO.x, poidelko.grupa.position.y + 11, POIDLO.z, 13)) uPoidelka();
   else if (trafiony(miska.x, 4, miska.z, 12)) uMiski();
   else if (trafiony(WANIENKA.x, 8, WANIENKA.z, 16)) uWanienki();
@@ -942,6 +966,7 @@ const pomoce = nowePodpowiedzi({
     { id: "sklep", gdy: () => opieka.stan.serca >= 15 && !Object.keys(opieka.stan.kupione).length, miejsce: () => $("#otworz-sklep") },
     { id: "magia", gdy: () => zabawki.wolna && opieka.stan.serca >= 2, miejsce: () => $("#magia") },
     { id: "chomik", gdy: () => true, miejsce: uChomika(0.5) },
+    { id: "dwa", dwa: true, gdy: () => pupil.stan !== "sztuczka" && !pupil.miejsce, miejsce: uChomika(0.5) }, // rączka stuka dwa razy: tak się przybliża
     { id: "gosc", tryb: "ogladanie", gdy: () => gosc && !zamiana, miejsce: uChomika(0.4) },
     { id: "glaskanie", tryb: "blisko", gdy: () => true, miejsce: uChomika(0.4) },
   ],

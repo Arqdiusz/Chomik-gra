@@ -2,11 +2,11 @@
 // łapki stawiane na ziemi i drobne ruchy (oddech, uszy, wąsy, rozglądanie się).
 // Wygląd bierze z opisu w gatunki.js. Przód to +z, ziemia to y = 0.
 import * as T from "../vendor/three.min.js";
-import { skoraMat, warstwy } from "./futerko.js?v=89";
-import { noweZycie } from "./zycie.js?v=89";
-import { zbudujBryle, maluj, stawyBryly } from "./bryla.js?v=89";
-import { zrobKolce, zrobKlebek } from "./kolce.js?v=89";
-import { nadgryziony, kesNaGryzy, wymiary, szerokosc, material as smakMat } from "./smakolyki.js?v=89";
+import { skoraMat, warstwy } from "./futerko.js?v=90";
+import { noweZycie } from "./zycie.js?v=90";
+import { zbudujBryle, maluj, stawyBryly } from "./bryla.js?v=90";
+import { zrobKolce, zrobKlebek } from "./kolce.js?v=90";
+import { nadgryziony, kesNaGryzy, wymiary, szerokosc, material as smakMat } from "./smakolyki.js?v=90";
 
 const OKO = 0x2b1a1c, SUS = 0.75; // o tyle dłuższy jest krok w galopie
 const { smoothstep, lerp, clamp } = T.MathUtils;
@@ -520,26 +520,33 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
   const Q = new T.Quaternion(), Qo = new T.Quaternion(), Qz = new T.Quaternion(), pA = v3(), pB = v3(), pC = v3(), kr = v3(), zg = v3();
   const zwroc = (o, spocz, kierunek) => o.quaternion.copy(Q).multiply(Qz.setFromUnitVectors(spocz, kierunek.applyQuaternion(Qo)));
   // Droga łapki po główce (liczona od jej środka): od pyszczka, po policzku, aż pod uszko. Punkty leżą na skórze.
-  const DROGA = bryla && [[1.5, -3.5, 5 + PYSK * 1.3], [2.9, -3, 5.1 + PYSK * 0.3], [5, -2, 3.8], [6.4, -0.9, 1.6], [6.2, 0.6, 0.4], [5.8, 1.8, 0.3]].map((q) => {
-    const n = v3(), kr = v3(...q), p = naSkorze(glowaSdf, S, kr), e = 0.05;
+  const naGlowce = (q) => {
+    const n = v3(), p = naSkorze(glowaSdf, S, v3(...q)), e = 0.05;
     for (const o of ["x", "y", "z"]) {
       const a = p.clone(), b = p.clone();
       a[o] += e; b[o] -= e;
       n[o] = glowaSdf(a) - glowaSdf(b);
     }
     return [p, n.normalize()];
-  });
+  };
+  const NA_OKU = bryla && naGlowce([g.oczy.kier[0], g.oczy.kier[1] - 0.05, g.oczy.kier[2]]);
+  const DROGA = bryla && [[1.5, -3.5, 5 + PYSK * 1.3], [2.9, -3, 5.1 + PYSK * 0.3], [5, -2, 3.8], [6.4, -0.9, 1.6], [6.2, 0.6, 0.4], [5.8, 1.8, 0.3]].map(naGlowce);
   const M3 = new T.Matrix4(), M4 = new T.Matrix4(), naGl = v3(), nGl = v3(), palceKu = v3(), bokiem = v3();
   const Qg = new T.Quaternion();
   const pochylSmaku = new T.Euler(-0.3, 0, 0);
   const PYSK_Y = -2.6 + (g.glowaSkala[etap] - 1) * 4, PYSK_Z = 6.4 + PYSK; // tu, licząc od środka główki, ząbki spotykają smakołyk
   // Łapka przy główce: `mycie` głaszcze ją z boku (raz jedna, raz druga łapka, od uszka do pyszczka), `je` trzyma chrupkę przed pyszczkiem.
-  function lapkaPrzyGlowie(rk, t, mycie, je, przebiera) {
-    const { s, stopa } = rk, w = Math.min(1, mycie + je);
+  function lapkaPrzyGlowie(rk, t, mycie, je, przebiera, zaslania = 0) {
+    const { s, stopa } = rk, w = Math.min(1, mycie + je + zaslania);
     rk.objecie = w;
     if (w < 0.001) return;
     let przodem = 0; // przy samym pyszczku paluszki leżą obok siebie, do przodu
-    if (je > mycie) {
+    if (zaslania > mycie + je) { // „a kuku”: dłonie leżą na oczkach
+      naGl.copy(NA_OKU[0]).addScaledVector(NA_OKU[1], 0.9);
+      nGl.copy(NA_OKU[1]);
+      naGl.x *= s;
+      nGl.x *= s;
+    } else if (je > mycie) {
       // smakołyk stoi przed pyszczkiem, a łapki trzymają go z boków; obracając go, przebierają na zmianę
       naGl.set(s * (kesek.polowa + 0.35), PYSK_Y - (kesek.gora - kesek.chwyt) * SMAK + Math.sin(t * 15 + s * 1.6) * 0.32 * przebiera, PYSK_Z + (kesek.gora - kesek.chwyt) * SMAK * 0.3);
       nGl.set(s, -0.3, 0.12).normalize();
@@ -668,10 +675,11 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
   // worek = 0..1 policzki pełne ziarenek (chomikuje), wpycha = 0..1 wsuwa do pyszczka cały smakołyk,
   // nisko = przeciska się przez wejście domku: na ugiętych łapkach, główka nisko, uszka złożone,
   // drapie = -1..1 tylna łapka drapie pod paszką (znak: która strona), zwin = zwinięcie brzuszkiem do środka,
+  // papa = -1..1 macha jedną łapką obok główki (znak: którą), zaslania = 0..1 zasłania oczka obiema łapkami,
   // klebek = jeż zwija się cały w kulkę: pyszczek i łapki chowa do środka, widać same kolce
   function poza({ t = 0, siad = 0, krok = 0, faza = 0, mycie = 0, wech = 0, pije = 0, radosc = 0, kuli = 0, macha = 0, otrzep = 0,
     zakret = 0, lot = 0, przechyl = 0, wygiecie = 0, goni = 0, skret = 0, drapie = 0, zwin = 0, spi = 0, siega = 0, je = 0, kes = 0, policzki = 0,
-    czujny = 0, ped = 0, gracz = null, smutek = 0, czapka = 0, smak = "groszek", gryzie = je, przebiera = 0, obrotSmaku = 0, galop = 0, ciag = 0, ziewa = 0, boczek = 0, kulka = 0, fikol = 0, trzyma = 0, zawrot = 0, wspin = null, worek = 0, wpycha = 0, nisko = 0, klebek = 0, kolo = 0, wKole = 0, promienKola = 0, krzywi = 0 }, dt = 0) {
+    czujny = 0, ped = 0, gracz = null, smutek = 0, czapka = 0, smak = "groszek", gryzie = je, przebiera = 0, obrotSmaku = 0, galop = 0, ciag = 0, ziewa = 0, boczek = 0, kulka = 0, fikol = 0, trzyma = 0, zawrot = 0, wspin = null, worek = 0, wpycha = 0, nisko = 0, klebek = 0, kolo = 0, wKole = 0, promienKola = 0, krzywi = 0, papa = 0, zaslania = 0 }, dt = 0) {
     for (const k of kolce) k.morphTargetInfluences[0] = Math.max(spi * 0.5, nisko * 0.25, smoothstep(-Math.cos(przechyl), -0.4, 0.6)); // w wejściu do domku, we śnie (tu do połowy, bo prześwitywałby kark) i na pleckach kładzie kolce po sobie
     if (klebus) {
       kulka = Math.max(kulka, Math.min(1, klebek * 1.5));
@@ -685,7 +693,7 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
     const bok = Math.abs(boczek), lezy = bryla ? spi : 0, plasko = bryla ? Math.max(spi, nisko) : 0;
     siega *= 1 - (g.glowaSkala[etap] - 1) * 1.5; // maluszek ledwie sięga nad brzeg miski
     const sin = Math.sin, cos = Math.cos, drap = Math.abs(drapie), skrob = sin(t * 38) * drap;
-    const swoboda = dt ? (1 - krok * 0.65) * (1 - pije) * (1 - mycie) * (1 - macha) * (1 - drap) * (1 - spi) * (1 - je) * (1 - siega) * (1 - galop) * (1 - ciag) * (1 - bok) : 0;
+    const swoboda = dt ? (1 - krok * 0.65) * (1 - pije) * (1 - mycie) * (1 - zaslania) * (1 - Math.abs(papa)) * (1 - macha) * (1 - drap) * (1 - spi) * (1 - je) * (1 - siega) * (1 - galop) * (1 - ciag) * (1 - bok) : 0;
     const zy = zycie(dt, { bieg: krok, spi, wech, czujny, gracz, glowa: zwrotGlowy });
     const gX = spr.glX.do(zy.wzrok.x * swoboda - czujny * 0.1, dt) + zy.nos * 0.01, gY = spr.glY.do(zy.wzrok.y * swoboda + skret + boczek * 0.85, dt), gZ = spr.glZ.do(zy.wzrok.z * swoboda, dt);
     zwrotGlowy = gY - skret - boczek * 0.85;
@@ -836,7 +844,17 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
         stopa.rotation.x += od * 0.45 * krok;
         if (drepcze && siad < 0.5) przestap(stopa, s, 0, drepcze * (1 - siad));
         if (wspin) postaw(stopa, wspin.przod[s < 0 ? 0 : 1]);
-        lapkaPrzyGlowie(receB[s < 0 ? 0 : 1], t, mycie, je, przebiera);
+        lapkaPrzyGlowie(receB[s < 0 ? 0 : 1], t, mycie, je, przebiera, zaslania);
+        if (papa * s > 0.01) { // łapka w górze obok policzka, wnętrzem do nas, kiwa się na boki
+          const w = Math.abs(papa), kiwa = sin(t * 13);
+          receB[s < 0 ? 0 : 1].objecie = w;
+          naGl.set(s * (8.6 + kiwa * 1.1), 0.6 - Math.abs(kiwa) * 0.3, 4.2).applyMatrix4(M3);
+          nGl.set(0, 0, -1).transformDirection(M3);
+          palceKu.set(s * 0.25 + kiwa * s * 0.45, 1, 0).transformDirection(M3);
+          M4.makeBasis(bokiem.crossVectors(nGl, palceKu), nGl, palceKu);
+          stopa.position.lerp(naGl, w);
+          stopa.quaternion.slerp(Qg.setFromRotationMatrix(M4), w);
+        }
         continue;
       }
       if (rece) bark.set(s * rece.bark[0], rece.bark[1], rece.bark[2]).applyMatrix4(M1);
@@ -923,7 +941,7 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
     });
 
     for (const o of galki) o.rotation.set(zy.oko.x, zy.oko.y, 0);
-    const wesole = Math.max(radosc, mycie, macha, otrzep, drap, bryla ? 0 : je) > 0.5; // żywy chomik je z otwartymi oczami
+    const wesole = Math.max(radosc, zaslania, mycie, macha, otrzep, drap, bryla ? 0 : je) > 0.5; // żywy chomik je z otwartymi oczami
     const zamkniete = spi > 0.5 || ziewa > 0.45 || bok > 0.6;
     const zamk = wesole || zamkniete ? 1 : Math.max(1 - zy.powieka, smutek * 0.4, ziewa, krzywi * 0.36);
     for (const [o, k, s] of powieki) {

@@ -1,6 +1,6 @@
 // Dźwięki rysowane w locie (Web Audio, bez plików), lekka wibracja i przycisk wyciszenia.
 // Nowy dźwięk = nowy wpis w DZWIEKI.
-import { adresIkony } from "./ikony.js?v=89";
+import { adresIkony } from "./ikony.js?v=90";
 
 const KLUCZ = "chomik-cisza";
 let ac = null, wyjscie = null, szum = null, cisza = false;
@@ -77,6 +77,15 @@ const DZWIEKI = {
   dzwonek: () => { const k = los(0.96, 1.05); for (let i = 0; i < 3; i++) { ton(2350 * k, 2340 * k, 0.3, 0.1 / (i + 1), i * 0.07); ton(3890 * k, 3880 * k, 0.18, 0.05 / (i + 1), i * 0.07); } }, // piłeczka
   dzyn: () => { const k = los(0.95, 1.08); ton(2350 * k, 2340 * k, 0.16, 0.035); ton(3890 * k, 3880 * k, 0.1, 0.015); },
   swiezo: () => [1568, 2093, 3136].forEach((f, i) => ton(f, f * 0.998, 0.9, 0.13 / (i + 1), i * 0.03)), // jedno czyste „dzyń!” po wymianie trocin
+  // sztuczki (js/sztuczki.js)
+  muzyka: () => [523, 659, 784, 659, 698, 880, 784, 0, 587, 698, 784, 1047].forEach((f, i) => f && ton(f, f, 0.24, 0.12, i * 0.36, "triangle")),
+  piruet: () => [784, 988, 1175, 1568, 1175, 1568, 1976, 2349].forEach((f, i) => ton(f, f * 1.003, 0.32, 0.09, i * 0.25)),
+  kuku: () => { ton(988, 980, 0.16, 0.2, 0, "triangle"); ton(784, 776, 0.28, 0.2, 0.19, "triangle"); },
+  apsik: () => { ton(1900, 900, 0.12, 0.16); szelest(4200, 900, 0.26, 0.4, 0.03); },
+  bec: () => { ton(260, 120, 0.16, 0.28); szelest(1400, 500, 0.18, 0.25); },
+  szur: () => { for (let i = 0; i < 5; i++) szelest(los(900, 1800), 500, 0.22, 0.14, i * 0.2); },
+  dmuch: () => { szelest(700, 1900, 0.3, 0.16, 0, 2); ton(380, 620, 0.28, 0.05); },
+  pyk: () => { ton(900, 260, 0.07, 0.35); szelest(2600, 900, 0.09, 0.3); },
   nie: () => { ton(330, 290, 0.14, 0.2, 0, "triangle"); ton(290, 250, 0.18, 0.2, 0.15, "triangle"); },
 };
 

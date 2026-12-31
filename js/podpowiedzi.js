@@ -1,12 +1,12 @@
 // Podpowiedzi bez czytania: dymki nad rzeczami, które czegoś potrzebują, i rączka pokazująca, co dotknąć.
 // Rączka pojawia się tylko przy czynności, której dziecko jeszcze nie zrobiło (albo na prośbę, `wskaz`).
-import { skala } from "./skala.js?v=89";
+import { skala } from "./skala.js?v=90";
 import * as T from "../vendor/three.min.js";
-import { ikona } from "./ikony.js?v=89";
+import { ikona } from "./ikony.js?v=90";
 
 const KLUCZ = "chomik-poznane";
 
-// cele: { id, dymek?: ikona, gdy(): czy warto teraz, miejsce(): [x, y, z] albo element, zrob? }
+// cele: { id, dymek?: ikona, dwa?: rączka stuka dwa razy, gdy(): czy warto teraz, miejsce(): [x, y, z] albo element, zrob? }
 export function nowePodpowiedzi({ kamera, cele }) {
   let poznane = {}, wskazany = null, dokad = 0, przerwa = 0;
   try { poznane = JSON.parse(localStorage.getItem(KLUCZ)) ?? {}; } catch {}
@@ -55,7 +55,7 @@ export function nowePodpowiedzi({ kamera, cele }) {
       if (wskazany && teraz > dokad) wskazany = null;
       // zawsze najwyżej jeden dymek: wskazany kółkiem albo najpilniejszy
       const pilny = cele.find((c) => c.guzik && c.id === wskazany && c.gdy()) ?? (teraz > przerwa ? cele.find((c) => c.guzik && c.gdy()) : null);
-      let palec = null;
+      let palec = null, dwa = false;
       for (const c of cele) {
         const tu = (c.tryb ?? "klatka") === tryb, warto = tu && c.gdy();
         const chce = tu && (wskazany ? wskazany === c.id : warto && !poznane[c.id] && (c.guzik ? c === pilny : !pilny && teraz > przerwa));
@@ -69,9 +69,10 @@ export function nowePodpowiedzi({ kamera, cele }) {
             c.guzik.style.translate = `${poz[0] / s - 30}px ${poz[1] / s - 30}px`;
           }
         }
-        if (chce && !palec && poz) palec = poz;
+        if (chce && !palec && poz) { palec = poz; dwa = !!c.dwa; }
       }
       raczka.hidden = !palec;
+      raczka.classList.toggle("dwa", dwa); // stuka dwa razy pod rząd
       if (palec) {
         // przy dolnej krawędzi rączka wskazuje z góry
         const s = skala(), zGory = palec[1] > innerHeight - 90 * s;

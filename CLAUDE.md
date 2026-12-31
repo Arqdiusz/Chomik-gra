@@ -31,6 +31,7 @@ Siostrzana gra o jamniku: repo `Latka-gra`.
 - `js/futerko.js` — puszyste futerko, już tylko u szkiców myszki i szczurka: warstwy włosków nad skórą (`warstwy()`), rysowane tylko z bliska (`zw.puszek()`), na wolnym telefonie połowa. Geometria musi mieć atrybuty `color` i `dlugosc`.
 - `js/kolce.js` — kolce i kłębek jeża.
 - `js/mieszkaniec.js` — wspólne zachowania: chodzenie, skoki, zabawy (`MIEJSCA`: kuweta, wanienka, miska, domek, kołowrotek, kopiec).
+- `js/sztuczki.js` — zabawne sztuczki zwierzątek (`SZTUCZKI`; nowa = nowy wpis, opis pól na górze pliku). Wybiera je `pokazSztuczke()` w `mieszkaniec.js` (stan `sztuczka`), dźwięki i obrazki robi `pupil.naZdarzenie` w `gra.js`. Próba w konsoli: `CH.pupil.pokazSztuczke("taniec")`.
 - `js/klatka.js` — sceneria, poidełko, `PRZESZKODY` (omijane przez chomika; dodaj tu każdy nowy duży przedmiot), `zaslony` (przedmioty robiące się przezroczyste, gdy zasłaniają chomika), `kratka` (16 kawałków, te między kamerą a wnętrzem są zawsze wygaszone), `przyroda()` (drzewa, krzaki, pagórki dookoła; wysokie rzeczy dalej niż 340 od środka, bo bliżej krąży kamera).
 - `wys(x, z)` w `klatka.js` to wysokość trocin; chomik i nowe przedmioty muszą z niej korzystać. `KOPIEC`, `KUWETA`, `WANIENKA` to położenie miejsc zabawy. Kopiec wędruje: przesuwa go `przesunKopiec(x, z, h, r)`.
 - `js/domki.js` — domki do wyboru (`DOMKI`: drewniany, jabłko, kokos, pieniek). `skorupa()` robi wydrążoną bryłę z wejściem wyciętym w niej samej; w owocach nie doklejać osobnych ram. W `klatka.js` domek podmienia `postawDomek(nazwa)`. Podgląd w grze: `?domki=jablko`.
@@ -65,6 +66,8 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Po wypchnięciu na `main` sprawdź, czy publikacja strony („pages build and deployment”) przeszła dla **tego** commita; 2026-12-29 raz nie ruszyła.
 
 ## Status (v1.77 w grze)
+- v1.78 (gałąź `zabawne-animacje`, **nie w grze**, czeka na decyzję autora): sztuczki zwierzątek. Wspólne: macha łapką, tańczy, „a kuku”, kicha, skacze, fikołek, turla się; własne: chomik nadyma policzki jak balonik, myszka robi piruet, jeż toczy się w kulce po klatce. Same z siebie w wolnej chwili, nie częściej niż co 12 s (`CO_SZTUCZKE`; w teście mniej więcej co 50 s), i po dotknięciu; cztery ostatnie się nie powtarzają, a co trzecie dotknięcie to dawne łaskotki, ogonek albo kulka. Sztuczki z ruchem tylko tam, gdzie jest miejsce (`tor`).
+  - Dotknięcie w widoku klatki: jedno = sztuczka od razu, dwa szybkie (`DWA` = 420 ms) = zbliżenie (pomysł autora). Rączka raz pokazuje podwójne stuknięcie (cel `dwa`). W drodze zwierzątko zatrzymuje się na jedną sztuczkę i idzie dalej, potem tylko podskakuje; zajęte zabawą tylko się uśmiecha. Sprawdzone w chmurze, nie na telefonie, dźwięków nikt nie odsłuchał.
 - v1.77 (w grze za zgodą autora): po adopcji od razu wraca zwykły widok klatki (bez 3,2 s zbliżenia; przy zwykłej zamianie zostało). Sklepik i zabawki pokazują gotowe obrazki (`ikony/ui/sklep-*.webp`, `zabawka-*.webp`) zamiast rysować je przy otwieraniu: w chmurze z ok. 1–3 s do kilku ms. Siatki pozostałych zwierzątek wczytują się 2,5 s po starcie. Portret chomika nie jest już obsunięty (styl `.chomik` z ekranu „obróć telefon” zawężony do `#obroc`). Test w chmurze 844×390, nie na telefonie.
 - v1.76 (w grze za zgodą autora): kółka i belka potrzeb większe (50 px, ok. 75% pierwotnych; ekran i dźwięk bez zmian). Zębatka u góry to opcje gry: kamera „Śledzi zwierzątko” albo „Swobodna” (domyślna, jak dotąd), wybór w `localStorage` „chomik-kamera”. Śledzenie działa tylko w widoku klatki (`sledzi()` w `gra.js`); przy kółkach potrzeb (5 s) i wymianie trocin widać całą klatkę, a dymek rzeczy spoza kadru staje przy krawędzi. Test w chmurze 844×390, nie na telefonie.
 - Jeż zwija się w kulkę i rozwija przez „puf!” (v1.75, w grze za zgodą autora; płynne zginanie mu się nie podobało): przysiad, podskok, na szczycie obłoczek zasłania podmianę (`zwrot`, `wKulce` w stanie `klebek`, `pupil.naPuf` w `gra.js`, `magia.puf()`).
@@ -156,7 +159,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Kołowrotek (i rzeczy z `zaslony`) robi się przezroczysty, gdy zasłania chomika. Domek **nigdy** (życzenie autora).
 - Dookoła klatki drzewa, krzaki i pagórki, bez tęczy.
 - Chomik sam chodzi, omija przedmioty, węszy, siada słupka, myje pyszczek, pije z poidełka.
-- Kliknięcie w chomika przybliża, ✕ wraca.
+- Kliknięcie w chomika przybliża, ✕ wraca (od v1.78: dwa szybkie kliknięcia).
 - Kliknięcie w poidełko dolewa wody. Rurka dopasowuje wysokość do etapu wzrostu.
 - W pionie animowana scenka „Obróć telefon!” ze znaczkiem obracanego telefonu przy napisie, o który prosił autor (`#obroc` w `index.html` i `style.css`, sam CSS, pętla 8 s): chomik podbiega, przepycha telefon na bok i cieszy się na nim; telefon stoi nisko, na trawniku (życzenie autora). Gra pod spodem wtedy odpoczywa (`wPionie` w `gra.js`). Obrazki z gry robi `ikony/obroc/zrob.cjs`; uruchomić po zmianie wyglądu chomika.
 - Serduszka (tylko gdy coś jest do zrobienia): karma i woda po 2 (gdy poniżej 40%), kupka 1, dosypanie piasku do wanienki 1, górka trocin za klatką 1 (zgarnia się palcem), kupka piasku przed wanienką 1, głaskanie 1 (max 5 dziennie, co minutę), wymiana trocin 10 (co 3 dni). Karma i woda kończą się po 4 h, także przy zamkniętej grze. Chomikowi nic złego się nie dzieje, serduszka nie przepadają.
@@ -166,6 +169,7 @@ Test: serwer `python3 -m http.server 8794`, Playwright z `--use-gl=swiftshader -
 - Chomik nie przenika przez rzeczy: `odsunCialo()` odsuwa biodra i głowę od `PRZESZKODY` i kratki, `srodek()` sadza go w naczyniu. Nowe naczynie wymaga wpisów `r`, `sciana`, `h`, `podloga`, ewentualnie `srodek` (przesunięcie środka) i `wejscie`; sprawdź je z dorosłym chomikiem (najdłuższy, ok. 32).
 
 ## Do zrobienia
+- Sztuczki (v1.78): decyzja autora o wejściu do gry; potem na telefonie dostroić tempo podwójnego dotknięcia (`DWA`), częstość (`CO_SZTUCZKE`) i dźwięki.
 - Kamera śledząca (v1.76): po teście na telefonie dostroić przybliżenie (`SLEDZ_BLIZEJ`).
 - Jeż: sprawdzić na telefonie tempo „puf!” przy kulce.
 - Wymiana trocin: sprawdzić na telefonie płynność i dźwięk „dzyń!”.
