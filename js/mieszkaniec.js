@@ -1,16 +1,16 @@
 // Mieszkaniec klatki: co zwierzątko robi i dokąd idzie. Działa z każdym gatunkiem z gatunki.js.
 import * as T from "../vendor/three.min.js";
-import { GATUNKI, malowanie } from "./gatunki.js?v=90";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=90";
-import { nowySen } from "./sen.js?v=90";
-import { SMAKOLYKI } from "./smakolyki.js?v=90";
-import { ZIARNA } from "./spizarnia.js?v=90";
-import { NA_ZIARENKO } from "./opieka.js?v=90";
-import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=90";
-import { KOPCE, listkiNaKolcach } from "./kopce.js?v=90";
-import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=90";
-import { SZTUCZKI } from "./sztuczki.js?v=90";
-import { znajdzDroge, prosto } from "./drogi.js?v=90";
+import { GATUNKI, malowanie } from "./gatunki.js?v=91";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=91";
+import { nowySen } from "./sen.js?v=91";
+import { SMAKOLYKI } from "./smakolyki.js?v=91";
+import { ZIARNA } from "./spizarnia.js?v=91";
+import { NA_ZIARENKO } from "./opieka.js?v=91";
+import { TUNEL, HUSTAWKA, ZJAZD, PILKA, WLOT } from "./dodatki/zabawki.js?v=91";
+import { KOPCE, listkiNaKolcach } from "./kopce.js?v=91";
+import { wys, POL, GLEB, POIDLO, PRZESZKODY, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK } from "./klatka.js?v=91";
+import { SZTUCZKI } from "./sztuczki.js?v=91";
+import { znajdzDroge, prosto } from "./drogi.js?v=91";
 
 const los = (a, b) => a + Math.random() * (b - a);
 const roznica = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -919,7 +919,6 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
           const m = rKopca() * 0.85, x = los(-1, 1) * (POL - m), z = los(-1, 1) * (GLEB - m), d = Math.hypot(x - p.x, z - p.z);
           if (d > 26 && d < 75 && wolne(x, z, m)) k.cel = [x, z];
         }
-        if (!KOPCE[KOPIEC.rodzaj].wedruje) k.cel = [p.x, p.z]; // gniazdko stoi w miejscu, tylko się buja
         k.cel ??= [0, 0];
         k.kat = null;
       }
@@ -951,7 +950,7 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       p.x += (odsuniety.x - p.x) * ile;
       p.z += (odsuniety.z - p.z) * ile;
       if (Math.random() < dt * k.v * 1.5) drobinki.sypnij(p.x - Math.sin(k.kat) * rKopca() * 0.45 + los(-5, 5), wys(p.x, p.z) * 0.7, p.z - Math.cos(k.kat) * rKopca() * 0.45 + los(-5, 5), { kierunek: k.kat + Math.PI, rozrzut: 0.9, sila: 9 });
-      if ((d < 3 && (KOPCE[KOPIEC.rodzaj].wedruje || k.t > (k.szybko ? 0.5 : 1.8))) || k.t > 7) {
+      if (d < 3 || k.t > 7) {
         if (k.szybko) radosc = 1.6;
         Object.assign(k, { faza: "glowka", t: 0, ile: k.szybko ? 3 : los(1.6, 2.8), v: 0, szybko: false });
       }
@@ -971,11 +970,12 @@ export function nowyMieszkaniec({ scena, klatka, drobinki, okruszki, gatunek = "
       vGl += ((glKu - gl) * 130 - vGl * 14) * (dt / 2);
       gl += vGl * (dt / 2);
     }
-    const h = wysKopca() + (k.faza === "jedzie" ? Math.sin(t * 14) * 0.5 * Math.min(1, k.v / 8) : -1);
-    const kreciSie = !KOPCE[KOPIEC.rodzaj].wedruje && k.faza === "jedzie" ? 1 : 0;
-    KOPIEC.buja = (KOPIEC.buja ?? 0) * Math.exp(-dt * 3) + kreciSie * Math.cos(t * 11) * dt * 1.1;
-    if (kreciSie && Math.random() < dt * 5) syp(1, 9);
-    przesunKopiec(p.x, p.z, KOPIEC.h + (h * (1 + kreciSie * 0.07 * Math.sin(t * 17)) - KOPIEC.h) * Math.min(1, dt * 6));
+    const gorka = (podZjazd && KOPCE[KOPIEC.rodzaj].zjazd) || KOPCE[KOPIEC.rodzaj];
+    const h = gorka.h * s + (k.faza === "jedzie" ? Math.sin(t * 14) * 0.5 * Math.min(1, k.v / 8) : -1);
+    const jedzie = k.faza === "jedzie" ? Math.min(1, k.v / 8) : 0, kolysze = KOPCE[KOPIEC.rodzaj].kolysze ? jedzie : 0;
+    KOPIEC.szelest = jedzie;
+    KOPIEC.buja = (KOPIEC.buja ?? 0) * Math.exp(-dt * 3) + kolysze * Math.cos(t * 11) * dt * 1.1;
+    przesunKopiec(p.x, p.z, KOPIEC.h + (h * (1 + kolysze * 0.07 * Math.sin(t * 17)) - KOPIEC.h) * Math.min(1, dt * 6), KOPIEC.r + (gorka.r * s - KOPIEC.r) * Math.min(1, dt * 6));
     p.y = wys(p.x, p.z) - gl;
   }
 

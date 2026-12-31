@@ -1,9 +1,9 @@
 // Sklepik za serduszka jako tryb urządzania: nad rzeczami w klatce pojawiają się dymki,
 // po dotknięciu widać warianty z cenami. Jeszcze niekupiony wariant można najpierw przymierzyć.
-import { skala } from "./skala.js?v=90";
+import { skala } from "./skala.js?v=91";
 import * as T from "../vendor/three.min.js";
-import { ikona, adresIkony } from "./ikony.js?v=90";
-import { graj, drgnij } from "./dzwiek.js?v=90";
+import { ikona, adresIkony } from "./ikony.js?v=91";
+import { graj, drgnij } from "./dzwiek.js?v=91";
 
 const $ = (s) => document.querySelector(s);
 // ceny kolejnych wariantów (pierwszy jest darmowy), dalsze kosztują tyle co ostatni
@@ -228,7 +228,8 @@ export function nowySklep({ katalog, dodatki, opieka, kamera, odswiez, wystawa }
     else wystawa(null);
     dymki.hidden = stale.hidden = !wlaczony;
     document.body.classList.toggle("urzadzanie", wlaczony);
-    guzik.firstElementChild.src = adresIkony(wlaczony ? "gotowe" : "koszyk");
+    guzik.firstElementChild.src = adresIkony(wlaczony ? "zamknij" : "koszyk");
+    guzik.setAttribute("aria-label", wlaczony ? "Wyjdź ze sklepiku" : "Sklepik");
     guzik.classList.toggle("teraz", wlaczony);
   }
   const p = new T.Vector3();

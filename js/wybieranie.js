@@ -1,7 +1,7 @@
 // Wybór zwierzątka: portret pod serduszkami rozwija portrety pozostałych. Mrugający wykrzyknik (pomysł autora) mówi, że któreś
 // z czekających czegoś potrzebuje; po rozwinięciu widać które i czego. Stan i losowe zdarzenia są w opieka.js, sama zamiana w gra.js.
-import { ZWIERZETA, ADOPCJA } from "./opieka.js?v=90";
-import { adresIkony, ikona } from "./ikony.js?v=90";
+import { ZWIERZETA, ADOPCJA } from "./opieka.js?v=91";
+import { adresIkony, ikona } from "./ikony.js?v=91";
 
 export const ZWIERZAKI = {
   chomik: { nazwa: "Chomik", spi: "chomik śpi", wyspane: "Chomik się wyspał" },

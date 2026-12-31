@@ -12,11 +12,12 @@ export const PROFILE = {
   liscie: (d) => Math.cos((d ** 1.7 * Math.PI) / 2) ** 1.5,
   gniazdko: (d) => (1 - d ** 3.2) * (1 - 0.42 * (1 - smoothstep(d, 0.1, 0.62))),
 };
-// r, h: wielkość w jednostkach zwierzątka; glowka: jak głęboko siedzi, gdy wystawia pyszczek; dol, gora: barwy spodu; wedruje: czy jeździ po klatce
+// r, h: wielkość w jednostkach zwierzątka; glowka: jak głęboko siedzi, gdy wystawia pyszczek; dol, gora: barwy spodu;
+// kolysze: buja się w drodze; zjazd: wielkość pod zjeżdżalnią (większy zasypałby rynnę)
 export const KOPCE = {
-  trociny: { r: 31, h: 20, wedruje: true },
-  gniazdko: { r: 27, h: 17, dol: 0xcf9fa8, gora: 0xf3d9d2, glowka: 4 },
-  liscie: { r: 31, h: 19, dol: 0xb8672e, gora: 0xdb8c3e, wedruje: true },
+  trociny: { r: 31, h: 20 },
+  gniazdko: { r: 34, h: 21, dol: 0xcf9fa8, gora: 0xf3d9d2, glowka: 4, kolysze: true, zjazd: { r: 27, h: 17 } },
+  liscie: { r: 37, h: 23, dol: 0xb8672e, gora: 0xdb8c3e, zjazd: { r: 31, h: 19 } },
 };
 
 // płaski kształt wzdłuż osi z: `szer(u)` to połowa szerokości, środek jest zagięty i ciemniejszy jak nerw liścia
@@ -150,16 +151,19 @@ export function przebierz(rodzaj, scena) {
   }
   // fruwające: opadają powoli, kołysząc się na boki
   const LOTNE = 72, lotne = ksztalty.map((g) => siatka(g, LOTNE / ksztalty.length)), leca = Array.from({ length: LOTNE }, () => ({ zycie: 0 }));
-  let nast = 0;
+  let nast = 0, droga = 0, bylX = null, bylZ = 0; // droga: ile kopiec przejechał, od niej zależy szelest listków i toczenie kłębka
   return {
     grupa,
     ulozNa(K, wys) {
-      const maly = K.r / 25;
+      const maly = K.r / 25, dx = K.x - (bylX ?? K.x), dz = K.z - bylZ, krok = bylX === null ? 0 : Math.hypot(dx, dz), szelest = K.szelest ?? 0;
+      droga += krok;
+      bylX = K.x;
+      bylZ = K.z;
       for (const [m, lista] of lezace) {
         lista.forEach((f, i) => {
           const x = K.x + f.x * K.r, z = K.z + f.z * K.r, y = wys(x, z);
           N.set(y - wys(x + 0.8, z), 0.8, y - wys(x, z + 0.8)).normalize();
-          o.position.set(x, y, z).addScaledVector(N, f.wyzej * (f.d > 1 ? 0.4 : 1));
+          o.position.set(x, y, z).addScaledVector(N, f.wyzej * (f.d > 1 ? 0.4 : 1) + szelest * 1.6 * Math.max(0, Math.sin(droga * 0.9 + i * 2.4)));
           o.quaternion.copy(obrot.setFromUnitVectors(Y, N)).multiply(f.q);
           o.scale.setScalar(f.s * Math.max(0.75, maly));
           o.updateMatrix();
@@ -175,7 +179,7 @@ export function przebierz(rodzaj, scena) {
         const a = -0.9, d = 1.12; // kłębek leży z przodu, przy samym gniazdku
         welna.scale.setScalar(K.r / 17);
         welna.position.set(K.x + Math.sin(a) * d * K.r, wys(K.x + Math.sin(a) * d * K.r, K.z + (Math.cos(a) * d * K.r) / 1.15) + 3.1 * (K.r / 17), K.z + (Math.cos(a) * d * K.r) / 1.15);
-        welna.rotation.z = -buja * 4;
+        if (krok > 1e-4) welna.quaternion.premultiply(obrot.setFromAxisAngle(N.set(dz / krok, 0, -dx / krok), krok / (3.6 * (K.r / 17)))); // toczy się obok gniazdka
       }
     },
     sypnij(x, y, z, { kierunek = 0, rozrzut = Math.PI, sila = 14 } = {}) {

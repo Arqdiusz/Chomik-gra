@@ -1,33 +1,33 @@
 import * as T from "../vendor/three.min.js";
-import { GATUNKI, UMASZCZENIA, malowanie } from "./gatunki.js?v=90";
-import { zbudujZwierzatko } from "./zwierzatko.js?v=90";
-import { nowyMieszkaniec } from "./mieszkaniec.js?v=90";
-import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=90";
-import { zbudujDrobinki } from "./drobinki.js?v=90";
-import { KATALOG } from "./dodatki.js?v=90";
-import { nowaOpieka, NISKO, MALO, ZWIERZETA } from "./opieka.js?v=90";
-import { nowySklep } from "./sklep.js?v=90";
-import { wczytajSiatke } from "./zapas.js?v=90";
-import { otoczenie } from "./otoczenie.js?v=90";
-import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=90";
-import { noweEfekty } from "./efekty.js?v=90";
-import { noweMysli } from "./mysli.js?v=90";
-import { nowaSpizarnia } from "./spizarnia.js?v=90";
-import { SMAKOLYKI } from "./smakolyki.js?v=90";
-import { noweOkruszki } from "./okruszki.js?v=90";
-import { noweZabawki } from "./zabawki.js?v=90";
-import { ZABAWKI } from "./dodatki/zabawki.js?v=90";
-import { adresIkony } from "./ikony.js?v=90";
-import { ikona } from "./ikony.js?v=90";
-import { skala } from "./skala.js?v=90";
-import { ZWIERZAKI, noweWybieranie } from "./wybieranie.js?v=90";
-import { nowaMagia } from "./magia.js?v=90";
-import { nowaWymiana } from "./wymiana.js?v=90";
-import { noweSpanie } from "./spanie.js?v=90";
-import { pelnyEkran } from "./ekran.js?v=90";
-import { nowePodpowiedzi } from "./podpowiedzi.js?v=90";
-import { TROCINY } from "./dodatki/trociny.js?v=90";
-import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=90";
+import { GATUNKI, UMASZCZENIA, malowanie } from "./gatunki.js?v=91";
+import { zbudujZwierzatko } from "./zwierzatko.js?v=91";
+import { nowyMieszkaniec } from "./mieszkaniec.js?v=91";
+import { zbudujKlatke, wys, POL, GLEB, POIDLO, KOPIEC, KUWETA, WANIENKA, KOLO, DOMEK, PRZESZKODY } from "./klatka.js?v=91";
+import { zbudujDrobinki } from "./drobinki.js?v=91";
+import { KATALOG } from "./dodatki.js?v=91";
+import { nowaOpieka, NISKO, MALO, ZWIERZETA } from "./opieka.js?v=91";
+import { nowySklep } from "./sklep.js?v=91";
+import { wczytajSiatke } from "./zapas.js?v=91";
+import { otoczenie } from "./otoczenie.js?v=91";
+import { graj, drgnij, przyciskGlosu } from "./dzwiek.js?v=91";
+import { noweEfekty } from "./efekty.js?v=91";
+import { noweMysli } from "./mysli.js?v=91";
+import { nowaSpizarnia } from "./spizarnia.js?v=91";
+import { SMAKOLYKI } from "./smakolyki.js?v=91";
+import { noweOkruszki } from "./okruszki.js?v=91";
+import { noweZabawki } from "./zabawki.js?v=91";
+import { ZABAWKI } from "./dodatki/zabawki.js?v=91";
+import { adresIkony } from "./ikony.js?v=91";
+import { ikona } from "./ikony.js?v=91";
+import { skala } from "./skala.js?v=91";
+import { ZWIERZAKI, noweWybieranie } from "./wybieranie.js?v=91";
+import { nowaMagia } from "./magia.js?v=91";
+import { nowaWymiana } from "./wymiana.js?v=91";
+import { noweSpanie } from "./spanie.js?v=91";
+import { pelnyEkran } from "./ekran.js?v=91";
+import { nowePodpowiedzi } from "./podpowiedzi.js?v=91";
+import { TROCINY } from "./dodatki/trociny.js?v=91";
+import { kopczyk, kupkaPiasku } from "./dodatki/pomoc.js?v=91";
 
 const $ = (s) => document.querySelector(s);
 const canvas = $("#scena");
@@ -617,7 +617,7 @@ function ogranicz() {
 function przyblizaj(ile, x, y) {
   if (sklep.wlaczony || swiat.pozuje) return;
   if (swiat.blisko) return void (zoomBlisko = Math.max(0.6, Math.min(2.2, zoomBlisko / ile)));
-  const nowy = Math.max(0.42, Math.min(1.35, zoom / ile)), pod = sledzi() ? null : wKlatce(x, y);
+  const nowy = Math.max(0.42, Math.min(ODDALENIE, zoom / ile)), pod = sledzi() ? null : wKlatce(x, y);
   if (pod) { // w obie strony tak samo, inaczej palce ruszane na zmianę ściągałyby kadr
     const udzial = 1 - nowy / zoom;
     przesuniecie.x += (pod.x - przesuniecie.x) * udzial;
@@ -991,6 +991,7 @@ const PION = 0.3, PION_BLISKO = 0.15;
 const PIONY_SKLEPU = { tla: 0.13, trociny: 0.95, kuwety: 0.85, wanienki: 0.85 };
 let zBoku = 0, obrotKu = 0, pionKu = PION, dalKu = 0, obrotK = 0, pion = PION, dal = 0;
 let zoom = 1, zoomBlisko = 1; // mnożniki odległości: poniżej 1 to bliżej
+const ODDALENIE = 1.12; // najdalej, jak da się odjechać (1 = cała klatka w kadrze)
 const patrz = new T.Vector3(), celPatrzenia = new T.Vector3(), przesuniecie = new T.Vector3();
 let uniesienie = 0, wBok = 0;
 // Opcje gry, kamera (życzenie autora): swobodna stoi tam, gdzie się ją ustawi (domyślnie cała klatka), albo idzie za zwierzątkiem.
