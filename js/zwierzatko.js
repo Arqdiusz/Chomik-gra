@@ -845,12 +845,12 @@ export function zbudujZwierzatko(g, etap, masc = null) { // masc: inne umaszczen
         if (drepcze && siad < 0.5) przestap(stopa, s, 0, drepcze * (1 - siad));
         if (wspin) postaw(stopa, wspin.przod[s < 0 ? 0 : 1]);
         lapkaPrzyGlowie(receB[s < 0 ? 0 : 1], t, mycie, je, przebiera, zaslania);
-        if (papa * s > 0.01) { // łapka w górze obok policzka, wnętrzem do nas, kiwa się na boki
-          const w = Math.abs(papa), kiwa = sin(t * 13);
+        if (papa * s > 0.01) { // łapka blisko ciałka, pod policzkiem, wnętrzem do nas; kiwa się głównie sama dłoń (życzenie autora: delikatnie)
+          const w = Math.abs(papa), kiwa = sin(t * 10);
           receB[s < 0 ? 0 : 1].objecie = w;
-          naGl.set(s * (8.6 + kiwa * 1.1), 0.6 - Math.abs(kiwa) * 0.3, 4.2).applyMatrix4(M3);
+          naGl.set(s * (5.4 + kiwa * 0.35), -4.4, 5.6).applyMatrix4(M3);
           nGl.set(0, 0, -1).transformDirection(M3);
-          palceKu.set(s * 0.25 + kiwa * s * 0.45, 1, 0).transformDirection(M3);
+          palceKu.set(s * 0.2 + kiwa * s * 0.35, 1, 0.1).transformDirection(M3);
           M4.makeBasis(bokiem.crossVectors(nGl, palceKu), nGl, palceKu);
           stopa.position.lerp(naGl, w);
           stopa.quaternion.slerp(Qg.setFromRotationMatrix(M4), w);
